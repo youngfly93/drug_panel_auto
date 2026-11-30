@@ -82,7 +82,13 @@
           </div>
           <div class="user-info" v-if="authStore.user">
             <span class="user-name">{{ authStore.user.display_name }}</span>
-            <el-button text @click="authStore.logout(); $router.push('/login')">退出</el-button>
+            <el-button
+              v-if="!authStore.authDisabled"
+              text
+              @click="authStore.logout(); $router.push('/login')"
+            >
+              退出
+            </el-button>
           </div>
         </div>
       </el-header>
@@ -142,8 +148,8 @@ function onResize() {
 
 onMounted(() => {
   window.addEventListener('resize', onResize)
-  if (authStore.token && !authStore.user) {
-    void authStore.fetchUser()
+  if (!authStore.user) {
+    void authStore.fetchUser({ silent: true })
   }
 })
 onUnmounted(() => window.removeEventListener('resize', onResize))

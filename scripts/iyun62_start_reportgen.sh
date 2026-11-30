@@ -42,7 +42,7 @@ CURRENT_RELEASE_FILE="$RUNTIME_DIR/current_release"
 SWITCH_LOCK_FILE="${SWITCH_LOCK_FILE:-$RUNTIME_DIR/run/reportgen-web.switch.lock}"
 FLOCK_BIN="${FLOCK_BIN:-flock}"
 
-mkdir -p "$LOG_DIR" "$RUNTIME_DIR/run" \
+mkdir -p "$LOG_DIR" "$RUNTIME_DIR/run" "$RUNTIME_DIR/tmp" "$RUNTIME_DIR/run/lo-profile" \
     "$STORAGE_DIR"/{uploads,reports,previews,db,signatures,reference_reports}
 
 acquire_switch_lock() {
@@ -189,6 +189,54 @@ if remaining:
 
 if targets:
     print("Stopped uvicorn PIDs:", " ".join(map(str, targets)))
+
+# Clean up any orphaned persistent LibreOffice listener owned by this user on
+# port 2202 so the newly started uvicorn process can bind and own a fresh
+# deterministic-profile listener instead of silently falling back to cold starts.
+uid = os.getuid()
+lo_targets = []
+for name in os.listdir("/proc"):
+    if not name.isdigit():
+        continue
+    pid = int(name)
+    if pid == current:
+        continue
+    try:
+        if os.stat(f"/proc/{pid}").st_uid != uid:
+            continue
+        raw = open(f"/proc/{pid}/cmdline", "rb").read()
+    except OSError:
+        continue
+    text = raw.replace(b"\x00", b" ").decode("utf-8", "ignore")
+    if (
+        ("soffice" in text or "oosplash" in text)
+        and "port=2202" in text
+        and ("reportgen_lo_persistent_profile" in text or "lo-profile" in text)
+    ):
+        lo_targets.append(pid)
+
+for pid in lo_targets:
+    try:
+        os.kill(pid, signal.SIGTERM)
+    except ProcessLookupError:
+        pass
+
+deadline = time.time() + 5
+lo_remaining = set(lo_targets)
+while lo_remaining and time.time() < deadline:
+    for pid in list(lo_remaining):
+        if not os.path.exists(f"/proc/{pid}"):
+            lo_remaining.remove(pid)
+    time.sleep(0.2)
+
+for pid in lo_remaining:
+    try:
+        os.kill(pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+
+if lo_targets:
+    print("Stopped orphaned LibreOffice listener PIDs:", " ".join(map(str, lo_targets)))
 PY
 }
 
@@ -290,6 +338,10 @@ export RG_WEB_BACKUP_DIR="$BACKUP_DIR"
 # mutating config/patient_info.yaml inside an immutable release.
 export REPORTGEN_PATIENT_INFO_PATH="${REPORTGEN_PATIENT_INFO_PATH:-$STORAGE_DIR/patient_info.yaml}"
 export REPORTGEN_LO_LOCK_FILE="${REPORTGEN_LO_LOCK_FILE:-$RUNTIME_DIR/run/libreoffice-listener.lock}"
+# Keep LibreOffice persistent profiles and transient render files under the
+# spacious runtime disk instead of a potentially tight host /tmp filesystem.
+export REPORTGEN_LO_PROFILE_DIR="${REPORTGEN_LO_PROFILE_DIR:-$RUNTIME_DIR/run/lo-profile}"
+export TMPDIR="${TMPDIR:-$RUNTIME_DIR/tmp}"
 
 STARTED_PID=""
 LAST_HEALTH_CODE="000"

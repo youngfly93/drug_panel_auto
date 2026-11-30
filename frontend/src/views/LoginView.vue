@@ -1,6 +1,6 @@
 <template>
   <div class="login-page">
-    <el-card class="login-card" shadow="hover">
+    <el-card v-if="!checkingSession" class="login-card" shadow="hover">
       <template #header>
         <h2 style="text-align: center; margin: 0">基因组Panel自动化报告系统</h2>
       </template>
@@ -22,17 +22,39 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { ElMessage } from 'element-plus'
 
+const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
 
 const username = ref('')
 const password = ref('')
 const loading = ref(false)
+const checkingSession = ref(true)
+
+function resolveSafeRedirect(): string {
+  const raw = Array.isArray(route.query.redirect) ? route.query.redirect[0] : route.query.redirect
+  if (typeof raw === 'string' && raw.startsWith('/') && !raw.startsWith('//') && !raw.startsWith('/login')) {
+    return raw
+  }
+  return '/'
+}
+
+onMounted(async () => {
+  const me = await authStore.fetchUser({ silent: true })
+  if (me || authStore.authDisabled) {
+    await router.replace(resolveSafeRedirect())
+    return
+  }
+  checkingSession.value = false
+  if (route.query.expired === '1') {
+    ElMessage.warning('登录状态已过期，请重新登录')
+  }
+})
 
 async function handleLogin() {
   if (!username.value || !password.value) {
@@ -43,7 +65,7 @@ async function handleLogin() {
   try {
     await authStore.login(username.value, password.value)
     ElMessage.success('登录成功')
-    router.push('/')
+    await router.push(resolveSafeRedirect())
   } catch (err: any) {
     ElMessage.error(err.response?.data?.detail || '登录失败')
   } finally {

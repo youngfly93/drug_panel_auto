@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.database import get_db
 from app.dependencies import create_access_token, pwd_context, require_user
 from app.models.user import User
@@ -37,5 +38,6 @@ def get_me(user: User = Depends(require_user)):
             display_name=user.display_name,
             role=user.role,
             is_active=user.is_active,
+            auth_disabled=bool(settings.auth_disabled),
         )
     )

@@ -13,11 +13,13 @@ import contextlib
 import logging
 import os
 import shutil
+import signal
 import socket
 import subprocess
 import threading
+import time
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 from reportgen.utils.libreoffice_profile import initialize_libreoffice_profile
 from reportgen.utils.process_lock import exclusive_file_lock
@@ -25,9 +27,20 @@ from reportgen.utils.process_lock import exclusive_file_lock
 _log = logging.getLogger("reportgen-web.lo-listener")
 
 _DEFAULT_PORT = 2202
+_DEFAULT_PROFILE_DIR = Path("/tmp/reportgen_lo_persistent_profile")
 _listener_proc: Optional[subprocess.Popen] = None
 _profile_dir: Optional[Path] = None
+_attached_port: Optional[int] = None
 _lock = threading.Lock()  # serialize UNO calls from this Python process
+
+
+def _resolve_profile_root(profile_root: Optional[Path] = None) -> Path:
+    if profile_root is not None:
+        return Path(profile_root)
+    env_dir = str(os.environ.get("REPORTGEN_LO_PROFILE_DIR") or "").strip()
+    if env_dir:
+        return Path(env_dir)
+    return _DEFAULT_PROFILE_DIR
 
 
 def _port_free(port: int) -> bool:
@@ -42,15 +55,157 @@ def _port_free(port: int) -> bool:
         s.close()
 
 
+def _port_listening(port: int, timeout: float = 0.5) -> bool:
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    s.settimeout(timeout)
+    try:
+        return s.connect_ex(("127.0.0.1", port)) == 0
+    except OSError:
+        return False
+    finally:
+        s.close()
+
+
+def _find_owned_listener_pids(
+    port: int,
+    profile_markers: tuple[str, ...],
+) -> list[int]:
+    """Find soffice/oosplash processes owned by current UID for our listener port."""
+    if os.name != "posix":
+        return []
+    current_uid = os.getuid()
+    current_pid = os.getpid()
+    port_token = f"port={port}"
+    pids: list[int] = []
+
+    proc_root = Path("/proc")
+    if proc_root.is_dir():
+        for entry in proc_root.iterdir():
+            if not entry.name.isdigit():
+                continue
+            pid = int(entry.name)
+            if pid == current_pid:
+                continue
+            try:
+                if entry.stat().st_uid != current_uid:
+                    continue
+                cmdline = (
+                    (entry / "cmdline")
+                    .read_bytes()
+                    .replace(b"\x00", b" ")
+                    .decode("utf-8", "ignore")
+                )
+            except OSError:
+                continue
+            if ("soffice" not in cmdline and "oosplash" not in cmdline) or (
+                port_token not in cmdline
+            ):
+                continue
+            if not profile_markers or any(marker in cmdline for marker in profile_markers):
+                pids.append(pid)
+        return sorted(pids)
+
+    try:
+        proc = subprocess.run(
+            ["ps", "-u", str(current_uid), "-o", "pid=,args="],
+            capture_output=True,
+            text=True,
+            timeout=2,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    for line in proc.stdout.splitlines():
+        stripped = line.strip()
+        if not stripped:
+            continue
+        parts = stripped.split(None, 1)
+        if len(parts) < 2 or not parts[0].isdigit():
+            continue
+        pid = int(parts[0])
+        if pid == current_pid:
+            continue
+        cmdline = parts[1]
+        if ("soffice" not in cmdline and "oosplash" not in cmdline) or (
+            port_token not in cmdline
+        ):
+            continue
+        if not profile_markers or any(marker in cmdline for marker in profile_markers):
+            pids.append(pid)
+    return sorted(pids)
+
+
+def _terminate_pids(pids: list[int], *, grace_seconds: float = 4.0) -> None:
+    if not pids or os.name != "posix":
+        return
+    for pid in pids:
+        try:
+            os.kill(pid, signal.SIGTERM)
+        except OSError:
+            pass
+    deadline = time.monotonic() + max(0.2, grace_seconds)
+    remaining = set(pids)
+    while remaining and time.monotonic() < deadline:
+        for pid in list(remaining):
+            try:
+                os.kill(pid, 0)
+            except ProcessLookupError:
+                remaining.discard(pid)
+            except OSError:
+                remaining.discard(pid)
+        if remaining:
+            time.sleep(0.15)
+    for pid in list(remaining):
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except OSError:
+            pass
+    if remaining:
+        time.sleep(0.2)
+
+
+def _reclaim_stale_listener(port: int, profile_root: Path) -> bool:
+    """Reclaim orphaned reportgen LibreOffice processes occupying ``port``."""
+    markers = tuple(
+        dict.fromkeys(
+            marker
+            for marker in (
+                str(profile_root.resolve()),
+                "reportgen_lo_persistent_profile",
+                "lo-profile",
+            )
+            if marker
+        )
+    )
+    stale_pids = _find_owned_listener_pids(port, markers)
+    if not stale_pids:
+        return False
+    _log.warning(
+        "Reclaiming stale LibreOffice listener process(es) on port %d: %s",
+        port,
+        stale_pids,
+    )
+    with listener_access_lock():
+        _terminate_pids(stale_pids)
+    deadline = time.monotonic() + 3.0
+    while time.monotonic() < deadline:
+        if _port_free(port):
+            return True
+        time.sleep(0.15)
+    return _port_free(port)
+
+
 def start_listener(
     *,
     port: int = _DEFAULT_PORT,
     profile_root: Optional[Path] = None,
+    reclaim_stale: bool = True,
 ) -> None:
     """Start a persistent LibreOffice listener (idempotent, non-fatal on failure)."""
-    global _listener_proc, _profile_dir
+    global _listener_proc, _profile_dir, _attached_port
 
     if _listener_proc is not None and _listener_proc.poll() is None:
+        os.environ["REPORTGEN_LO_LISTENER_PORT"] = str(_attached_port or port)
         return  # already running
 
     soffice = shutil.which("soffice") or shutil.which("libreoffice")
@@ -58,27 +213,41 @@ def start_listener(
         _log.warning("soffice not found on PATH; persistent LO listener disabled")
         return
 
-    if not _port_free(port):
-        _log.warning(
-            "port %d busy; persistent LO listener disabled (will fallback to per-call)",
-            port,
-        )
-        return
+    resolved_profile = _resolve_profile_root(profile_root)
 
-    profile_root = profile_root or Path("/tmp/reportgen_lo_persistent_profile")
-    profile_root.mkdir(parents=True, exist_ok=True)
+    if not _port_free(port):
+        reclaimed = _reclaim_stale_listener(port, resolved_profile) if reclaim_stale else False
+        if not reclaimed:
+            # If an external/existing LibreOffice listener on the same port is
+            # alive and accepting connections, attach to it rather than silently
+            # downgrading every report to cold-start mode.
+            if _find_owned_listener_pids(port, ()) and _port_listening(port):
+                _attached_port = port
+                os.environ["REPORTGEN_LO_LISTENER_PORT"] = str(port)
+                _log.info(
+                    "Attached to existing LibreOffice listener on port %d",
+                    port,
+                )
+                return
+            _log.warning(
+                "port %d busy; persistent LO listener disabled (will fallback to per-call)",
+                port,
+            )
+            return
+
+    resolved_profile.mkdir(parents=True, exist_ok=True)
     try:
-        initialize_libreoffice_profile(profile_root, require_available=True)
+        initialize_libreoffice_profile(resolved_profile, require_available=True)
     except Exception as exc:
         _log.warning(
             "deterministic LibreOffice profile initialization failed: %s", exc
         )
         return
-    _profile_dir = profile_root
+    _profile_dir = resolved_profile
 
     cmd = [
         soffice,
-        f"-env:UserInstallation={profile_root.resolve().as_uri()}",
+        f"-env:UserInstallation={resolved_profile.resolve().as_uri()}",
         "--headless",
         "--nologo",
         "--nolockcheck",
@@ -91,41 +260,81 @@ def start_listener(
             cmd,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
+            start_new_session=(os.name == "posix"),
         )
     except Exception as exc:
         _log.warning("failed to start LO listener: %s", exc)
         return
 
+    _attached_port = port
     os.environ["REPORTGEN_LO_LISTENER_PORT"] = str(port)
     _log.info(
-        "LibreOffice persistent listener started on port %d (pid %d)",
+        "LibreOffice persistent listener started on port %d (pid %d, profile %s)",
         port,
         _listener_proc.pid,
+        resolved_profile,
     )
 
 
 def stop_listener() -> None:
-    """Terminate the persistent LO listener if running."""
-    global _listener_proc
-    if _listener_proc is None:
+    """Terminate the persistent LO listener (and its process group) if running."""
+    global _listener_proc, _attached_port
+    proc = _listener_proc
+    _listener_proc = None
+    _attached_port = None
+    os.environ.pop("REPORTGEN_LO_LISTENER_PORT", None)
+    if proc is None:
         return
     try:
-        _listener_proc.terminate()
+        if os.name == "posix" and proc.pid:
+            try:
+                os.killpg(proc.pid, signal.SIGTERM)
+            except OSError:
+                proc.terminate()
+        else:
+            proc.terminate()
         try:
-            _listener_proc.wait(timeout=10)
+            proc.wait(timeout=10)
         except subprocess.TimeoutExpired:
-            _listener_proc.kill()
-            _listener_proc.wait(timeout=5)
+            if os.name == "posix" and proc.pid:
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except OSError:
+                    proc.kill()
+            else:
+                proc.kill()
+            proc.wait(timeout=5)
     except Exception as exc:
         _log.warning("error stopping LO listener: %s", exc)
     finally:
-        _listener_proc = None
-        os.environ.pop("REPORTGEN_LO_LISTENER_PORT", None)
         _log.info("LibreOffice persistent listener stopped")
 
 
 def is_alive() -> bool:
-    return _listener_proc is not None and _listener_proc.poll() is None
+    if _listener_proc is not None and _listener_proc.poll() is None:
+        return True
+    if _attached_port is not None:
+        return _port_listening(_attached_port)
+    return False
+
+
+def get_listener_status(*, default_port: int = _DEFAULT_PORT) -> dict[str, Any]:
+    """Return accurate listener status including whether this process is attached."""
+    env_port_raw = str(os.environ.get("REPORTGEN_LO_LISTENER_PORT") or "").strip()
+    env_port = int(env_port_raw) if env_port_raw.isdigit() else None
+    target_port = env_port or _attached_port or default_port
+    managed_alive = _listener_proc is not None and _listener_proc.poll() is None
+    port_listening = _port_listening(target_port)
+    running = managed_alive or port_listening
+    attached = bool(env_port is not None and running)
+    return {
+        "checked": True,
+        "running": running,
+        "attached": attached,
+        "port": env_port if attached else (target_port if running else None),
+        "managed_pid": _listener_proc.pid if managed_alive else None,
+        "fallback_mode": not attached,
+    }
 
 
 def get_lock() -> threading.Lock:
@@ -155,7 +364,11 @@ def warmup_async(*, port: int = _DEFAULT_PORT, timeout: float = 60.0) -> None:
     Fire-and-forget: the service can start accepting requests immediately;
     if a request races warmup, it just waits as before.
     """
-    import time
+    env_port_raw = str(os.environ.get("REPORTGEN_LO_LISTENER_PORT") or "").strip()
+    if not env_port_raw.isdigit():
+        _log.info("LO warmup skipped: persistent listener is not attached")
+        return
+    effective_port = int(env_port_raw) if port == _DEFAULT_PORT else port
 
     def _do_warmup() -> None:
         import shutil
@@ -176,7 +389,7 @@ def warmup_async(*, port: int = _DEFAULT_PORT, timeout: float = 60.0) -> None:
             "ctx = uno.getComponentContext()\n"
             "resolver = ctx.ServiceManager.createInstanceWithContext("
             "'com.sun.star.bridge.UnoUrlResolver', ctx)\n"
-            f"rctx = resolver.resolve('uno:socket,host=127.0.0.1,port={port};"
+            f"rctx = resolver.resolve('uno:socket,host=127.0.0.1,port={effective_port};"
             "urp;StarOffice.ComponentContext')\n"
             "desktop = rctx.ServiceManager.createInstanceWithContext("
             "'com.sun.star.frame.Desktop', rctx)\n"

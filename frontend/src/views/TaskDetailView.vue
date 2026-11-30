@@ -7,7 +7,10 @@
         <p>{{ taskId }}</p>
       </div>
       <div class="head-actions">
-        <el-button :icon="Refresh" @click="fetchAll">刷新</el-button>
+        <el-tag v-if="autoPolling" type="warning" size="small" effect="plain">
+          自动刷新进度中
+        </el-tag>
+        <el-button :icon="Refresh" @click="() => fetchAll()">刷新</el-button>
         <el-button
           v-if="task?.status === 'completed' && task.task_type === 'single'"
           type="primary"
@@ -849,6 +852,9 @@ const taskId = String(route.params.id || '')
 const canReview = computed(() => ['reviewer', 'admin'].includes(authStore.user?.role || ''))
 
 const loading = ref(false)
+const autoPolling = ref(false)
+let detailPollTimer: number | null = null
+let detailPollInFlight = false
 const rendering = ref(false)
 const diffing = ref(false)
 const autoDiffing = ref(false)
@@ -1450,75 +1456,159 @@ async function fetchAuditTrail() {
   }
 }
 
-async function fetchAll() {
-  loading.value = true
+function stopDetailPolling() {
+  if (detailPollTimer !== null) {
+    window.clearInterval(detailPollTimer)
+    detailPollTimer = null
+  }
+  autoPolling.value = false
+}
+
+async function pollActiveTaskOnce() {
+  if (detailPollInFlight || document.hidden) return
+  detailPollInFlight = true
+  try {
+    const previousStatus = task.value?.status
+    const nextTask = await reportApi.getTaskStatus(taskId)
+    task.value = nextTask
+    if (nextTask?.stage_results?.length) {
+      stageReport.value = {
+        generation_id: nextTask.generation_id,
+        stage_results: nextTask.stage_results,
+      }
+    }
+    if (nextTask?.task_type === 'batch') {
+      try {
+        batchResults.value = await reportApi.getBatchResults(taskId)
+      } catch {
+        // Keep last known batch rows during transient network blips
+      }
+    }
+    if (!isActiveTaskStatus(nextTask?.status)) {
+      stopDetailPolling()
+      await fetchAll({ silent: true })
+      if (isActiveTaskStatus(previousStatus)) {
+        if (nextTask?.status === 'completed') {
+          ElMessage.success('报告生成已完成，可立即查看质控或下载')
+        } else if (nextTask?.status === 'partial_failed') {
+          ElMessage.warning('批量生成已完成，但存在部分失败文件')
+        } else if (nextTask?.status === 'failed') {
+          ElMessage.error('报告生成失败，请查看错误详情')
+        }
+      }
+    }
+  } catch {
+    // Transient polling failure should not disrupt the view
+  } finally {
+    detailPollInFlight = false
+  }
+}
+
+function syncDetailPolling() {
+  if (!isActiveTaskStatus(task.value?.status)) {
+    stopDetailPolling()
+    return
+  }
+  if (detailPollTimer !== null) return
+  autoPolling.value = true
+  detailPollTimer = window.setInterval(() => {
+    void pollActiveTaskOnce()
+  }, 3000)
+}
+
+async function fetchAll(options: { silent?: boolean } = {}) {
+  if (!options.silent) {
+    loading.value = true
+  }
   qaLoadError.value = ''
   summaryLoadError.value = ''
   provenanceLoadError.value = ''
   stageLoadError.value = ''
   try {
-    task.value = await reportApi.getTaskStatus(taskId)
-    stageReport.value = task.value?.stage_results?.length
+    const currentTask = await reportApi.getTaskStatus(taskId)
+    task.value = currentTask
+    stageReport.value = currentTask?.stage_results?.length
       ? {
-          generation_id: task.value.generation_id,
-          stage_results: task.value.stage_results,
+          generation_id: currentTask.generation_id,
+          stage_results: currentTask.stage_results,
         }
       : null
-    try {
-      reportDiff.value = await reportApi.getReportDiff(taskId)
-    } catch {
-      reportDiff.value = null
-    }
-    try {
-      qualityGate.value = await reportApi.getQualityGate(taskId)
-    } catch {
-      qualityGate.value = null
-    }
-    try {
-      reviewState.value = await reportApi.getReviewState(taskId)
-    } catch {
-      reviewState.value = null
-    }
-    await fetchAuditTrail()
-    if (task.value?.task_type === 'batch') {
-      try {
-        batchResults.value = await reportApi.getBatchResults(taskId)
-      } catch {
-        batchResults.value = null
-      }
+
+    const active = isActiveTaskStatus(currentTask?.status)
+    const isBatch = currentTask?.task_type === 'batch'
+
+    const tasksToRun: Promise<void>[] = [
+      reportApi.getQualityGate(taskId)
+        .then((res) => { qualityGate.value = res })
+        .catch(() => { qualityGate.value = null }),
+      reportApi.getReviewState(taskId)
+        .then((res) => { reviewState.value = res })
+        .catch(() => { reviewState.value = null }),
+      fetchAuditTrail(),
+    ]
+
+    if (isBatch) {
+      tasksToRun.push(
+        reportApi.getBatchResults(taskId)
+          .then((res) => { batchResults.value = res })
+          .catch(() => { batchResults.value = null }),
+      )
     } else {
       batchResults.value = null
     }
-    try {
-      qaReport.value = await reportApi.getQaReport(taskId)
-    } catch (err: any) {
+
+    if (active) {
+      reportDiff.value = null
       qaReport.value = null
-      qaLoadError.value = err.response?.data?.detail || 'QA 报告尚未生成'
-    }
-    try {
-      reportSummary.value = await reportApi.getReportSummary(taskId)
-    } catch (err: any) {
+      qaLoadError.value = '报告仍在生成中，完成后将自动刷新 QA 报告'
       reportSummary.value = null
-      summaryLoadError.value = err.response?.data?.detail || '报告结果摘要尚未生成'
-    }
-    try {
-      provenance.value = await reportApi.getFieldProvenance(taskId)
-    } catch (err: any) {
+      summaryLoadError.value = '报告仍在生成中，完成后将自动刷新结果摘要'
       provenance.value = null
-      provenanceLoadError.value = err.response?.data?.detail || '字段来源报告尚未生成'
+      provenanceLoadError.value = '报告仍在生成中，完成后将自动刷新字段来源'
+    } else {
+      tasksToRun.push(
+        reportApi.getReportDiff(taskId)
+          .then((res) => { reportDiff.value = res })
+          .catch(() => { reportDiff.value = null }),
+        reportApi.getQaReport(taskId)
+          .then((res) => { qaReport.value = res })
+          .catch((err: any) => {
+            qaReport.value = null
+            qaLoadError.value = err.response?.data?.detail || 'QA 报告尚未生成'
+          }),
+        reportApi.getReportSummary(taskId)
+          .then((res) => { reportSummary.value = res })
+          .catch((err: any) => {
+            reportSummary.value = null
+            summaryLoadError.value = err.response?.data?.detail || '报告结果摘要尚未生成'
+          }),
+        reportApi.getFieldProvenance(taskId)
+          .then((res) => { provenance.value = res })
+          .catch((err: any) => {
+            provenance.value = null
+            provenanceLoadError.value = err.response?.data?.detail || '字段来源报告尚未生成'
+          }),
+        reportApi.getStageResults(taskId)
+          .then((res) => { stageReport.value = res })
+          .catch((err: any) => {
+            if (!stageRows.value.length) {
+              stageReport.value = null
+              stageLoadError.value = err.response?.data?.detail || '生成阶段报告尚未生成'
+            }
+          }),
+      )
     }
-    try {
-      stageReport.value = await reportApi.getStageResults(taskId)
-    } catch (err: any) {
-      if (!stageRows.value.length) {
-        stageReport.value = null
-        stageLoadError.value = err.response?.data?.detail || '生成阶段报告尚未生成'
-      }
-    }
+
+    await Promise.all(tasksToRun)
+    syncDetailPolling()
   } catch (err: any) {
-    ElMessage.error(err.response?.data?.detail || '任务详情加载失败')
+    if (!options.silent) {
+      ElMessage.error(err.response?.data?.detail || '任务详情加载失败')
+    }
   } finally {
-    loading.value = false
+    if (!options.silent) {
+      loading.value = false
+    }
   }
 }
 
@@ -1811,14 +1901,17 @@ async function retryFailedBatch() {
 }
 
 async function initializeTaskDetail() {
-  if (authStore.token && !authStore.user) {
-    await authStore.fetchUser()
+  if (!authStore.user) {
+    await authStore.fetchUser({ silent: true })
   }
   await fetchAll()
 }
 
 onMounted(initializeTaskDetail)
-onBeforeUnmount(clearVisualPreviewUrl)
+onBeforeUnmount(() => {
+  stopDetailPolling()
+  clearVisualPreviewUrl()
+})
 </script>
 
 <style scoped>

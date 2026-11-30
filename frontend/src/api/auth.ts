@@ -6,6 +6,7 @@ export interface UserInfo {
   display_name: string
   role: string
   is_active: boolean
+  auth_disabled?: boolean
 }
 
 export const authApi = {
@@ -14,8 +15,10 @@ export const authApi = {
     return data.data.access_token
   },
 
-  async getMe(): Promise<UserInfo> {
-    const { data } = await client.get('/auth/me')
+  async getMe(options: { silent?: boolean } = {}): Promise<UserInfo> {
+    const { data } = await client.get('/auth/me', {
+      headers: options.silent ? { 'X-Skip-Auth-Redirect': '1' } : undefined,
+    })
     return data.data
   },
 }

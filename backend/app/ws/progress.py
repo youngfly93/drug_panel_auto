@@ -8,8 +8,13 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.database import get_db
-from app.dependencies import authenticate_access_token, user_can_access_task
+from app.dependencies import (
+    authenticate_access_token,
+    resolve_default_active_user,
+    user_can_access_task,
+)
 from app.models.task import Task
 
 router = APIRouter()
@@ -46,9 +51,19 @@ async def task_progress_ws(
         if auth_message.get("type") != "authenticate":
             raise ValueError("authentication message required")
         token = auth_message.get("token")
-        if not isinstance(token, str) or not token:
+        if isinstance(token, str) and token:
+            try:
+                user = authenticate_access_token(token, db)
+            except HTTPException:
+                if not settings.auth_disabled:
+                    raise
+                user = resolve_default_active_user(db)
+        elif settings.auth_disabled:
+            user = resolve_default_active_user(db)
+        else:
             raise ValueError("bearer token required")
-        user = authenticate_access_token(token, db)
+        if user is None:
+            raise ValueError("active user not found")
     except (asyncio.TimeoutError, HTTPException, ValueError, json.JSONDecodeError):
         await websocket.close(code=4401, reason="Not authenticated")
         return

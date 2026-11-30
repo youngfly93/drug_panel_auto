@@ -5,8 +5,10 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.api.router import api_router
 from app.config import settings
@@ -16,12 +18,49 @@ from app.models import User  # noqa: F401 — ensure models are registered
 from app.ws.progress import router as ws_router
 
 
+_BINARY_DOWNLOAD_MARKERS = (
+    "/download",
+    "/zip",
+    "/audit-package",
+    "/visual-render/pages/",
+    "/pdl1-images/",
+    "/signatures/",
+)
+
+
+class SafeGZipMiddleware:
+    """Apply GZip compression to API JSON and text assets without breaking
+    resumable binary downloads (Range / 206 / pre-compressed DOCX & ZIP).
+    """
+
+    def __init__(self, app: ASGIApp, *, minimum_size: int = 1024) -> None:
+        self.app = app
+        self.gzip = GZipMiddleware(app, minimum_size=minimum_size)
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope.get("type") != "http":
+            await self.app(scope, receive, send)
+            return
+        path = str(scope.get("path") or "")
+        if any(marker in path for marker in _BINARY_DOWNLOAD_MARKERS):
+            await self.app(scope, receive, send)
+            return
+        headers = scope.get("headers") or ()
+        for raw_key, _ in headers:
+            if raw_key.lower() == b"range":
+                await self.app(scope, receive, send)
+                return
+        await self.gzip(scope, receive, send)
+
+
 class SPAStaticFiles(StaticFiles):
-    """Serve Vite assets and fall back to index.html for frontend routes."""
+    """Serve Vite assets with cache headers and fall back to index.html."""
 
     async def get_response(self, path: str, scope):
+        normalized = path.strip("/")
+        served_index = normalized in {"", ".", "index.html"}
         try:
-            return await super().get_response(path, scope)
+            response = await super().get_response(path, scope)
         except StarletteHTTPException as exc:
             if exc.status_code != 404:
                 raise
@@ -29,7 +68,15 @@ class SPAStaticFiles(StaticFiles):
                 ("api/", "ws/", "docs/", "redoc/")
             ):
                 raise
-            return await super().get_response("index.html", scope)
+            served_index = True
+            response = await super().get_response("index.html", scope)
+
+        content_type = str(response.headers.get("content-type") or "").lower()
+        if served_index or normalized.endswith(".html") or "text/html" in content_type:
+            response.headers["Cache-Control"] = "no-cache"
+        elif normalized.startswith("assets/"):
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
 
 
 @asynccontextmanager
@@ -152,6 +199,7 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    app.add_middleware(SafeGZipMiddleware, minimum_size=1024)
 
     # API routes
     app.include_router(api_router)
