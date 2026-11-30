@@ -25,6 +25,10 @@ export interface OpsStatusPayload {
     libreoffice_listener: {
       checked: boolean
       running: boolean | null
+      attached?: boolean | null
+      port?: number | null
+      managed_pid?: number | null
+      fallback_mode?: boolean | null
     }
     renderer_fingerprint: {
       available: boolean

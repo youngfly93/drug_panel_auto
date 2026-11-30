@@ -6,7 +6,10 @@
         <p>按生产处理口径筛选生成任务，优先处理失败、QA 风险和未复核任务。</p>
       </div>
       <div class="head-actions">
-        <el-button :icon="Refresh" :loading="loading" @click="fetchTasks">刷新</el-button>
+        <el-tag v-if="autoPolling" type="warning" size="small" effect="plain">
+          队列自动刷新中
+        </el-tag>
+        <el-button :icon="Refresh" :loading="loading" @click="() => fetchTasks()">刷新</el-button>
         <el-button type="primary" @click="$router.push('/generate')">生成报告</el-button>
       </div>
     </div>
@@ -286,7 +289,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import {
@@ -317,6 +320,9 @@ const stats = ref<TaskStats>({
   delivered: 0,
 })
 const loading = ref(false)
+const autoPolling = ref(false)
+let queuePollTimer: number | null = null
+let queuePollInFlight = false
 const downloadingTasks = ref<Record<string, boolean>>({})
 const feedbackUploading = ref<Record<string, boolean>>({})
 const feedbackDialogVisible = ref(false)
@@ -542,8 +548,50 @@ function buildListParams() {
   return params
 }
 
-async function fetchTasks() {
-  loading.value = true
+const ACTIVE_TASK_STATUSES = new Set([
+  'queued',
+  'preflight',
+  'generating',
+  'qa',
+  'pending',
+  'running',
+])
+
+function hasActiveTasks() {
+  if ((stats.value.running || 0) > 0 || (stats.value.pending || 0) > 0) {
+    return true
+  }
+  return tasks.value.some((item) => ACTIVE_TASK_STATUSES.has(item.status))
+}
+
+function stopQueuePolling() {
+  if (queuePollTimer !== null) {
+    window.clearInterval(queuePollTimer)
+    queuePollTimer = null
+  }
+  autoPolling.value = false
+}
+
+function syncQueuePolling() {
+  if (!hasActiveTasks()) {
+    stopQueuePolling()
+    return
+  }
+  if (queuePollTimer !== null) return
+  autoPolling.value = true
+  queuePollTimer = window.setInterval(() => {
+    if (!document.hidden && !queuePollInFlight) {
+      void fetchTasks({ silent: true })
+    }
+  }, 5000)
+}
+
+async function fetchTasks(options: { silent?: boolean } = {}) {
+  if (options.silent && queuePollInFlight) return
+  queuePollInFlight = true
+  if (!options.silent) {
+    loading.value = true
+  }
   try {
     const [taskList, taskStats] = await Promise.all([
       taskApi.list(buildListParams()),
@@ -552,8 +600,16 @@ async function fetchTasks() {
     tasks.value = taskList.items
     total.value = taskList.total
     stats.value = taskStats
+    syncQueuePolling()
+  } catch {
+    if (!options.silent) {
+      ElMessage.error('任务列表读取失败')
+    }
   } finally {
-    loading.value = false
+    queuePollInFlight = false
+    if (!options.silent) {
+      loading.value = false
+    }
   }
 }
 
@@ -664,7 +720,10 @@ watch(
   },
 )
 
-onMounted(fetchTasks)
+onMounted(() => {
+  void fetchTasks()
+})
+onBeforeUnmount(stopQueuePolling)
 </script>
 
 <style scoped>

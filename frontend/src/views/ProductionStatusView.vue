@@ -392,9 +392,23 @@ const runtimeRows = computed(() => {
     renderer?.available
     && renderer.platform === 'Linux'
     && renderer.profile_mode === 'isolated'
-    && renderer.font_substitution_profile === 'reportgen-cjk-font-substitution-v1'
+    && /^reportgen-cjk-font-substitution-v\d+$/.test(renderer.font_substitution_profile || '')
     && /^[0-9a-f]{64}$/i.test(renderer.font_substitution_profile_sha256 || ''),
   )
+  const lo = runtime?.libreoffice_listener
+  const loDetached = Boolean(lo?.running && lo.attached === false)
+  const loStatus = loDetached
+    ? 'warn'
+    : lo?.running
+      ? 'ok'
+      : runtime?.watchdog.libreoffice.status || 'unknown'
+  const loMeta = !lo?.checked
+    ? '未检测'
+    : loDetached
+      ? `已脱钩（当前回退冷启动，端口 ${lo.port ?? 2202}）`
+      : lo.running
+        ? `热复用运行中${lo.port ? ` (:${lo.port})` : ''}`
+        : 'listener missing'
   return [
     {
       label: '生成队列',
@@ -420,8 +434,8 @@ const runtimeRows = computed(() => {
     },
     {
       label: 'LibreOffice',
-      status: runtime?.libreoffice_listener.running ? 'ok' : runtime?.watchdog.libreoffice.status || 'unknown',
-      meta: runtime?.libreoffice_listener.checked ? `listener ${runtime.libreoffice_listener.running ? 'running' : 'missing'}` : '未检测',
+      status: loStatus,
+      meta: loMeta,
     },
     {
       label: '渲染器指纹',

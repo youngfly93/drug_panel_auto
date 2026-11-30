@@ -201,16 +201,22 @@ def _bucket_summary(path: Path) -> dict[str, Any]:
 
 def _libreoffice_listener_status() -> dict[str, Any]:
     try:
-        result = subprocess.run(
-            ["pgrep", "-f", "soffice.*port=2202"],
-            capture_output=True,
-            text=True,
-            timeout=1,
-            check=False,
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        return {"checked": False, "running": None}
-    return {"checked": True, "running": result.returncode == 0}
+        from app.services.libreoffice_listener import get_listener_status
+
+        status = get_listener_status()
+        if not status.get("running"):
+            result = subprocess.run(
+                ["pgrep", "-f", "soffice.*port=2202"],
+                capture_output=True,
+                text=True,
+                timeout=1,
+                check=False,
+            )
+            if result.returncode == 0:
+                status["running"] = True
+        return status
+    except (OSError, subprocess.TimeoutExpired, Exception):
+        return {"checked": False, "running": None, "attached": None, "fallback_mode": None}
 
 
 def _renderer_fingerprint_status(runtime_dir: Path) -> dict[str, Any]:
@@ -1255,7 +1261,9 @@ def _ops_alerts(snapshot: dict[str, Any]) -> list[dict[str, str | None]]:
             )
         )
 
-    libreoffice_running = runtime["libreoffice_listener"]["running"]
+    libreoffice_info = runtime["libreoffice_listener"]
+    libreoffice_running = libreoffice_info["running"]
+    libreoffice_attached = libreoffice_info.get("attached")
     libreoffice_status = watchdog["libreoffice"]["status"]
     if libreoffice_running is False or libreoffice_status in {"fail", "missing"}:
         alerts.append(
@@ -1266,6 +1274,17 @@ def _ops_alerts(snapshot: dict[str, Any]) -> list[dict[str, str | None]]:
                 "LibreOffice listener 未就绪",
                 "报告刷新目录、页码和域时可能变慢；可由 watchdog 或重启应用恢复。",
                 threshold="listener running",
+            )
+        )
+    elif libreoffice_attached is False:
+        alerts.append(
+            _alert(
+                "libreoffice.listener.detached",
+                "warning",
+                "LibreOffice",
+                "LibreOffice listener 未绑定到当前 Web 进程",
+                "端口存在监听进程但当前服务未启用热复用，报告生成已退化为冷启动模式；重启服务可恢复。",
+                threshold="listener attached",
             )
         )
 

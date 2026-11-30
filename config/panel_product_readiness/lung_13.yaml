@@ -19,7 +19,14 @@ draft_generation_evidence:
   user_authorized: true
   authorization_date: "2026-09-06"
   business_source_commit: 1fbb2948410c75321530f93d6936498e07c9f3fd
-  producer_sha256: 25731e166bf31c5f9424a17f2e96772dea58fbb2fa3893f9ecc149c143d6acd4
+  producer_sha256: 801732adae154301cfa10b462f2a9f697593c619426348e690fd5725cff4b76b
+  runtime_ux_validation:
+    baseline_revision: 5e1c620342310dc19eb7a53ad1eff0788f4d8705
+    receipt: .work/runtime-ux-optimization-20261130/incremental-scope.json
+    receipt_sha256: a95e944aaef583e57f6a794a9c4242b10a825cfa53e707f628c124b386e2b9d3
+    delta: web_runtime_lo_listener_cache_gzip_and_frontend_ux_only
+    selected_draft_producer_unchanged: true
+    fresh_checks: backend_runtime_ops_release_tests_and_frontend_lint_test_build
   source_safety_validation:
     baseline_revision: f6c312e19dff2c991a05cd7667165a41010b1628
     receipt: .work/lung-review-followup-20260907/source-safety-scope.json

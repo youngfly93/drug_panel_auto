@@ -18,13 +18,23 @@ client.interceptors.request.use((config) => {
   return config
 })
 
-// Handle 401 → redirect to login
+// Handle 401 → redirect to login while preserving the current in-app path
+let redirectingToLogin = false
+
 client.interceptors.response.use(
   (res) => res,
   (err) => {
     if (err.response?.status === 401) {
       localStorage.removeItem('token')
-      window.location.href = '/login'
+      const currentPath = `${window.location.pathname}${window.location.search}`
+      if (!redirectingToLogin && window.location.pathname !== '/login') {
+        redirectingToLogin = true
+        const query = new URLSearchParams({ expired: '1' })
+        if (currentPath && currentPath !== '/' && currentPath.startsWith('/')) {
+          query.set('redirect', currentPath)
+        }
+        window.location.href = `/login?${query.toString()}`
+      }
     }
     return Promise.reject(err)
   },
