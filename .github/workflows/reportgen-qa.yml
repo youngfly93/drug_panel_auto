@@ -12,7 +12,9 @@ env:
 
 jobs:
   qa-gate:
-    runs-on: ubuntu-latest
+    # Pin to Ubuntu 24.04 LTS (LibreOffice 24.2) so visual pagination gates do
+    # not drift silently when GitHub rolls ubuntu-latest to newer LO majors.
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
 
     steps:
@@ -89,7 +91,7 @@ jobs:
 
   lung-draft-golden:
     name: Lung draft golden (${{ matrix.panel }})
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
