@@ -24,7 +24,8 @@ let redirectingToLogin = false
 client.interceptors.response.use(
   (res) => res,
   (err) => {
-    if (err.response?.status === 401) {
+    const skipRedirect = err.config?.headers?.['X-Skip-Auth-Redirect'] === '1'
+    if (err.response?.status === 401 && !skipRedirect) {
       localStorage.removeItem('token')
       const currentPath = `${window.location.pathname}${window.location.search}`
       if (!redirectingToLogin && window.location.pathname !== '/login') {

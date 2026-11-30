@@ -1901,8 +1901,8 @@ async function retryFailedBatch() {
 }
 
 async function initializeTaskDetail() {
-  if (authStore.token && !authStore.user) {
-    await authStore.fetchUser()
+  if (!authStore.user) {
+    await authStore.fetchUser({ silent: true })
   }
   await fetchAll()
 }

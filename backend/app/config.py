@@ -54,6 +54,7 @@ class Settings(BaseSettings):
     # --- Auth ---
     secret_key: str = "change-me-in-production"
     access_token_expire_hours: int = 8
+    auth_disabled: bool = False
     default_admin_username: str = "admin"
     default_admin_password: str = "admin123"
     docs_enabled: bool = True

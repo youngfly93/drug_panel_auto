@@ -26,11 +26,7 @@ export function useWebSocket(taskId: string) {
     ws = new WebSocket(`${protocol}//${host}/ws/tasks/${taskId}/progress`)
 
     ws.onopen = () => {
-      const token = localStorage.getItem('token')
-      if (!token) {
-        ws?.close(4401, 'Not authenticated')
-        return
-      }
+      const token = localStorage.getItem('token') || ''
       ws?.send(JSON.stringify({ type: 'authenticate', token }))
     }
 

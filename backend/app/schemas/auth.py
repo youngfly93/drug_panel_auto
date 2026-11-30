@@ -19,3 +19,4 @@ class UserInfo(BaseModel):
     display_name: str
     role: str
     is_active: bool
+    auth_disabled: bool = False

@@ -1,6 +1,6 @@
 <template>
   <div class="login-page">
-    <el-card class="login-card" shadow="hover">
+    <el-card v-if="!checkingSession" class="login-card" shadow="hover">
       <template #header>
         <h2 style="text-align: center; margin: 0">基因组Panel自动化报告系统</h2>
       </template>
@@ -34,6 +34,7 @@ const authStore = useAuthStore()
 const username = ref('')
 const password = ref('')
 const loading = ref(false)
+const checkingSession = ref(true)
 
 function resolveSafeRedirect(): string {
   const raw = Array.isArray(route.query.redirect) ? route.query.redirect[0] : route.query.redirect
@@ -43,7 +44,13 @@ function resolveSafeRedirect(): string {
   return '/'
 }
 
-onMounted(() => {
+onMounted(async () => {
+  const me = await authStore.fetchUser({ silent: true })
+  if (me || authStore.authDisabled) {
+    await router.replace(resolveSafeRedirect())
+    return
+  }
+  checkingSession.value = false
   if (route.query.expired === '1') {
     ElMessage.warning('登录状态已过期，请重新登录')
   }

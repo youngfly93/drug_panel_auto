@@ -230,3 +230,59 @@ def test_spa_static_files_sets_cache_headers(tmp_path: Path) -> None:
         asset_res = client.get("/assets/app-abc123.js")
         assert asset_res.status_code == 200
         assert asset_res.headers.get("cache-control") == "public, max-age=31536000, immutable"
+
+
+def test_auth_disabled_allows_direct_access_and_ignores_stale_tokens(
+    tmp_path: Path, monkeypatch
+) -> None:
+    from app.api.router import api_router
+    from app.models.user import User
+
+    engine = create_engine(
+        f"sqlite:///{tmp_path / 'auth_free.sqlite'}",
+        connect_args={"check_same_thread": False},
+    )
+    Base.metadata.create_all(bind=engine)
+    SessionLocal = sessionmaker(bind=engine)
+    db = SessionLocal()
+    db.add(
+        User(
+            username="admin",
+            password_hash="not-a-real-hash",
+            display_name="管理员",
+            role="admin",
+            is_active=True,
+        )
+    )
+    db.commit()
+    db.close()
+
+    def override_db():
+        session = SessionLocal()
+        try:
+            yield session
+        finally:
+            session.close()
+
+    app = FastAPI()
+    app.include_router(api_router)
+    app.dependency_overrides[get_db] = override_db
+
+    monkeypatch.setattr(settings, "auth_disabled", False)
+    with TestClient(app) as client:
+        assert client.get("/api/v1/auth/me").status_code == 401
+
+    monkeypatch.setattr(settings, "auth_disabled", True)
+    with TestClient(app) as client:
+        me_res = client.get("/api/v1/auth/me")
+        assert me_res.status_code == 200
+        me = me_res.json()["data"]
+        assert me["username"] == "admin"
+        assert me["auth_disabled"] is True
+
+        stale_res = client.get(
+            "/api/v1/tasks/stats",
+            headers={"Authorization": "Bearer expired-or-invalid-token"},
+        )
+        assert stale_res.status_code == 200
+

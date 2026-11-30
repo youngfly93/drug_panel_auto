@@ -69,14 +69,49 @@ def authenticate_access_token(token: str, db: Session) -> User:
     return user
 
 
+def resolve_default_active_user(db: Session) -> Optional[User]:
+    """Return the default active account used when auth_disabled is enabled."""
+    preferred = (
+        db.query(User)
+        .filter(
+            User.username == settings.default_admin_username,
+            User.is_active.is_(True),
+        )
+        .first()
+    )
+    if preferred is not None:
+        return preferred
+    admin = (
+        db.query(User)
+        .filter(User.role == "admin", User.is_active.is_(True))
+        .order_by(User.id.asc())
+        .first()
+    )
+    if admin is not None:
+        return admin
+    return (
+        db.query(User)
+        .filter(User.is_active.is_(True))
+        .order_by(User.id.asc())
+        .first()
+    )
+
+
 def get_current_user(
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(security),
     db: Session = Depends(get_db),
 ) -> Optional[User]:
-    """Extract current user from JWT token. Returns None if no token."""
-    if credentials is None:
-        return None
-    return authenticate_access_token(credentials.credentials, db)
+    """Extract current user from JWT token, or resolve default user when auth is disabled."""
+    if credentials is not None:
+        try:
+            return authenticate_access_token(credentials.credentials, db)
+        except HTTPException:
+            if settings.auth_disabled:
+                return resolve_default_active_user(db)
+            raise
+    if settings.auth_disabled:
+        return resolve_default_active_user(db)
+    return None
 
 
 def require_user(
