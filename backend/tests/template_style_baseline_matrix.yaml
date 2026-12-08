@@ -80,9 +80,15 @@ templates:
     source_baseline: "baselines/template_sources/lung_588_pdl1_golden_template_v0.json"
 
   - panel_id: "lung_588_pdl1"
-    template_id: "lung_588_pdl1_historical_golden_v1"
+    template_id: "lung_588_pdl1_final_v2"
     status: "pilot"
     default: true
+    source_baseline: "baselines/template_sources/lung_588_pdl1_final_v2.json"
+
+  - panel_id: "lung_588_pdl1"
+    template_id: "lung_588_pdl1_historical_golden_v1"
+    status: "pilot"
+    default: false
     source_baseline: "baselines/template_sources/lung_588_pdl1_historical_golden_v1.json"
 
   - panel_id: "lung_methylation"

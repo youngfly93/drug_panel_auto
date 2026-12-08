@@ -139,6 +139,11 @@ def build_default_docx_processors() -> list[FunctionProcessor]:
             _run_variant_tables,
         ),
         FunctionProcessor(
+            "reviewed_cell_merges",
+            "同基因单元格纵向合并失败",
+            lambda c: c.renderer._restore_reviewed_vertical_cell_merges(c.output_path),
+        ),
+        FunctionProcessor(
             "hla_tail",
             "尾部HLA表移除失败",
             lambda c: c.renderer._remove_trailing_hla_table(c.output_path),
@@ -252,6 +257,25 @@ def _run_toc_refresh(ctx: ProcessorContext) -> None:
             pass
 
 
+def _forced_page_break_headings(ctx: ProcessorContext) -> tuple[str, ...]:
+    """Global forced-break headings plus the selected template's own list.
+
+    ``style.page_breaks_by_template`` in a panel's style.yaml is keyed by the
+    template file stem, so a reviewed template can restore the hard page
+    breaks its source document carries without affecting sibling templates.
+    """
+    from pathlib import Path
+
+    report_content = ctx.template_context.get("report_content") or {}
+    headings = list(report_content.get("force_page_break_before_headings") or ())
+    panel_style = ctx.template_context.get("panel_style") or {}
+    by_template = panel_style.get("page_breaks_by_template") or {}
+    stem = Path(str(getattr(ctx, "template_path", "") or "")).stem
+    if isinstance(by_template, dict):
+        headings.extend(by_template.get(stem) or ())
+    return tuple(dict.fromkeys(str(item) for item in headings if str(item).strip()))
+
+
 def _run_final_refresh_cleanup(ctx: ProcessorContext) -> None:
     require_deterministic_layout = bool(
         ctx.template_context.get("_require_deterministic_layout")
@@ -269,10 +293,7 @@ def _run_final_refresh_cleanup(ctx: ProcessorContext) -> None:
         "5. 参考文献",
         "本次检测质控结果",
     )
-    report_content = ctx.template_context.get("report_content") or {}
-    forced_page_break_headings = tuple(
-        report_content.get("force_page_break_before_headings") or ()
-    )
+    forced_page_break_headings = _forced_page_break_headings(ctx)
 
     def enforce_configured_page_breaks() -> None:
         enforce = getattr(ctx.renderer, "_enforce_page_break_before_headings", None)
@@ -383,11 +404,8 @@ def _run_underlines_and_styles(ctx: ProcessorContext) -> None:
         ctx.renderer._recolor_part3_intro_marker(ctx.output_path)
     except Exception as recolor_err:
         ctx.logger.warning("第三部分装饰符回黑失败", error=str(recolor_err))
-    report_content = ctx.template_context.get("report_content") or {}
     force_breaks = getattr(ctx.renderer, "_enforce_page_break_before_headings", None)
-    configured_headings = tuple(
-        report_content.get("force_page_break_before_headings") or ()
-    )
+    configured_headings = _forced_page_break_headings(ctx)
     if configured_headings and callable(force_breaks):
         force_breaks(ctx.output_path, configured_headings)
     normalize_legal_notice = getattr(
@@ -419,6 +437,77 @@ def _run_underlines_and_styles(ctx: ProcessorContext) -> None:
     ctx.renderer._populate_static_toc_page_numbers(
         ctx.output_path, ctx.template_context
     )
+    _apply_final_heading_aliases(ctx)
+
+
+def _apply_final_heading_aliases(ctx: ProcessorContext) -> None:
+    """Rename canonical headings to a reviewed template's wording.
+
+    ReportGen matches Part-3/TOC headings by canonical text throughout the
+    pipeline, so a template whose reviewed wording differs is renamed only
+    after pagination. Aliases must keep the same character count so the
+    verified TOC page numbers stay valid.
+    """
+    from pathlib import Path
+    from zipfile import ZIP_DEFLATED, ZipFile
+    import os
+    import shutil
+    import tempfile
+
+    panel_style = ctx.template_context.get("panel_style") or {}
+    by_template = panel_style.get("heading_aliases_by_template") or {}
+    aliases = by_template.get(Path(str(getattr(ctx, "template_path", "") or "")).stem) or {}
+    aliases = {
+        str(old): str(new)
+        for old, new in dict(aliases).items()
+        if str(old) and str(new) and len(str(old)) == len(str(new))
+    }
+    if not aliases:
+        return
+    from lxml import etree
+
+    w_ns = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+    src = Path(ctx.output_path)
+    with ZipFile(src) as zin:
+        root = etree.fromstring(zin.read("word/document.xml"))
+        changed = False
+        for paragraph in root.iter(w_ns + "p"):
+            # Body headings may be split across runs; TOC rows keep the page
+            # number in a separate field run, so match by visible text node.
+            nodes = [
+                node
+                for node in paragraph.iter(w_ns + "t")
+                if node.getparent() is not None
+                and node.getparent().getparent() is paragraph
+            ]
+            joined = "".join(node.text or "" for node in nodes).strip()
+            if joined in aliases and nodes:
+                nodes[0].text = aliases[joined]
+                for node in nodes[1:]:
+                    node.text = ""
+                changed = True
+                continue
+            for node in nodes:
+                stripped = (node.text or "").strip()
+                if stripped in aliases:
+                    node.text = (node.text or "").replace(stripped, aliases[stripped])
+                    changed = True
+        if not changed:
+            return
+        data = etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
+        fd, tmp = tempfile.mkstemp(suffix=".docx", dir=str(src.parent))
+        os.close(fd)
+        try:
+            with ZipFile(tmp, "w", ZIP_DEFLATED) as zout:
+                for item in zin.infolist():
+                    zout.writestr(
+                        item,
+                        data if item.filename == "word/document.xml" else zin.read(item.filename),
+                    )
+            shutil.move(tmp, str(src))
+        finally:
+            if os.path.exists(tmp):
+                os.unlink(tmp)
 
 
 def _run_signature_placeholders(ctx: ProcessorContext) -> None:

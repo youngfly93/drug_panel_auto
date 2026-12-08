@@ -48,7 +48,8 @@ targeted_drug_rules:
       - "provisional_runtime"
       - "pending_report_group_review"
       - "case_level_report_group_review_required"
-    notice: "待报告组审"
+    # 2026-12-02 报告组终版模板不在药物列显示审核后缀。
+    notice: ""
   summary_display_scope: "drug_matched_variants"
   summary_display_variant_levels: ["Ⅰ类", "Ⅱ类"]
   gene_level_review_pending:
@@ -68,7 +69,8 @@ targeted_drug_rules:
       - "TSC2"
       - "BRIP1"
       - "PIK3CA"
-    notice: "待报告组审"
+    # 2026-12-02 报告组终版模板不在药物列显示审核后缀。
+    notice: ""
     fallback_overrides:
       TSC1:
         benefit_drugs:

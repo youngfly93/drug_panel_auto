@@ -159,6 +159,10 @@ candidate_profiles:
       recommendation; clinical circumstances and the current drug label must
       be reviewed separately.
     report_classification_notice: "4、结果分类仅按当前检测方案的TPS显示合同核验；不得脱离现行药品标签与临床条件解释为患者级用药资格。"
+    # The report group's final template (2026-12-02) prints its fixed TPS/CPS
+    # grading paragraph for this reviewed profile only; every other profile
+    # shows report_classification_notice instead of generic thresholds.
+    report_reviewed_grading_text: true
     source_refs:
       - source_id: "CAP-PDL1-TMB-LUNG-2024"
         source_type: "professional_guideline"

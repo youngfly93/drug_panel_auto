@@ -60,7 +60,7 @@ PANEL_DIR = ROOT / "panels" / "lung_588_pdl1"
 TEMPLATE = load_panel_package("lung_588_pdl1", project_root=ROOT).resolve_template_file()
 PILOT_ACCEPTANCE = PANEL_DIR / "uat" / "lung588_controlled_pilot_acceptance.yaml"
 REVIEW_CANDIDATE_CONTRACT = (
-    PANEL_DIR / "review_baselines" / "lung588_historical_review_candidate_v1.yaml"
+    PANEL_DIR / "review_baselines" / "lung588_final_review_candidate_v2.yaml"
 )
 EXPECTED_GENE_SHA256 = "f9e6be05c954a4d3df97f031d453fe1f58ea0689290b11de3c173f4a0edf08f1"
 
@@ -116,7 +116,7 @@ def test_lung588_package_is_independent_and_valid():
         "report_group_uat_decisions": ("uat/lung588_report_group_uat_decisions.yaml"),
     }
     assert package.raw["review_candidate_contract"] == (
-        "review_baselines/lung588_historical_review_candidate_v1.yaml"
+        "review_baselines/lung588_final_review_candidate_v2.yaml"
     )
     assert package.resolve_template_file() == TEMPLATE.resolve()
 
@@ -137,11 +137,11 @@ def test_lung588_review_candidate_contract_freezes_default_template(tmp_path):
     assert result["status"] == "PASS", result["errors"]
     assert identity == {
         "panel_id": "lung_588_pdl1",
-        "template_id": "lung_588_pdl1_historical_golden_v1",
-        "version": "0.5.3-review.1",
+        "template_id": "lung_588_pdl1_final_v2",
+        "version": "0.6.0-review.1",
         "status": "pilot",
-        "filename": "lung_588_pdl1_historical_golden_v1.docx",
-        "sha256": "4164ed4851a20330e9b1aea1195501f3786abe88cd435cc57dc9199ecc9becb8",
+        "filename": "lung_588_pdl1_final_v2.docx",
+        "sha256": "03e75ef29e40264c345d7f8f7607dd39a2b30a0466059c5a5adee8affe846942",
         "is_default": True,
     }
     assert contract["lifecycle"]["clinical_release_status"] == "blocked"
@@ -211,7 +211,7 @@ def test_lung588_web_bridge_and_preview_resolve_review_candidate_by_default():
     resolved = Path(bridge._resolve_template_path(None, "lung_588_pdl1"))
     explicit = Path(
         bridge._resolve_template_path(
-            "lung_588_pdl1_historical_golden_v1",
+            "lung_588_pdl1_final_v2",
             "lung_588_pdl1",
         )
     )
@@ -219,7 +219,7 @@ def test_lung588_web_bridge_and_preview_resolve_review_candidate_by_default():
 
     assert resolved == TEMPLATE.resolve()
     assert explicit == TEMPLATE.resolve()
-    assert identity["template_id"] == "lung_588_pdl1_historical_golden_v1"
+    assert identity["template_id"] == "lung_588_pdl1_final_v2"
     assert identity["is_default"] is True
 
 
@@ -338,7 +338,10 @@ def test_lung588_template_is_hardened_and_byte_reproducible(tmp_path):
     document = Document(TEMPLATE)
     assert "Gene List for MLseq (n=588)" in visible
     assert "报告组评审候选稿（非临床交付）" in visible
-    assert "固定附录沿用历史终版版式" in visible
+    # The 2026-12-02 final template keeps fixed appendices verbatim without
+    # an extra review notice; its generic PD-L1 cutoffs are profile-guarded.
+    assert "固定附录沿用历史终版版式" not in visible
+    assert "{% if pdl1_use_reviewed_grading %}" in visible
     assert "肺癌329" not in visible
     assert "n=329" not in visible
     assert "__PART3_MARKER__" in visible
@@ -351,7 +354,7 @@ def test_lung588_template_is_hardened_and_byte_reproducible(tmp_path):
     assert "原始记录未提供抗体克隆" not in visible
     assert visible.count("肿瘤具有异质性") == 1
     assert len(document.sections) == 5
-    assert len(document.tables) == 69
+    assert len(document.tables) == 70
     with ZipFile(TEMPLATE) as archive:
         document_xml = archive.read("word/document.xml")
     xml_visible = re.sub(rb"<[^>]+>", b"", document_xml).decode("utf-8", "ignore")
@@ -1195,11 +1198,11 @@ def test_lung588_generation_without_pdl1_or_image_creates_review_draft(tmp_path)
 
     assert result["success"] is True, result["errors"]
     assert result["qa_status"] == "WARN"
-    assert result["template_identity"]["template_id"] == ("lung_588_pdl1_historical_golden_v1")
+    assert result["template_identity"]["template_id"] == ("lung_588_pdl1_final_v2")
     assert result["template_identity"]["sha256"] == (
-        "4164ed4851a20330e9b1aea1195501f3786abe88cd435cc57dc9199ecc9becb8"
+        "03e75ef29e40264c345d7f8f7607dd39a2b30a0466059c5a5adee8affe846942"
     )
-    assert result["report_summary"]["template"]["id"] == ("lung_588_pdl1_historical_golden_v1")
+    assert result["report_summary"]["template"]["id"] == ("lung_588_pdl1_final_v2")
     assert any("PD-L1逐病例结果" in warning for warning in result["warnings"])
     assert any(
         issue["code"] == "PANEL_PDL1_PRODUCT_CONTRACT_WARNING"
@@ -1214,7 +1217,13 @@ def test_lung588_generation_without_pdl1_or_image_creates_review_draft(tmp_path)
             *(cell.text for table in rendered.tables for row in table.rows for cell in row.cells),
         ]
     )
-    assert "先生成NGS报告草稿供报告解读组审核" in visible
+    with ZipFile(output) as archive:
+        # The final template keeps "综合分析结果" in a text box, which
+        # python-docx paragraph iteration does not visit.
+        xml_text = re.sub(
+            r"<[^>]+>", "", archive.read("word/document.xml").decode("utf-8")
+        )
+    assert "先生成NGS报告草稿供报告解读组审核" in xml_text
     assert "未提供本病例PD-L1免疫组化图片" in visible
     assert "4、未提供可核验的病例专属PD-L1来源记录" in visible
     assert "4、定性结果判定标准：TPS<1%" not in visible

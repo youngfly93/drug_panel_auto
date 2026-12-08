@@ -4078,6 +4078,19 @@ class TemplateRenderer:
             return default_label, analysis
 
         fixed_label = str(style.get("fixed_domain_label") or default_label)
+        if cls._truthy(style.get("prefer_narrative_domain")):
+            # Reviewed narratives (e.g. the lung final report) already carry a
+            # curated Chinese protein/domain sentence. Prepending the generic
+            # fixed-domain field would describe the same protein twice.
+            narrative_only = str(section.get("mutation_narrative") or "").strip()
+            if not narrative_only:
+                narrative_only = analysis
+                if narrative_only.startswith(fixed_domain):
+                    narrative_only = narrative_only[len(fixed_domain) :].lstrip()
+            import re
+
+            if re.search(r"编码的蛋白.{0,20}全长", narrative_only):
+                return default_label, narrative_only
         if not cls._truthy(style.get("merge_fixed_domain_with_first_narrative")):
             return fixed_label, analysis
 
@@ -4529,6 +4542,23 @@ class TemplateRenderer:
                     current = add_text_block(current, clinical, **body_options)
 
         # 负相关药物
+        part3_drug_style = self._panel_style_config(context, "part3_drug_sections")
+        if not caution_sections and benefit_sections and self._truthy(
+            part3_drug_style.get("show_empty_caution_section")
+        ):
+            # The reviewed lung final keeps the subsection with an explicit
+            # "无。" so readers can tell "none found" from "not evaluated".
+            current = add_para_after(
+                current,
+                "潜在负相关靶向/免疫药物解析",
+                bold=True,
+                size=12,
+                spacing_before=200,
+                keep_next=True,
+                num_id=9,
+                ilvl=1,
+            )
+            current = add_para_after(current, "无。", **body_options)
         if caution_sections:
             current = add_para_after(
                 current,
@@ -6129,7 +6159,9 @@ class TemplateRenderer:
                 return ""
             return str(node.get(qn("w:val")) or "continue")
 
-        def effective_values(cells: list[Any]) -> list[str]:
+        def effective_values(
+            cells: list[Any], *, blank_continues: bool = False
+        ) -> list[str]:
             values: list[str] = []
             current = ""
             for tc in cells:
@@ -6137,7 +6169,7 @@ class TemplateRenderer:
                 state = vmerge_state(tc)
                 if value:
                     current = value
-                elif state == "continue":
+                elif state == "continue" or (blank_continues and current):
                     value = current
                 else:
                     current = ""
@@ -6179,7 +6211,13 @@ class TemplateRenderer:
                     text_node.text = ""
                     changed = True
 
-        def merge_runs(table, *, start_row: int, columns: tuple[int, ...]) -> None:
+        def merge_runs(
+            table,
+            *,
+            start_row: int,
+            columns: tuple[int, ...],
+            blank_continues: bool = False,
+        ) -> None:
             if len(table.rows) <= start_row:
                 return
             physical_rows = [row._tr.tc_lst for row in table.rows[start_row:]]
@@ -6189,7 +6227,9 @@ class TemplateRenderer:
                 column: [row_cells[column] for row_cells in physical_rows]
                 for column in columns
             }
-            values = effective_values(cells_by_column[columns[0]])
+            values = effective_values(
+                cells_by_column[columns[0]], blank_continues=blank_continues
+            )
             offset = 0
             while offset < len(values):
                 value = values[offset]
@@ -6215,7 +6255,11 @@ class TemplateRenderer:
             if all(term in header for term in ("基因名称", "转录本号", "染色体")):
                 merge_runs(table, start_row=2, columns=(0, 1, 2))
             elif all(term in header for term in ("检测基因", "检测内容", "检测结果")):
-                merge_runs(table, start_row=1, columns=(0,))
+                # A blank gene label in the NCCN table continues the group above.
+                merge_runs(table, start_row=1, columns=(0,), blank_continues=True)
+            elif all(term in header for term in ("突变位点", "潜在获益靶向药物")):
+                # 检测结果小结: one gene with several loci is shown merged.
+                merge_runs(table, start_row=1, columns=(0,), blank_continues=True)
 
         if changed:
             doc.save(file_path)
@@ -6850,6 +6894,9 @@ class TemplateRenderer:
                 )
             ),
         )
+        section_right_indent_twips = int(
+            round(self._float_config(style_cfg.get("section_right_indent_pt"), 0.0) * 20)
+        )
 
         src = Path(file_path)
         with ZipFile(src, "r") as zin:
@@ -7258,6 +7305,10 @@ class TemplateRenderer:
                 indent = etree.SubElement(p_pr, qn("ind"))
                 indent.set(qn("left"), "1980")
                 indent.set(qn("leftChars"), "900")
+                if section and section_right_indent_twips:
+                    # A long part title (第三部分…) may extend into the right
+                    # margin like the reviewed Word TOC instead of wrapping.
+                    indent.set(qn("right"), str(section_right_indent_twips))
                 r_pr = etree.SubElement(p_pr, qn("rPr"))
                 fonts = etree.SubElement(r_pr, qn("rFonts"))
                 fonts.set(qn("ascii"), "Tahoma")
@@ -7325,6 +7376,26 @@ class TemplateRenderer:
                     if p_pr is not None:
                         reviewed_section_break.append(copy.deepcopy(p_pr))
                     break
+            # LibreOffice round-trips can pull the body blocks that follow the
+            # section boundary (the "第一部分：基本信息" heading box and the
+            # "患者信息" label) into the TOC control. They are body content, not
+            # TOC rows: move everything after the section-break child back out
+            # after the control before rebuilding it.
+            children = list(toc_content)
+            boundary_index = next(
+                (
+                    index
+                    for index, child in enumerate(children)
+                    if child.xpath(".//w:sectPr", namespaces=ns)
+                ),
+                None,
+            )
+            if boundary_index is not None:
+                anchor = toc_sdt
+                for child in children[boundary_index + 1 :]:
+                    toc_content.remove(child)
+                    anchor.addnext(child)
+                    anchor = child
             for child in list(toc_content):
                 toc_content.remove(child)
 

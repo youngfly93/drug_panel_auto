@@ -330,25 +330,21 @@ def test_lung_absent_gene_baseline_has_no_crc_rows(panel_id):
         )._load_variants_2_1_baseline(panel_id)
     ]
 
-    assert genes == [
-        "MLH1",
-        "PMS2",
-        "NOTCH1",
-        "MSH2",
-        "MSH6",
-        "NTRK1",
-        "PIK3CA",
-        "ALK",
-        "BRAF",
-        "EGFR",
-        "ERBB2",
-        "KRAS",
-        "MET",
-        "NTRK2",
-        "NTRK3",
-        "RET",
-        "ROS1",
-    ]
+    expected = {
+        # Report-group final template (2026-12-02) 2.1 table order.
+        "lung_588_pdl1": [
+            "EGFR", "PTEN", "NTRK1", "ERBB2", "MLH1", "KRAS", "BRCA1",
+            "POLD1", "ATR", "PMS2", "BRAF", "NOTCH1", "MSH2", "MSH6",
+            "ALK", "MET", "NTRK2", "NTRK3", "ROS1", "NRG1", "FGFR1",
+            "FGFR2", "FGFR3",
+        ],
+        "lung_329_pdl1": [
+            "MLH1", "PMS2", "NOTCH1", "MSH2", "MSH6", "NTRK1", "PIK3CA",
+            "ALK", "BRAF", "EGFR", "ERBB2", "KRAS", "MET", "NTRK2",
+            "NTRK3", "RET", "ROS1",
+        ],
+    }
+    assert genes == expected[panel_id]
     assert not {"FBXW7", "NF1", "NRAS", "SMAD4", "SMARCA4", "TCF7L2"} & set(
         genes
     )
@@ -549,7 +545,8 @@ def test_lung_gene_level_pending_drugs_cover_historical_case_c(panel_id):
             targeted_drug_rules=rules,
         )
         assert expected_drug in benefit
-        assert benefit.endswith("【待报告组审】")
+        # The lung588 final template (inherited by lung329) has no suffix.
+        assert "待报告组审" not in benefit
         assert caution == "--"
         assert score == 50.0
 
