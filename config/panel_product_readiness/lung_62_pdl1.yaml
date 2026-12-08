@@ -22,7 +22,14 @@ draft_generation_evidence:
   user_authorized: true
   authorization_date: "2026-09-06"
   business_source_commit: 1fbb2948410c75321530f93d6936498e07c9f3fd
-  producer_sha256: 094f8df3fdcb426ff848772cf89b89e234cbe5ce79bd1592ebb44eb6c1f5baa2
+  producer_sha256: 2cd0ba7720bbb4c0a3cfbe122a8b4b25d781967cdd82c8973f3dc09b7a785791
+  final_template_v2_validation:
+    baseline_revision: 36721716e619f69de3f2c85183bb29b65da012fe
+    receipt: .work/lung588-final-template-20261208/incremental-scope.json
+    receipt_sha256: 3fdef03b07a63591a7c2828200fe8452a67128abc8e313c5078cbca414340c40
+    delta: lung_588_pdl1_final_v2_template_plus_shared_renderer_changes
+    selected_draft_producer_unchanged: true
+    fresh_checks: abc_drafts_text_structure_identical_and_validator_verdicts_identical_vs_baseline
   runtime_ux_validation:
     baseline_revision: 5e1c620342310dc19eb7a53ad1eff0788f4d8705
     receipt: .work/runtime-ux-optimization-20261130/incremental-scope.json
