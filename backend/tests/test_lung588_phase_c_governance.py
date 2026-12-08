@@ -455,7 +455,7 @@ def test_lung588_runtime_exact_drug_rules_show_review_and_missing_context_notice
         "NM_004333.6",
         targeted_drug_rules=rules,
     ) == (
-        "达拉非尼+曲美替尼（A）\n康奈非尼+贝美替尼（A）\n【待报告组审】",
+        "达拉非尼+曲美替尼（A）\n康奈非尼+贝美替尼（A）",
         "--",
     )
     assert mapper._lookup_reviewed_variant_override_drugs(
@@ -465,7 +465,7 @@ def test_lung588_runtime_exact_drug_rules_show_review_and_missing_context_notice
         "Ⅰ类",
         "NM_004448.4",
         targeted_drug_rules=rules,
-    ) == ("德曲妥珠单抗（A）\n【待报告组审】", "--")
+    ) == ("德曲妥珠单抗（A）", "--")
 
     partial_rules = load_targeted_drug_rule_context(
         package,
@@ -513,7 +513,7 @@ def test_lung588_runtime_exact_drug_rules_show_review_and_missing_context_notice
     )
     assert missing_braf is not None
     assert "【肺癌病理类型、疾病范围/分期、伴随诊断状态未提供】" in missing_braf[0]
-    assert "【待报告组审】" in missing_braf[0]
+    assert "【待报告组审】" not in missing_braf[0]
 
     uncertain = load_targeted_drug_rule_context(
         package,

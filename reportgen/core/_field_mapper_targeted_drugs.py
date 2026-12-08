@@ -854,7 +854,7 @@ class TargetedDrugMixin:
                 caution_items = unique(caution_items)
                 if benefit_items or caution_items:
                     notice = str(
-                        pending_policy.get("notice") or "待报告组审"
+                        pending_policy.get("notice", "待报告组审") or ""
                     ).strip()
                     suffix = f"【{notice}】" if notice else ""
                     benefit = "\n".join(benefit_items) or "--"

@@ -102,8 +102,10 @@ def test_targeted_drug_rule_context_matrix():
             "伴随诊断状态未提供"
         ),
     }
+    # The 2026-12-02 report-group final template shows no per-drug review
+    # suffix; lung329 inherits that display policy from lung588.
     assert all(
-        row.get("_review_status_display_notice") == "待报告组审"
+        not row.get("_review_status_display_notice")
         for row in lung["reviewed_variant_overrides"]
     )
     assert lung["applicability_rules"] == []
@@ -282,11 +284,12 @@ def test_real_targeted_db_stays_scoped_while_lung_review_overlay_is_visible():
             assert approved_count == expected_approved_counts[panel_id]
 
     # Lung keeps the generic database fail-closed, but its explicit BRAF
-    # gene-level C/D review overlay is intentionally visible and labelled.
+    # gene-level C/D review overlay is intentionally visible; the lung588
+    # final template (inherited by lung329) carries no review suffix.
     for (benefit, caution, score), approved_count in observed["lung_329_pdl1"]:
         assert score == 50.0
         assert "康奈非尼+贝美替尼（C）" in benefit
-        assert benefit.endswith("【待报告组审】")
+        assert "待报告组审" not in benefit
         assert caution == "--"
         assert approved_count == 0
 
@@ -353,5 +356,5 @@ def test_explicit_lung_policy_never_reopens_ctdrug_when_base_db_is_unavailable(
     assert "肺癌病理类型、疾病范围/分期、伴随诊断状态未提供" in rows[0][
         "benefit_drugs"
     ]
-    assert "待报告组审" in rows[0]["benefit_drugs"]
+    assert "待报告组审" not in rows[0]["benefit_drugs"]
     assert "SENTINEL-GENE-FALLBACK" not in str(rows)

@@ -68,7 +68,7 @@ release_governance:
   report_group_uat_decisions: "uat/lung588_report_group_uat_decisions.yaml"
 
 review_candidate_contract: >-
-  review_baselines/lung588_historical_review_candidate_v1.yaml
+  review_baselines/lung588_final_review_candidate_v2.yaml
 
 part3_knowledge:
   enabled: true
@@ -100,8 +100,30 @@ reviewed_part3_overlay_additions:
 
 enhancer: "reportgen.core.enhancer_registry:CRC358Enhancer"
 
-default_template: "lung_588_pdl1_historical_golden_v1"
+default_template: "lung_588_pdl1_final_v2"
 templates:
+  - id: "lung_588_pdl1_final_v2"
+    file: "templates/lung_588_pdl1_final_v2.docx"
+    version: "0.6.0-review.1"
+    status: "pilot"
+    description: >
+      Report-group final template (2026-12-02, LZ261351 final report) distilled
+      by scripts/build_lung588_final_template.py. Fixed template text, tables
+      and page breaks are kept verbatim; only case-specific regions are fields.
+    processors:
+      - "part3_formatted_sections"
+      - "rebuild_references"
+      - "signature_placeholder"
+      - "pdl1_case_image"
+      - "immune_table_notes"
+      - "bullet_lists"
+      - "signature_layout"
+      - "front_matter_spacing"
+      - "reviewed_cell_merges"
+      - "blank_page_cleanup"
+      - "toc_refresh"
+      - "final_refresh_cleanup"
+      - "underlines_and_styles"
   - id: "lung_588_pdl1_golden_template_v0"
     file: "templates/lung_588_pdl1_golden_template_v0.docx"
     version: "0.3.0"
@@ -249,7 +271,6 @@ template_contract:
     - "pdl1_tps_display"
     - "pdl1_cps_display"
     - "pdl1_result_display"
-    - "pdl1_classification_notice"
   required_lists:
     - "variants_2_1"
     - "targeted_drug_tips"
@@ -258,7 +279,6 @@ template_contract:
     - "immune_negative_results"
     - "immune_hyperprogression_results"
     - "lung_guideline_drug_results"
-    - "targeted_drug_introductions"
     - "chemotherapy_summary_rows"
     - "chemotherapy_predictions"
     - "chemotherapy_regimen_predictions"

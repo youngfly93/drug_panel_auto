@@ -56,14 +56,44 @@ def _candidate_profiles(
     return profiles
 
 
-def _numeric(value: Any) -> float | None:
-    if isinstance(value, bool):
-        return None
-    try:
+_COMPARATOR_EPSILON = 1e-6
+
+
+def parse_bounded_score(value: Any) -> tuple[float | None, str]:
+    """Parse an IHC score such as ``2``, ``2%``, ``<1`` or ``＜1%``.
+
+    Returns ``(numeric, comparator)``.  ``<x`` maps to a value just below
+    ``x`` (and ``>x`` just above) so range checks stay consistent with the
+    source record; display code keeps the original comparator.
+    """
+    if isinstance(value, bool) or value is None:
+        return None, ""
+    if isinstance(value, (int, float)):
         numeric = float(value)
-    except (TypeError, ValueError):
-        return None
-    return numeric if math.isfinite(numeric) else None
+        return (numeric if math.isfinite(numeric) else None), ""
+    text = str(value).strip().replace("％", "%").rstrip("%").strip()
+    text = text.translate(str.maketrans({"＜": "<", "＞": ">", "≦": "≤", "≧": "≥"}))
+    comparator = ""
+    for prefix in ("<=", ">=", "≤", "≥", "<", ">"):
+        if text.startswith(prefix):
+            comparator = prefix
+            text = text[len(prefix):].strip()
+            break
+    try:
+        numeric = float(text)
+    except ValueError:
+        return None, ""
+    if not math.isfinite(numeric):
+        return None, ""
+    if comparator == "<":
+        numeric -= _COMPARATOR_EPSILON
+    elif comparator == ">":
+        numeric += _COMPARATOR_EPSILON
+    return numeric, comparator
+
+
+def _numeric(value: Any) -> float | None:
+    return parse_bounded_score(value)[0]
 
 
 def _validate_profile_scores(
@@ -351,7 +381,14 @@ def apply_pdl1_product_display_fields(
             "pdl1_classification_notice",
             "4、未提供可核验的病例专属PD-L1来源记录，当前不进行结果分级。",
         )
+        report_data.set_field("pdl1_use_reviewed_grading", False)
     else:
+        # Only a profile explicitly marked as reviewed may show a template's
+        # fixed TPS/CPS grading paragraph; others keep the governed notice.
+        report_data.set_field(
+            "pdl1_use_reviewed_grading",
+            profile.get("report_reviewed_grading_text") is True,
+        )
         assay_name = _clean(profile.get("assay_name"))
         clone = _clean(profile.get("antibody_clone"))
         platform = _clean(profile.get("staining_platform"))

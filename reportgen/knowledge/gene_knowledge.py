@@ -2140,6 +2140,61 @@ class GeneKnowledgeProvider:
             lead = self._mutation_desc_gen.build_variant_lead(gene, c_hgvs, p_hgvs)
             return f"{lead}{relation_text}" if lead else relation_text
 
+        section_by_key: Dict[str, Dict[str, Any]] = {}
+
+        def _merge_same_gene_variant(key: str, v: Dict[str, Any]) -> None:
+            """Fold another locus of the same gene into an existing drug block.
+
+            The reviewed final report shows one block per gene/drug set, e.g.
+            "TP53：A & TP53：B突变相应靶向药物", and names the second locus with
+            "该样本同时检出…" instead of silently dropping it.
+            """
+            section = section_by_key.get(key)
+            if section is None:
+                return
+            c_hgvs = str(v.get("cHGVS") or "").strip()
+            p_hgvs = str(v.get("pHGVS") or "").strip()
+            loci = [(section.get("c_hgvs", ""), section.get("p_hgvs", ""))]
+            loci += [
+                (item.get("c_hgvs", ""), item.get("p_hgvs", ""))
+                for item in section.get("merged_variants", [])
+            ]
+            if (c_hgvs, p_hgvs) in loci:
+                return
+            variant_info = f"{c_hgvs}，{p_hgvs}" if p_hgvs else c_hgvs
+            section.setdefault("merged_variants", []).append(
+                {"c_hgvs": c_hgvs, "p_hgvs": p_hgvs, "variant": variant_info}
+            )
+            gene_name = section.get("gene", "")
+            suffix = "突变相应负相关靶向药物" if section.get("drug_type") == "caution" else "突变相应靶向药物"
+            all_variants = [section.get("variant", "")] + [
+                item["variant"] for item in section["merged_variants"]
+            ]
+            section["header"] = (
+                " & ".join(f"{gene_name}：{item}" for item in all_variants) + suffix
+            )
+            lead = self._mutation_desc_gen.build_variant_lead(gene_name, c_hgvs, p_hgvs)
+            if not lead:
+                return
+            also = lead.replace("该样本检出", "该样本同时检出", 1)
+            relation = str(section.get("relation") or "")
+            first_lead = self._mutation_desc_gen.build_variant_lead(
+                gene_name, section.get("c_hgvs", ""), section.get("p_hgvs", "")
+            )
+            insert_at = 0
+            if first_lead and relation.startswith(first_lead):
+                insert_at = len(first_lead)
+                previous_also = [
+                    self._mutation_desc_gen.build_variant_lead(
+                        gene_name, item["c_hgvs"], item["p_hgvs"]
+                    ).replace("该样本检出", "该样本同时检出", 1)
+                    for item in section["merged_variants"][:-1]
+                ]
+                for text in previous_also:
+                    if text and relation.startswith(text, insert_at):
+                        insert_at += len(text)
+            section["relation"] = relation[:insert_at] + also + relation[insert_at:]
+
         for v in variants:
             gene = v.get("gene", "").upper()
             benefit_drugs = v.get("benefit_drugs", "")
@@ -2166,6 +2221,8 @@ class GeneKnowledgeProvider:
                                 drug_name, benefit_drugs
                             )
                             key = f"{gene}:{filtered_drug_name}:benefit"
+                            if key in seen_drugs:
+                                _merge_same_gene_variant(key, v)
                             if key not in seen_drugs:
                                 seen_drugs.add(key)
                                 variant_info = f"{v.get('cHGVS', '')}，{v.get('pHGVS', '')}" if v.get('pHGVS') else v.get('cHGVS', '')
@@ -2195,6 +2252,7 @@ class GeneKnowledgeProvider:
                                         ),
                                     }
                                 )
+                                section_by_key[key] = sections[-1]
 
             # 匹配慎用药物（模糊匹配）
             if caution_drugs and caution_drugs != "--":
@@ -2208,6 +2266,8 @@ class GeneKnowledgeProvider:
                                 drug_name, caution_drugs
                             )
                             key = f"{gene}:{filtered_drug_name}:caution"
+                            if key in seen_drugs:
+                                _merge_same_gene_variant(key, v)
                             if key not in seen_drugs:
                                 seen_drugs.add(key)
                                 variant_info = f"{v.get('cHGVS', '')}，{v.get('pHGVS', '')}" if v.get('pHGVS') else v.get('cHGVS', '')
@@ -2237,6 +2297,7 @@ class GeneKnowledgeProvider:
                                         ),
                                     }
                                 )
+                                section_by_key[key] = sections[-1]
 
         reviewed_sections = self._apply_reviewed_drug_section_overrides(
             variants, sections
@@ -2379,26 +2440,28 @@ class GeneKnowledgeProvider:
         rendered: Dict[tuple[str, str], Dict[str, str]] = {}
         occurrences: Dict[tuple[str, str], Dict[str, int]] = {}
         for section in sections:
-            variant_key = self._variant_key(
-                section.get("gene"),
-                section.get("c_hgvs"),
-                section.get("p_hgvs"),
-            )
             direction = str(section.get("drug_type") or "benefit").lower()
             # Research-only sections deliberately have no Part-2 counterpart.
             # They are rendered in a separate Part-3 subsection and therefore
             # must never be treated as an unexpected benefit/caution row.
             if direction not in {"benefit", "caution"}:
                 continue
-            key = (variant_key, direction)
-            if not variant_key:
-                continue
-            for token, original in self._drug_item_map(
-                section.get("drug_name")
-            ).items():
-                rendered.setdefault(key, {}).setdefault(token, original)
-                counts = occurrences.setdefault(key, {})
-                counts[token] = counts.get(token, 0) + 1
+            # A same-gene block ("TP53：A & TP53：B") covers every merged locus.
+            loci = [(section.get("c_hgvs"), section.get("p_hgvs"))] + [
+                (item.get("c_hgvs"), item.get("p_hgvs"))
+                for item in section.get("merged_variants") or []
+            ]
+            for c_hgvs, p_hgvs in loci:
+                variant_key = self._variant_key(section.get("gene"), c_hgvs, p_hgvs)
+                if not variant_key:
+                    continue
+                key = (variant_key, direction)
+                for token, original in self._drug_item_map(
+                    section.get("drug_name")
+                ).items():
+                    rendered.setdefault(key, {}).setdefault(token, original)
+                    counts = occurrences.setdefault(key, {})
+                    counts[token] = counts.get(token, 0) + 1
 
         missing: List[Dict[str, Any]] = []
         unexpected: List[Dict[str, Any]] = []

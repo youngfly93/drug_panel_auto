@@ -82,14 +82,9 @@ def _numeric_biomarker_value(value: Any) -> Optional[float]:
     if isinstance(value, (int, float)):
         numeric = float(value)
         return numeric if math.isfinite(numeric) else None
-    text = str(value).strip().rstrip("%").strip()
-    if not text:
-        return None
-    try:
-        numeric = float(text)
-        return numeric if math.isfinite(numeric) else None
-    except ValueError:
-        return None
+    from reportgen.rules.pdl1 import parse_bounded_score
+
+    return parse_bounded_score(value)[0]
 
 
 def validate_panel_biomarker_contracts(
@@ -256,9 +251,16 @@ def apply_pdl1_display_fields(
         return
 
     def display(value: Any) -> str:
-        numeric = _numeric_biomarker_value(value)
+        from reportgen.rules.pdl1 import parse_bounded_score
+
+        numeric, comparator = parse_bounded_score(value)
         if numeric is None:
             return str(value or "--").strip()
+        if comparator:
+            raw = str(value).strip().replace("％", "%").rstrip("%").strip()
+            bound = raw.lstrip("<>＜＞≤≥=≦≧ ").strip()
+            symbol = {"<": "＜", ">": "＞", "<=": "≤", ">=": "≥"}.get(comparator, comparator)
+            return f"{symbol}{bound}"
         return f"{numeric:g}"
 
     # The DOCX template also renders the scalar fields directly.  Keep their
@@ -284,6 +286,106 @@ def apply_pdl1_display_fields(
         f"TPS {display(tps)}%，CPS {display(cps)}，{result or '结果未填写'}。"
         "本结果须结合病理类型、分期、检测抗体及现行诊疗规范综合判断。",
     )
+
+
+_PDL1_COMPREHENSIVE_DRUGS = (
+    "帕博利珠单抗（Pembrolizumab）、纳武利尤单抗（Nivolumab）、"
+    "阿替利珠单抗（Atezolizumab）、西米普利单抗（Cemiplimab）、"
+    "度伐利尤单抗（Durvalumab）、替雷利珠单抗（Tislelizumab）、"
+    "卡瑞利珠单抗（Camrelizumab）"
+)
+
+
+def _hla_two_field(locus: str, allele: Any) -> str:
+    value = str(allele or "").strip()
+    if not value:
+        return ""
+    fields = value.split("*")[-1].split(":")
+    two = ":".join(fields[:2])
+    return f"{locus}*{two}" if locus else two
+
+
+def apply_final_report_display_fields(report_data: ReportData) -> None:
+    """Presentation fields used by the report group's final-report template.
+
+    Values are reformatted only; no PD-L1 or HLA value is inferred.
+    """
+
+    result = str(report_data.get_field("pdl1_result") or "").strip()
+    tps = str(report_data.get_field("pdl1_tps_display") or "").strip()
+    cps = str(report_data.get_field("pdl1_cps_display") or "").strip()
+    provided = [v for v in (tps, cps) if v and v != "未提供"]
+    if not result and not provided:
+        report_data.set_field("pdl1_summary_display", "未提供")
+        # Reuse the panel-owned draft notice (report_text.yaml
+        # pdl1_missing_interpretation) so the missing-result wording has a
+        # single source across templates.
+        report_data.set_field(
+            "pdl1_comprehensive_analysis",
+            str(report_data.get_field("pdl1_table_interpretation") or "").strip()
+            or "本次未提供PD-L1免疫组化检测结果，暂不进行综合分析。",
+        )
+    else:
+        def _fmt(label: str, value: str) -> str:
+            value = value.replace("<", "＜").replace(">", "＞")
+            return f"{label}{value}" if value[:1] in "＜＞≥≤" else f"{label}：{value}"
+
+        parts = []
+        if tps and tps != "未提供":
+            parts.append(_fmt("TPS", tps))
+        if cps and cps != "未提供":
+            parts.append(_fmt("CPS", cps))
+        detail = f"（{'；'.join(parts)}）" if parts else ""
+        report_data.set_field(
+            "pdl1_summary_display",
+            f"{result or '结果未填写'}\n{detail}" if detail else (result or "结果未填写"),
+        )
+        if "阴性" in result:
+            analysis = (
+                "根据该样本PD-L1表达检测结果，可供患者选择的抗PD-1/PD-L1肿瘤药物中，"
+                f"匹配度可能较低的药物：{_PDL1_COMPREHENSIVE_DRUGS}。"
+            )
+        else:
+            analysis = (
+                f"根据该样本PD-L1表达检测结果（{result or '结果未填写'}），"
+                "可供患者选择的抗PD-1/PD-L1肿瘤药物见下表。"
+            )
+        report_data.set_field("pdl1_comprehensive_analysis", analysis)
+    profile_id = str(report_data.get_field("pdl1_assay_profile_id") or "").strip()
+    clone = str(report_data.get_field("pdl1_antibody_clone") or "").strip()
+    report_data.set_field(
+        "pdl1_antibody_display", clone if profile_id and clone else "未提供"
+    )
+
+    zygosity_cn = {"HET": "杂合", "HOM": "纯合"}
+    rows = []
+    for record in report_data.get_table("hla") or []:
+        locus = str(record.get("Locus") or "").strip()
+        zygosity = str(record.get("Zygosity") or "").strip().upper()
+        alleles = "/".join(
+            a
+            for a in (
+                _hla_two_field(locus, record.get("Type1")),
+                _hla_two_field(locus, record.get("Type2")),
+            )
+            if a
+        )
+        rows.append(
+            {
+                "locus": locus,
+                "alleles": alleles,
+                "zygosity": zygosity_cn.get(zygosity, zygosity or "-"),
+                "raw_zygosity": zygosity,
+            }
+        )
+    report_data.set_table("hla_display_rows", rows)
+    if not rows:
+        overall = "未提供"
+    elif all(row["raw_zygosity"] == "HET" for row in rows):
+        overall = "杂合"
+    else:
+        overall = "部分纯合"
+    report_data.set_field("hla_overall_zygosity", overall)
 
 
 @dataclass
@@ -1015,6 +1117,7 @@ class ReportGenerator:
             state.report_data,
             state.report_text_rules,
         )
+        apply_final_report_display_fields(state.report_data)
         self._apply_clinical_diagnosis_for_display(state.report_data)
         self.logger.log_event(
             "template_enhancement_completed",

@@ -243,19 +243,17 @@ single_values:
   # Panel input_contract 校验数值范围，具体检测方案合同校验结果分层一致性。
   pdl1_tps:
     synonyms: ["PD-L1 TPS", "TPS", "PD-L1 TPS（%）"]
-    type: float
+    type: string
     required: false
     default_value: null
-    format_template: "{:.1f}"
-    description: "可选；PD-L1肿瘤细胞阳性比例评分TPS（0-100）。未填写时仍可生成报告草稿"
+    description: "可选；PD-L1肿瘤细胞阳性比例评分TPS（0-100，可填 <1 等带比较符的原始记录值）。未填写时仍可生成报告草稿"
 
   pdl1_cps:
     synonyms: ["PD-L1 CPS", "CPS"]
-    type: float
+    type: string
     required: false
     default_value: null
-    format_template: "{:.1f}"
-    description: "可选；PD-L1联合阳性评分CPS（0-100）。未填写时仍可生成报告草稿"
+    description: "可选；PD-L1联合阳性评分CPS（0-100，可填 <1 等带比较符的原始记录值）。未填写时仍可生成报告草稿"
 
   pdl1_result:
     synonyms: ["PD-L1结果", "PD-L1 Result"]

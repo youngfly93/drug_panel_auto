@@ -68,7 +68,34 @@ variants_2_1:
     lung_62: {unmutated_rows: []}
     lung_62_pdl1: {unmutated_rows: []}
     lung_588: {unmutated_rows: []}
-    lung_588_pdl1: &lung_unmutated_rows
+    # Report-group final (2026-12-02, LZ261351): gene set, order and
+    # transcripts copied verbatim from its 2.1 summary table.
+    lung_588_pdl1:
+      unmutated_rows:
+        - {gene: "EGFR", transcript: "NM_005228.5", chr: "7"}
+        - {gene: "PTEN", transcript: "NM_000314.8", chr: "10"}
+        - {gene: "NTRK1", transcript: "NM_002529.4", chr: "1"}
+        - {gene: "ERBB2", transcript: "NM_004448.4", chr: "17"}
+        - {gene: "MLH1", transcript: "NM_000249.4", chr: "3"}
+        - {gene: "KRAS", transcript: "NM_004985.5", chr: "12"}
+        - {gene: "BRCA1", transcript: "NM_007294.4", chr: "17"}
+        - {gene: "POLD1", transcript: "NM_002691.4", chr: "19"}
+        - {gene: "ATR", transcript: "NM_001184.4", chr: "3"}
+        - {gene: "PMS2", transcript: "NM_000535.7", chr: "7"}
+        - {gene: "BRAF", transcript: "NM_004333.6", chr: "7"}
+        - {gene: "NOTCH1", transcript: "NM_017617.5", chr: "9"}
+        - {gene: "MSH2", transcript: "NM_000251.3", chr: "2"}
+        - {gene: "MSH6", transcript: "NM_000179.3", chr: "2"}
+        - {gene: "ALK", transcript: "NM_004304.5", chr: "2"}
+        - {gene: "MET", transcript: "NM_000245.4", chr: "7"}
+        - {gene: "NTRK2", transcript: "NM_006180.4", chr: "9"}
+        - {gene: "NTRK3", transcript: "NM_001012338.2", chr: "15"}
+        - {gene: "ROS1", transcript: "NM_002944.2", chr: "6"}
+        - {gene: "NRG1", transcript: "NM_013962.3", chr: "8"}
+        - {gene: "FGFR1", transcript: "NM_023110.3", chr: "8"}
+        - {gene: "FGFR2", transcript: "NM_000141.4", chr: "10"}
+        - {gene: "FGFR3", transcript: "NM_000142.5", chr: "4"}
+    lung_329_pdl1:
       unmutated_rows:
         - {gene: "MLH1", transcript: "NM_000249.4", chr: "3"}
         - {gene: "PMS2", transcript: "NM_000535.7", chr: "7"}
@@ -87,4 +114,3 @@ variants_2_1:
         - {gene: "NTRK3", transcript: "NM_001012338.2", chr: "15"}
         - {gene: "RET", transcript: "NM_020975.6", chr: "10"}
         - {gene: "ROS1", transcript: "NM_002944.2", chr: "6"}
-    lung_329_pdl1: *lung_unmutated_rows

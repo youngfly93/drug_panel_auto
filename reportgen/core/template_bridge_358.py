@@ -3787,12 +3787,24 @@ def _build_lung_chemotherapy_tables(
     preferred_rows.sort(
         key=lambda item: (summary_rank.get(item[1]["drug"], 10_000 + item[0]))
     )
-    preferred = [row["drug"] for _index, row in preferred_rows]
+    # Use the regimen abbreviations the final report itself defines in its
+    # regimen table (e.g. "GP（吉西他滨+顺铂）"); abbreviated regimens lead.
+    abbreviated: dict[str, str] = {}
+    for row in regimen_rows:
+        display = str(row.get("regimen") or "")
+        match = re.match(r"^([A-Z]{2,3})（([^（）]+)）", display)
+        if match:
+            abbreviated.setdefault(match.group(2), f"{match.group(1)}（{match.group(2)}）")
+    preferred_plain = [row["drug"] for _index, row in preferred_rows]
+    preferred = [abbreviated[d] for d in preferred_plain if d in abbreviated] + [
+        d for d in preferred_plain if d not in abbreviated
+    ]
     summary = (
         "经分析，可考虑优先选择的化疗方案有" + "、".join(preferred) + "。"
         if preferred
         else "经分析，未形成可优先选择的化疗方案。"
     )
+    summary_list = "有" + "、".join(preferred) if preferred else "暂无"
     report_data.set_field("chemotherapy_summary_text", summary)
 
     irinotecan_rule = rule.get("irinotecan_safety") or {}
@@ -3881,7 +3893,7 @@ def _build_lung_chemotherapy_tables(
     report_data.set_table("chemotherapy_dosage_rows", dosage_rows)
     report_data.set_table(
         "chemotherapy_summary_rows",
-        [{"summary": summary, "化疗药物小结": summary}],
+        [{"summary": summary, "summary_list": summary_list, "化疗药物小结": summary}],
     )
 
 
