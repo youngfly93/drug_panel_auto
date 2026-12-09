@@ -1318,3 +1318,17 @@ def test_lung588_generation_allows_source_record_only_pilot_profile(
     assert "22C3" not in visible
     assert "结果判定沿用病例专属来源记录" in visible
     assert "定性结果判定标准：TPS<1%" not in visible
+
+
+def test_web_template_selector_defaults_to_panel_default_template():
+    """The Web form auto-selects its first template option; it must be the panel default."""
+    panel = yaml.safe_load((ROOT / "panels/lung_588_pdl1/panel.yaml").read_text(encoding="utf-8"))
+    view = (ROOT / "frontend/src/views/ReportGenerateView.vue").read_text(encoding="utf-8")
+    block = re.search(
+        r"if \(type === 'lung_588_pdl1'\) \{(.*?)\n  \}", view, re.S
+    )
+    assert block, "lung_588_pdl1 template options not found in ReportGenerateView.vue"
+    values = re.findall(r"value: '([^']+)'", block.group(1))
+    declared = {t["id"] for t in panel["templates"]}
+    assert values and values[0] == panel["default_template"]
+    assert set(values) <= declared

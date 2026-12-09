@@ -615,9 +615,14 @@ let singlePollTimer: number | null = null
 
 function panelTemplateOptions(type?: string | null) {
   if (type === 'lung_588_pdl1') {
+    // 第一项即默认模板，需与 panels/lung_588_pdl1/panel.yaml 的 default_template 一致。
     return [
       {
-        label: '肺癌588历史终版金标候选（报告组评审）',
+        label: '肺癌588终版模板（报告组 12-02 定稿）',
+        value: 'lung_588_pdl1_final_v2',
+      },
+      {
+        label: '肺癌588历史终版金标候选（旧版）',
         value: 'lung_588_pdl1_historical_golden_v1',
       },
     ]
