@@ -1,19 +1,6 @@
 import { computed, ref, reactive, watch, type Ref } from 'vue'
 import { clinicalApi, type ClinicalFormSchema } from '@/api/clinical'
 
-const PROJECT_DISPLAY_NAMES: Record<string, string> = {
-  crc_301_msi: '结直肠癌301基因+MSI',
-  crc_358_msi: '结直肠癌358基因+MSI',
-  lung_329_pdl1: '肺癌329基因+PD-L1',
-  lung_588_pdl1: '肺癌588基因+PD-L1',
-  lung_588: '肺癌588基因',
-  lung_13: '肺癌13基因',
-  lung_62: '肺癌62基因',
-  lung_62_pdl1: '肺癌62基因+PD-L1',
-  mlf_result: 'MLF基因检测结果',
-  lung_methylation: '肺癌甲基化',
-}
-
 const PROJECT_SCOPED_FIELDS = new Set([
   'pdl1_tps',
   'pdl1_cps',
@@ -32,17 +19,16 @@ const PROJECT_SCOPED_FIELDS = new Set([
 ])
 const PROJECT_IDENTITY_FIELDS = new Set(['project_name', '项目名称', '检测项目'])
 
-export function projectDisplayName(projectType: string | null | undefined): string | null {
-  return projectType ? PROJECT_DISPLAY_NAMES[projectType] || null : null
-}
-
 /**
  * Core composable for the dynamic clinical info form.
  * Fetches schema from backend (driven by mapping.yaml),
  * initializes form data with defaults, and provides
  * merge/validate utilities.
  */
-export function useDynamicForm(projectType: Ref<string | null>) {
+export function useDynamicForm(
+  projectType: Ref<string | null>,
+  projectDisplayName: (id: string) => string | null,
+) {
   const schema = ref<ClinicalFormSchema | null>(null)
   const formData = reactive<Record<string, any>>({})
   const loading = ref(false)
@@ -70,7 +56,8 @@ export function useDynamicForm(projectType: Ref<string | null>) {
           const schemaFields = new Set(
             schema.value.groups.flatMap((group) => group.fields.map((field) => field.key)),
           )
-          for (const field of PROJECT_SCOPED_FIELDS) {
+          for (const field of Object.keys(formData)) {
+            if (!PROJECT_SCOPED_FIELDS.has(field) && !/^(hrd_|pdl1_|endo_)/.test(field)) continue
             if (!schemaFields.has(field)) delete formData[field]
           }
           for (const group of schema.value.groups) {
@@ -159,6 +146,8 @@ export function useDynamicForm(projectType: Ref<string | null>) {
   function getCleanValues(): Record<string, any> {
     const result: Record<string, any> = {}
     for (const [key, value] of Object.entries(formData)) {
+      if (/^(hrd_|pdl1_|endo_)/.test(key)
+        && !schema.value?.groups.some((group) => group.fields.some((field) => field.key === key))) continue
       if (value !== null && value !== undefined && value !== '') {
         result[key] = value
       }

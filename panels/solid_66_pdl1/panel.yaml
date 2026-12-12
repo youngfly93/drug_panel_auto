@@ -1,0 +1,249 @@
+schema_version: '1.0'
+panel_id: solid_66_pdl1
+display_name: 泛实体瘤66基因+PD-L1
+version: 0.1.0
+status: draft
+description: 报告组评审草稿（非临床交付）：本稿仅用于产品工程验证；尚未完成真实同案历史对照及报告组医学复核。（模板族：pan_solid_small_panel；目标基因规模：n=66）
+aliases:
+- solid_66_pdl1
+- 66基因+PD-L1
+- 泛实体瘤66基因+PD-L1
+project_detector_rules:
+  priority: 28
+  keywords:
+  - 66基因+PD-L1
+  keyword_groups:
+  - any:
+    - type: regex
+      pattern: 66\s*基因.*PD[\s-]*L1
+    weight: 1
+release_governance:
+  review_only: true
+batch_generation:
+  enabled: false
+  clinical_info_mode: case_isolated_optional
+  missing_display_defaults:
+    patient_name: 未提供
+  shared_field_exclusions:
+  - pdl1_tps
+  - pdl1_cps
+  - pdl1_result
+  - pdl1_image_path
+  - pdl1_assay_name
+  - pdl1_method
+  reason: PD-L1、HRD 结果须按病例核对，当前该产品仅开放单份评审稿。
+part3_knowledge:
+  enabled: true
+  release_mode: report_group_pilot_draft
+  cross_cancer_residual_scan:
+    enabled: true
+    severity: warn
+    scan_scope: part3
+    start_heading: 靶向用药提示解析
+    end_heading: 4. 参考文献
+    runtime_action: suppress_unsafe_fields
+    suppressed_text: 此处历史研究的适用范围尚未核实，相关解读待复核。
+    terms:
+    - 结直肠癌
+    - 结肠癌
+    - 直肠癌
+    - 大肠癌
+    - 胃癌
+    - 肺癌
+    - 肺腺癌
+    - 胰腺癌
+    - 卵巢癌
+    - 乳腺癌
+    - 子宫内膜癌
+    - 胆管癌
+    - 肝癌
+    notice: 第三部分检测到跨癌种历史术语；泛实体瘤66基因+PD-L1当前仅为报告组评审草稿，正式放行前需完成专属医学复核。
+golden_template_source:
+  sha256: d88b5f87923943ada34d37d364a08b4f1823aa2391aaa8a2cb80a51a8f361111
+  family: pan_solid_small_panel
+  builder: scripts/build_expansion_draft_packages.py
+enhancer: reportgen.core.enhancer_registry:CRC358Enhancer
+default_template: solid_66_pdl1_draft_v1
+templates:
+- id: solid_66_pdl1_draft_v1
+  file: templates/solid_66_pdl1_draft_v1.docx
+  version: 0.1.0
+  status: draft
+  description: 泛实体瘤66基因+PD-L1 历史终版蒸馏草稿模板（非临床交付）
+  processors:
+  - part3_formatted_sections
+  - rebuild_references
+  - signature_placeholder
+  - immune_table_notes
+  - bullet_lists
+  - blank_page_cleanup
+  - toc_refresh
+  - final_refresh_cleanup
+  - underlines_and_styles
+mappings:
+  default: config/mapping.yaml
+rules:
+  panel_rules: rules/panel.yaml
+  report_text: rules/report_text.yaml
+  biomarkers: rules/biomarkers.yaml
+  guideline_tables: rules/guideline_tables.yaml
+  drugs: rules/drugs.yaml
+  style: rules/style.yaml
+  filtering: config/filtering.yaml
+  drug_brands: config/drug_brands.yaml
+input_contract:
+  required_tables:
+  - Variations
+  optional_tables:
+  - QC
+  - TMB
+  - Msisensor
+  - Hereditary_tumor
+  - CtDrug
+  - Hotspot
+  - Cnv
+  - Fusion
+  - HLA
+  - Ct1000
+  - Ct15
+  required_single_fields:
+  - patient_name
+  - sample_id
+  - project_name
+  - report_date
+  optional_source_fields:
+    patient_name:
+    - 患者姓名
+    - 姓名
+    sample_id:
+    - 样本编号
+    - 样本条形码
+    report_number:
+    - 报告编号
+    - 报告编码
+    clinical_diagnosis:
+    - 临床诊断
+    - 肿瘤类型
+    pdl1_tps:
+    - PD-L1 TPS
+    - TPS
+    - PD-L1 TPS（%）
+    pdl1_cps:
+    - PD-L1 CPS
+    - CPS
+    pdl1_result:
+    - PD-L1结果
+    - PD-L1 Result
+    pdl1_assay_name:
+    - PD-L1检测名称
+    pdl1_method:
+    - PD-L1检测方法
+    qc_extraction_status:
+    - 核酸提取质控结论
+    qc_library_status:
+    - 文库构建质控结论
+    qc_sequencing_status:
+    - 测序质控结论
+    qc_analysis_status:
+    - 分析质控结论
+  required_columns:
+    Variations:
+    - Gene_Symbol
+    - ExistIn552
+    - cHGVS
+    - ExistInsmall66
+  case_result_fields:
+  - pdl1_tps
+  - pdl1_cps
+  - pdl1_result
+  - pdl1_assay_name
+  - pdl1_method
+  missing_source_defaults:
+    sample_type: 未提供
+template_contract:
+  required_variables:
+  - patient_name
+  - sample_id
+  - clinical_diagnosis
+  required_lists:
+  - variants_2_1
+golden_cases:
+- id: solid_66_pdl1_draft_smoke
+  runner: backend.tests.test_expansion_panels:test_expansion_excel_to_word
+  command: python -m pytest 'backend/tests/test_expansion_panels.py::test_expansion_excel_to_word[solid_66_pdl1]'
+    -q
+  synthetic: true
+  expected_qa_status: WARN
+derived_input:
+  membership_column: ExistInsmall66
+  genes:
+  - AKT1
+  - ALK
+  - APC
+  - AR
+  - ATM
+  - BRAF
+  - BRCA1
+  - BRCA2
+  - CCND1
+  - CD274
+  - CDKN2A
+  - CHEK2
+  - CTNNB1
+  - DDR2
+  - EGFR
+  - EP300
+  - EPCAM
+  - ERBB2
+  - ESR1
+  - FANCA
+  - FBXW7
+  - FGF19
+  - FGF3
+  - FGF4
+  - FGFR1
+  - FGFR2
+  - FGFR3
+  - FLT3
+  - GNAQ
+  - HRAS
+  - IDH1
+  - IDH2
+  - JAK2
+  - KIT
+  - KRAS
+  - MAP2K1
+  - MDM2
+  - MDM4
+  - MET
+  - MLH1
+  - MSH2
+  - MSH6
+  - MTOR
+  - MYC
+  - NOTCH1
+  - NRAS
+  - NTRK1
+  - NTRK2
+  - NTRK3
+  - PDGFRA
+  - PIK3CA
+  - PIK3R1
+  - PMS2
+  - POLD1
+  - POLE
+  - PTCH1
+  - PTEN
+  - RAD50
+  - RAF1
+  - RET
+  - ROS1
+  - SMARCA4
+  - SMO
+  - STK11
+  - TP53
+  - VHL
+  provenance: Extracted from SHA-pinned solid_66_pdl1 historical exemplar gene-list
+    appendix (n=66).
+naming:
+  output_pattern: '{patient_name}_{sample_id}_{project_name}_{report_date}_评审草稿.docx'

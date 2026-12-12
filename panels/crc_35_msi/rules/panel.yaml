@@ -1,0 +1,143 @@
+schema_version: '1.0'
+panel_id: crc_35_msi
+rule_id: panel
+version: 0.1.0
+updated: '2026-11-30'
+status: draft
+description: 结直肠癌35基因+MSI draft variant membership and display contract.
+variant_filter:
+  columns:
+  - ExistIn552
+  allowed_values:
+  - Ⅰ类
+  - Ⅱ类
+  - Ⅲ类
+class_i_genes: []
+class_ii_genes: []
+important_genes:
+- ABCB1
+- APC
+- BRAF
+- C8orf34
+- CBR3
+- CDA
+- CEP72
+- DPYD
+- DYNC2H1
+- EGFR
+- ERCC1
+- ERCC2
+- GGH
+- GSTM1
+- GSTP1
+- ERBB2
+- KRAS
+- MTHFR
+- MTRR
+- NRAS
+panel_display_genes:
+- name: ABCB1
+  transcript: ''
+  chromosome: ''
+- name: APC
+  transcript: ''
+  chromosome: ''
+- name: BRAF
+  transcript: ''
+  chromosome: ''
+- name: C8orf34
+  transcript: ''
+  chromosome: ''
+- name: CBR3
+  transcript: ''
+  chromosome: ''
+- name: CDA
+  transcript: ''
+  chromosome: ''
+- name: CEP72
+  transcript: ''
+  chromosome: ''
+- name: DPYD
+  transcript: ''
+  chromosome: ''
+- name: DYNC2H1
+  transcript: ''
+  chromosome: ''
+- name: EGFR
+  transcript: ''
+  chromosome: ''
+- name: ERCC1
+  transcript: ''
+  chromosome: ''
+- name: ERCC2
+  transcript: ''
+  chromosome: ''
+- name: GGH
+  transcript: ''
+  chromosome: ''
+- name: GSTM1
+  transcript: ''
+  chromosome: ''
+- name: GSTP1
+  transcript: ''
+  chromosome: ''
+- name: ERBB2
+  transcript: ''
+  chromosome: ''
+- name: KRAS
+  transcript: ''
+  chromosome: ''
+- name: MTHFR
+  transcript: ''
+  chromosome: ''
+- name: MTRR
+  transcript: ''
+  chromosome: ''
+- name: NRAS
+  transcript: ''
+  chromosome: ''
+- name: NTRK1
+  transcript: ''
+  chromosome: ''
+- name: NTRK2
+  transcript: ''
+  chromosome: ''
+- name: NTRK3
+  transcript: ''
+  chromosome: ''
+- name: PIK3CA
+  transcript: ''
+  chromosome: ''
+- name: RRM1
+  transcript: ''
+  chromosome: ''
+- name: SLC19A1
+  transcript: ''
+  chromosome: ''
+- name: SLCO1B1
+  transcript: ''
+  chromosome: ''
+- name: SMAD4
+  transcript: ''
+  chromosome: ''
+- name: SOD2
+  transcript: ''
+  chromosome: ''
+- name: TP53
+  transcript: ''
+  chromosome: ''
+- name: UGT1A1
+  transcript: ''
+  chromosome: ''
+- name: UMPS
+  transcript: ''
+  chromosome: ''
+- name: VEGFA
+  transcript: ''
+  chromosome: ''
+- name: XPC
+  transcript: ''
+  chromosome: ''
+- name: XRCC1
+  transcript: ''
+  chromosome: ''

@@ -19,7 +19,7 @@ draft_generation_evidence:
   user_authorized: true
   authorization_date: "2026-09-06"
   business_source_commit: 1fbb2948410c75321530f93d6936498e07c9f3fd
-  producer_sha256: 3974bdaf30e79107c9118914d5ae616449c7d6036141b0c6d9fda05b3d7cd20b
+  producer_sha256: 43e1c332c529e64de107b9d9b73ee036470f9e0892c540c743293eae9f3347d2
   web_template_selector_validation:
     baseline_revision: f49f32efca6be806c7a21ba5f67ab67a3f1250cf
     receipt: .work/lung588-web-template-default-20261209/incremental-scope.json
@@ -85,6 +85,15 @@ draft_generation_evidence:
     qa_gate:
       status: PASS
       receipt_sha256: 53463b5607cb8d81630e21f19d9d8725ec6026b1baa19ce28303728fed6d08e5
+
+  template_catalog_validation:
+    baseline_revision: ec2a3673bb335742a9c6d303a07051e56bdcf4ae
+    receipt: backend/tests/baselines/knowledge_governance_20261212.json
+    receipt_sha256: f2340b335474815300347230a4c4b8853fa4a37ea3985eebd0082b98821c7216
+    fresh_checks: linux_default_golden_and_document_content_comparison
+    scope: synthetic_engineering_only
+    inherited_gates: original_abc_receipts_unchanged
+    clinical_promotion: false
 
 aggregate_inventory:
   historical_final_docx_count: 246

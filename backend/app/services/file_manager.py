@@ -332,6 +332,7 @@ def save_feedback_upload(
     *,
     note: str = "",
     task_id: str = "",
+    context: dict | None = None,
 ) -> tuple[Path, int]:
     """
     Save a report-group feedback document under storage/feedback/<sample_id>/.
@@ -350,7 +351,7 @@ def save_feedback_upload(
 
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     stem = _safe_component(Path(file.filename or "feedback").stem) or "feedback"
-    dest_path = dest_dir / f"{stem}_{stamp}{suffix}"
+    dest_path = dest_dir / f"{stem}_{stamp}_{uuid.uuid4().hex[:12]}{suffix}"
 
     try:
         size, _digest = write_upload_stream(file.file, dest_path)
@@ -367,6 +368,8 @@ def save_feedback_upload(
         "uploaded_at": datetime.now().isoformat(timespec="seconds"),
         "size_bytes": size,
         "status": "new",
+        "attachment_sha256": _digest,
+        "context": context or {},
     }
     meta_path = dest_path.with_name(dest_path.name + ".meta.json")
     meta_path.write_text(

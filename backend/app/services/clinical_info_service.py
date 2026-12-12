@@ -374,7 +374,8 @@ def _build_ui_hints(
             component="select",
             placeholder="请选择PD-L1结果分层",
             span=12,
-            options=["阳性（高表达）", "阳性（低表达）", "阴性"],
+            options=["阳性（高表达）", "阳性（低表达）", "阴性"]
+            + (["阳性"] if project_type in {"lung_588", "lung_588_pdl1"} else []),
         )
     if key == "pdl1_assay_profile_id":
         options = _runtime_pdl1_profile_ids(project_type)
@@ -425,12 +426,21 @@ def get_clinical_form_schema(project_type: Optional[str] = None) -> ClinicalForm
     mapping = _load_mapping_yaml()
     single_values = mapping.get("single_values", {})
     missing_defaults = {}
+    case_fields = []
     if project_type:
         from reportgen.panels.loader import PanelPackageLoader
 
         try:
             package = PanelPackageLoader(project_root=settings.upstream_root).load(project_type)
             missing_defaults = package.input_contract.get("missing_source_defaults") or {}
+            case_fields = package.input_contract.get("case_result_fields") or []
+            sources = package.input_contract.get("optional_source_fields") or {}
+            single_values = dict(single_values)
+            for key in case_fields:
+                single_values.setdefault(key, {
+                    "type": "string", "synonyms": sources[key],
+                    "description": "按本病例原始记录填写，留空显示未提供。",
+                })
         except (FileNotFoundError, ValueError):
             pass
 
@@ -459,7 +469,7 @@ def get_clinical_form_schema(project_type: Optional[str] = None) -> ClinicalForm
 
     # Apply project-type overrides
     overrides = PROJECT_FIELD_OVERRIDES.get(project_type, {}) if project_type else {}
-    show_fields = set(overrides.get("show", []))
+    show_fields = set(overrides.get("show", [])) | set(case_fields)
     hide_fields = set(overrides.get("hide", [])) | (PROJECT_ONLY_FIELDS - show_fields)
     require_fields = set(overrides.get("require", []))
     for key in require_fields:
@@ -478,6 +488,11 @@ def get_clinical_form_schema(project_type: Optional[str] = None) -> ClinicalForm
                 assigned.add(fkey)
         if fields:
             groups.append(FieldGroup(id=group_id, label=group_def["label"], fields=fields))
+
+    extra = [all_fields[k] for k in case_fields if k not in assigned]
+    if extra:
+        groups.append(FieldGroup(id="case_results", label="病例专项结果", fields=extra))
+        assigned.update(f.key for f in extra)
 
     # Computed fields group (readonly)
     computed_fields = [

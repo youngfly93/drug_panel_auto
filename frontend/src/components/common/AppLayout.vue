@@ -1,225 +1,115 @@
 <template>
-  <el-container class="app-layout">
-    <!-- Mobile overlay -->
-    <div v-if="isMobile && sidebarOpen" class="sidebar-overlay" @click="sidebarOpen = false" />
-
-    <el-aside :width="sidebarWidth" :class="['sidebar', { 'sidebar-mobile': isMobile, 'sidebar-open': sidebarOpen }]">
-      <div class="logo">
-        <h2 v-if="!collapsed">Panel Report</h2>
-        <h2 v-else>PR</h2>
-      </div>
-      <el-menu
-        :default-active="activeMenu"
-        :collapse="collapsed && !isMobile"
-        router
-        background-color="#001529"
-        text-color="#ffffffa6"
-        active-text-color="#ffffff"
-        @select="isMobile && (sidebarOpen = false)"
-      >
-        <el-menu-item index="/">
-          <el-icon><Monitor /></el-icon>
-          <span>工作台</span>
-        </el-menu-item>
-        <el-menu-item index="/generate">
-          <el-icon><Document /></el-icon>
-          <span>生成报告</span>
-        </el-menu-item>
-        <el-menu-item index="/patients">
-          <el-icon><User /></el-icon>
-          <span>患者信息</span>
-        </el-menu-item>
-        <el-menu-item index="/knowledge">
-          <el-icon><Reading /></el-icon>
-          <span>知识库</span>
-        </el-menu-item>
-        <el-menu-item v-if="isAdmin" index="/config">
-          <el-icon><Setting /></el-icon>
-          <span>配置管理</span>
-        </el-menu-item>
-        <el-menu-item v-if="canReadReferences" index="/references">
-          <el-icon><Document /></el-icon>
-          <span>基准报告</span>
-        </el-menu-item>
-        <el-menu-item index="/tasks">
-          <el-icon><List /></el-icon>
-          <span>任务队列</span>
-        </el-menu-item>
-        <el-menu-item v-if="isAdmin" index="/ops">
-          <el-icon><Odometer /></el-icon>
-          <span>生产状态</span>
-        </el-menu-item>
-        <el-menu-item v-if="isAdmin" index="/load-test">
-          <el-icon><Odometer /></el-icon>
-          <span>压测看板</span>
-        </el-menu-item>
-      </el-menu>
-    </el-aside>
-    <el-container>
-      <el-header class="header">
-        <div class="header-content">
-          <div style="display: flex; align-items: center; gap: 8px">
-            <el-button
-              v-if="isMobile"
-              text
-              @click="sidebarOpen = !sidebarOpen"
-              style="font-size: 20px; padding: 4px"
-            >
-              <el-icon :size="22"><Fold /></el-icon>
-            </el-button>
-            <el-button
-              v-else
-              text
-              @click="collapsed = !collapsed"
-              style="font-size: 18px; padding: 4px"
-            >
-              <el-icon :size="18"><component :is="collapsed ? Expand : Fold" /></el-icon>
-            </el-button>
-            <el-breadcrumb separator="/">
-              <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
-              <el-breadcrumb-item v-if="currentTitle">{{ currentTitle }}</el-breadcrumb-item>
-            </el-breadcrumb>
-          </div>
-          <div class="user-info" v-if="authStore.user">
-            <span class="user-name">{{ authStore.user.display_name }}</span>
-            <el-button
-              v-if="!authStore.authDisabled"
-              text
-              @click="authStore.logout(); $router.push('/login')"
-            >
-              退出
-            </el-button>
-          </div>
+  <div class="app-layout" :class="{ compact: mini }" @keydown.esc="closeMenu">
+    <div v-if="isMobile && sidebarOpen" class="sidebar-overlay" @click="closeMenu" />
+    <aside id="navigation" class="sidebar" :class="{ open: sidebarOpen }" :inert="isMobile && !sidebarOpen">
+      <router-link to="/" class="brand" aria-label="Panel Report 工作台" @click="closeMenu">
+        <img src="@/assets/panel.svg" alt="" width="35" height="35" />
+        <span v-if="!mini">Panel Report</span>
+      </router-link>
+      <nav aria-label="主导航">
+        <section v-for="group in groups" :key="group.name">
+          <p v-if="!mini">{{ group.name }}</p>
+          <router-link v-for="item in group.items" :key="item.path" :to="item.path"
+            :class="{ current: activeMenu === item.path }" :title="item.title"
+            :aria-label="item.title" @click="closeMenu">
+            <el-icon :size="19"><component :is="item.icon" /></el-icon>
+            <span v-if="!mini">{{ item.title }}</span>
+          </router-link>
+        </section>
+      </nav>
+    </aside>
+    <div class="app-body" :inert="isMobile && sidebarOpen">
+      <header class="topbar">
+        <button ref="toggle" class="menu-toggle" aria-controls="navigation"
+          :aria-expanded="isMobile ? sidebarOpen : !mini" aria-label="切换导航" @click="toggleMenu">
+          <el-icon :size="20"><component :is="mini || isMobile ? Expand : Fold" /></el-icon>
+        </button>
+        <el-breadcrumb separator="/">
+          <el-breadcrumb-item :to="{ path: '/' }">工作台</el-breadcrumb-item>
+          <el-breadcrumb-item v-if="currentTitle">{{ currentTitle }}</el-breadcrumb-item>
+        </el-breadcrumb>
+        <div class="user-info" v-if="authStore.user">
+          <span class="avatar" aria-hidden="true">{{ displayName.slice(0,1).toUpperCase() }}</span>
+          <span class="user-name">{{ displayName }}</span>
+          <el-button v-if="!authStore.authDisabled" text @click="authStore.logout(); $router.push('/login')">
+            <el-icon><SwitchButton /></el-icon>退出
+          </el-button>
         </div>
-      </el-header>
-      <el-main class="main-content">
-        <router-view />
-      </el-main>
-    </el-container>
-  </el-container>
+      </header>
+      <main class="main-content"><div class="content-width"><router-view /></div></main>
+    </div>
+  </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, onMounted, onUnmounted } from 'vue'
+import { computed, ref, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import { Monitor, Document, User, Reading, Setting, List, Fold, Expand, Odometer } from '@element-plus/icons-vue'
+import {
+  Grid, DocumentAdd, User, Reading, Setting, List, Fold, Expand, Odometer,
+  SwitchButton, Files, DataLine,
+} from '@element-plus/icons-vue'
 
 const route = useRoute()
 const authStore = useAuthStore()
-
 const collapsed = ref(false)
 const sidebarOpen = ref(false)
+const toggle = ref<HTMLButtonElement>()
 const windowWidth = ref(window.innerWidth)
-
-const MOBILE_BREAKPOINT = 768
-
-const isMobile = computed(() => windowWidth.value < MOBILE_BREAKPOINT)
-const isAdmin = computed(() => authStore.user?.role === 'admin')
-const canReadReferences = computed(() =>
-  ['admin', 'reviewer', 'knowledge_manager'].includes(authStore.user?.role || ''),
-)
-const sidebarWidth = computed(() => {
-  if (isMobile.value) return '220px'
-  return collapsed.value ? '64px' : '220px'
+const isMobile = computed(() => windowWidth.value < 860)
+const mini = computed(() => !isMobile.value && collapsed.value)
+const displayName = computed(() => authStore.user?.display_name || authStore.user?.username || '')
+const groups = computed(() => {
+  const role = authStore.user?.role || ''
+  const sections = [
+    { name: '报告管理', items: [
+      { path: '/', title: '工作台', icon: Grid },
+      { path: '/generate', title: '生成报告', icon: DocumentAdd },
+      { path: '/tasks', title: '任务队列', icon: List },
+    ] },
+    { name: '数据管理', items: [
+      { path: '/patients', title: '患者信息', icon: User },
+      { path: '/knowledge', title: '知识库', icon: Reading },
+      ...(['admin', 'reviewer', 'knowledge_manager'].includes(role)
+        ? [{ path: '/references', title: '基准报告', icon: Files }] : []),
+    ] },
+  ]
+  if (role === 'admin') sections.push({ name: '系统管理', items: [
+    { path: '/config', title: '配置管理', icon: Setting },
+    { path: '/ops', title: '生产状态', icon: Odometer },
+    { path: '/load-test', title: '压测看板', icon: DataLine },
+  ] })
+  return sections
 })
-
-const activeMenu = computed(() => (route.path.startsWith('/tasks/') ? '/tasks' : route.path))
-
-const titleMap: Record<string, string> = {
-  '/generate': '生成报告',
-  '/patients': '患者信息',
-  '/knowledge': '知识库',
-  '/config': '配置管理',
-  '/references': '基准报告',
-  '/tasks': '任务队列',
-  '/ops': '生产状态',
-  '/load-test': '压测看板',
-}
+const activeMenu = computed(() => route.path.startsWith('/tasks/') ? '/tasks' : route.path)
 const currentTitle = computed(() => {
   if (route.path.startsWith('/tasks/')) return '任务质控详情'
-  return titleMap[route.path] || ''
+  if (route.path !== '/') return groups.value.flatMap(group => group.items).find(item => item.path === route.path)?.title
+  return ''
 })
 
+function closeMenu() {
+  if (!sidebarOpen.value) return
+  sidebarOpen.value = false
+  nextTick(() => toggle.value?.focus())
+}
+function toggleMenu() {
+  if (!isMobile.value) {
+    collapsed.value = !collapsed.value
+    return
+  }
+  sidebarOpen.value = true
+  nextTick(() => document.querySelector<HTMLElement>('#navigation .current')?.focus())
+}
 function onResize() {
   windowWidth.value = window.innerWidth
   if (!isMobile.value) sidebarOpen.value = false
 }
-
 onMounted(() => {
   window.addEventListener('resize', onResize)
-  if (!authStore.user) {
-    void authStore.fetchUser({ silent: true })
-  }
+  if (!authStore.user) void authStore.fetchUser({ silent: true })
 })
 onUnmounted(() => window.removeEventListener('resize', onResize))
 </script>
 
-<style scoped>
-.app-layout {
-  height: 100vh;
-}
-.sidebar {
-  background-color: #001529;
-  overflow-y: auto;
-  transition: width 0.2s;
-}
-.sidebar-mobile {
-  position: fixed;
-  top: 0;
-  left: 0;
-  bottom: 0;
-  z-index: 1000;
-  transform: translateX(-100%);
-  transition: transform 0.25s ease;
-}
-.sidebar-mobile.sidebar-open {
-  transform: translateX(0);
-}
-.sidebar-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.45);
-  z-index: 999;
-}
-.logo {
-  height: 64px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-}
-.logo h2 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.header {
-  background: #fff;
-  border-bottom: 1px solid #f0f0f0;
-  display: flex;
-  align-items: center;
-  padding: 0 16px;
-}
-.header-content {
-  width: 100%;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.user-info {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-@media (max-width: 768px) {
-  .user-name {
-    display: none;
-  }
-  .header {
-    padding: 0 8px;
-  }
-}
-</style>
+<style scoped src="./layout.css"></style>

@@ -3,7 +3,7 @@
     <div class="page-heading">
       <div>
         <h2>知识库</h2>
-        <p>同时查看基础 Excel 与 Panel Reviewed Overlay；本页只读，不参与报告生成决策。</p>
+        <p>查看基础知识表和各项目已复核的补充条目。此页只读。</p>
       </div>
       <div class="panel-picker">
         <span>Panel</span>

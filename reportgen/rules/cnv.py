@@ -32,25 +32,80 @@ def cnv_kind(row: Mapping[str, Any]) -> str:
     return "unknown"
 
 
-def cnv_review_text(source: ExcelDataSource, gene: str) -> str:
-    """Return a conservative source observation, not a new clinical claim."""
+_NO_EVIDENCE = {
+    "missing_sheet": "未提供 Cnv 工作表",
+    "unavailable": "Cnv 工作表不可用",
+    "empty": "Cnv 工作表仅有表头",
+    "no_match": "Cnv 工作表未列出该基因",
+}
+
+
+def cnv_observation(source: ExcelDataSource, gene: str) -> dict[str, Any]:
+    """Keep missing input, explicit calls and contradictory evidence distinct."""
+    gene = gene.strip().upper()
+    table = source.get_table_data("Cnv")
+    parse = source.metadata.get("cnv_parse") or {}
     rows = [
-        row
-        for row in source.get_table_data("Cnv")
-        if str(row.get("Gene") or row.get("gene") or "").strip().upper() == gene.upper()
+        row for row in table
+        if str(row.get("Gene") or row.get("gene") or "").strip().upper() == gene
     ]
     if not rows:
-        if ("Cnv" not in source.sheet_names and "Cnv" not in source.table_data) or (
-            source.metadata.get("cnv_parse", {}).get("status") == "unavailable"
-        ):
-            return "CNV未提供，无法判定；待复核"
-        return ""
+        if "Cnv" not in source.sheet_names and "Cnv" not in source.table_data:
+            state = "missing_sheet"
+        elif parse.get("status") == "unavailable" or "Cnv" not in source.table_data:
+            state = "unavailable"
+        else:
+            state = "no_match" if table else "empty"
+        return {"state": state, "records": [], "review": f"CNV未提供（{_NO_EVIDENCE[state]}），无法判定；待复核"}
+
+    # The reader gives calls precedence. Retain separate summary coordinates
+    # without inferring a biological call from numeric flags or comparing scales.
+    if any(row.get("_source_block") == "calls" for row in rows):
+        summaries = [
+            row for row in source.get_table_data("Cnv_summary")
+            if str(row.get("Gene") or "").strip().upper() == gene
+        ]
+    else:
+        summaries = []
     kinds = {cnv_kind(row) for row in rows}
-    if kinds == {"neutral"}:
-        return ""
-    labels = {"amp": "扩增", "gain": "增益", "loss": "缺失", "unknown": "未解释状态"}
-    label = (
-        labels.get(next(iter(kinds)), "未解释状态") if len(kinds) == 1 else "状态不一致"
-    )
-    statuses = "、".join(dict.fromkeys(source_status(row) for row in rows))
-    return f"CNV：{label}（源表 {statuses}）；扩增判定及临床意义待复核"
+    kinds.update(cnv_kind(row) for row in summaries if cnv_kind(row) != "unknown")
+    state = next(iter(kinds)) if len(kinds) == 1 else "conflict"
+    records = [
+        {"row": row.get("_source_row"), "block": row.get("_source_block", "Cnv"),
+         "kind": cnv_kind(row),
+         "field": next((key for key in ("Status", "status", "Cnvkit", "CopyNumber")
+                        if row.get(key) is not None and str(row[key]).strip()), None)}
+        for row in [*rows, *summaries]
+    ]
+    review = ""
+    if state != "neutral":
+        label = {"amp": "扩增", "gain": "增益", "loss": "缺失", "unknown": "未解释状态",
+                 "conflict": "状态不一致"}[state]
+        statuses = "、".join(dict.fromkeys(source_status(row) for row in [*rows, *summaries]))
+        review = f"CNV：{label}（源表 {statuses}）；扩增判定及临床意义待复核"
+    return {"state": state, "records": records, "review": review}
+
+
+def cnv_review_text(source: ExcelDataSource, gene: str) -> str:
+    return cnv_observation(source, gene)["review"]
+
+
+def cnv_source_summary(observations: Mapping[str, dict[str, Any]]) -> dict[str, Any]:
+    """Publish only coordinates, categorical states and next steps."""
+    pending = [gene for gene, item in observations.items() if item["review"]]
+    reasons = dict.fromkeys(observations[g]["state"] for g in pending)
+    messages = []
+    for reason in reasons:
+        genes = [g for g in pending if observations[g]["state"] == reason]
+        why = _NO_EVIDENCE.get(reason) or (
+            "Cnv 来源记录冲突" if reason == "conflict" else "Cnv 有待核对的记录"
+        )
+        messages.append(why + "（" + "、".join(genes) + "）")
+    if pending:
+        messages.append("请核对原始导出表及检测范围，无法据此确认阴性、扩增或免疫相关结论。")
+    return {
+        "sheet": "Cnv", "review_genes": pending, "message": "；".join(messages),
+        "state": (next(iter(reasons)) if len(reasons) == 1 else "mixed" if pending else "neutral"),
+        "genes": {gene: {"state": item["state"], "records": item["records"]}
+                  for gene, item in observations.items()},
+    }

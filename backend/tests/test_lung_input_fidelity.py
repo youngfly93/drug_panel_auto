@@ -375,3 +375,48 @@ def test_short_lung_drug_analysis_keeps_review_tail_with_its_source_block(
     for index in (5, 6, 7):
         assert bool(result.paragraphs[index].paragraph_format.keep_with_next) is grouped
     assert not result.paragraphs[8].paragraph_format.keep_with_next
+
+
+@pytest.mark.parametrize("rows, expected", [
+    (None, "missing_sheet"),
+    ([], "unavailable"),
+    ([["Gene", "Status"]], "empty"),
+    ([["Gene", "Status"], ["OTHER", "neutral"]], "no_match"),
+    ([["Gene", "Status"], ["MET", "neutral"]], "neutral"),
+    ([["Gene", "Status"], ["MET", "gain"]], "gain"),
+    ([["Gene", "Status"], ["MET", 0]], "unknown"),
+    ([["Gene", "Status"], ["MET", "loss"], ["MET", "neutral"]], "conflict"),
+    ([["Gene", "Cnvkit"], ["MET", "gain"], ["Gene", "Status"], ["MET", "neutral"]], "conflict"),
+])
+def test_cnv_source_summary_preserves_empty_missing_and_conflict(tmp_path, rows, expected):
+    from reportgen.rules.cnv import cnv_observation, cnv_source_summary
+
+    source = _xlsx(tmp_path, cnv=rows)
+    observation = cnv_observation(source, "MET")
+    summary = cnv_source_summary({"MET": observation})
+    assert summary["state"] == expected
+    assert bool(summary["review_genes"]) == (expected != "neutral")
+    if expected in {"missing_sheet", "unavailable", "empty", "no_match"}:
+        assert not summary["genes"]["MET"]["records"]
+        assert "无法判定" in observation["review"]
+        assert "有待核对的记录" not in summary["message"]
+    if expected == "conflict":
+        assert len(summary["genes"]["MET"]["records"]) == 2
+        assert "状态不一致" in observation["review"]
+
+
+def test_guideline_only_cnv_requires_qa_even_when_immune_rows_are_neutral(tmp_path, lung_config):
+    neutral = ["EGFR", "MDM2", "MDM4", "CCND1", "FGF3", "FGF4", "FGF19", "ERBB2"]
+    source = _xlsx(tmp_path, cnv=[["Gene", "Status"], *[[g, "neutral"] for g in neutral],
+                                 ["MET", "gain"]])
+    data = ReportData()
+    _build_nccn_and_immune_fields(data, [], source, panel_config=lung_config)
+    assert data.get_field("cnv_review_genes") == ["MET"]
+    assert "MET" not in str(data.get_field("immuno_hyperprogression_genes") or "")
+    details = data.get_field("cnv_sources")["genes"]["MET"]
+    assert details["records"][0]["row"] == len(neutral) + 2
+    results = "".join(r["result"] for r in data.get_table("lung_guideline_drug_results"))
+    check = _build_business_checks(results, data.context, "lung_588_pdl1")["cnv_source_review"]
+    assert check["status"] == "WARN" and check["source"]["state"] == "gain"
+    missing = _build_business_checks("未检出", data.context, "lung_588_pdl1")
+    assert missing["cnv_source_review"]["status"] == "FAIL"

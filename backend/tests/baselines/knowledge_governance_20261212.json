@@ -1,0 +1,111 @@
+{
+  "baseline_receipt": "backend/tests/baselines/panel_expansion_20261212.json",
+  "baseline_receipt_sha256": "9e6b43902b38d88be5b1f5ab6f72f0addcce398df79021c9a8f626a5e6b409cc",
+  "baseline_revision": "ec2a3673bb335742a9c6d303a07051e56bdcf4ae",
+  "clinical_promotion": false,
+  "default_draft_checks": {
+    "lung_13": {
+      "baseline": {
+        "golden": true,
+        "media": 21,
+        "media_sha256": "90594f5fb1ba45ee41f568b36a8d602155d34a96046525e1182107dc4159653b",
+        "paragraphs": 690,
+        "qa": "PASS",
+        "rows": 109,
+        "tables": 17,
+        "text_sha256": "b01a05a150b7c22b6630cbd103cead5934c2e0f28406992db985a2dd0ed3fceb"
+      },
+      "candidate": {
+        "golden": true,
+        "media": 21,
+        "media_sha256": "90594f5fb1ba45ee41f568b36a8d602155d34a96046525e1182107dc4159653b",
+        "paragraphs": 690,
+        "qa": "PASS",
+        "rows": 109,
+        "tables": 17,
+        "text_sha256": "b01a05a150b7c22b6630cbd103cead5934c2e0f28406992db985a2dd0ed3fceb"
+      },
+      "isolated_producer_sha256": "ba2813568846f026e9dab05921db2ea6a117912fc800d599d24d49f86867b579",
+      "producer_sha256": "43e1c332c529e64de107b9d9b73ee036470f9e0892c540c743293eae9f3347d2",
+      "same_output_metrics": true
+    },
+    "lung_588": {
+      "baseline": {
+        "golden": true,
+        "media": 26,
+        "media_sha256": "0867f13569202ebfca1f6731a611e545dec975c154d10c1610f91bf594d04d03",
+        "paragraphs": 1686,
+        "qa": "PASS",
+        "rows": 287,
+        "tables": 37,
+        "text_sha256": "910703ac3358aba3f31e7820581d9d604fec0dc63974ab42bee2bb6e492e4040"
+      },
+      "candidate": {
+        "golden": true,
+        "media": 26,
+        "media_sha256": "0867f13569202ebfca1f6731a611e545dec975c154d10c1610f91bf594d04d03",
+        "paragraphs": 1686,
+        "qa": "PASS",
+        "rows": 287,
+        "tables": 37,
+        "text_sha256": "910703ac3358aba3f31e7820581d9d604fec0dc63974ab42bee2bb6e492e4040"
+      },
+      "isolated_producer_sha256": "1bca9c132ee1bcec320e651de85fea660044d914a0d02921968b37832ddcfb46",
+      "producer_sha256": "b851107acc4a6e30d094841a4550e33a29192af56a5547ed6cc1b2ca46d2e457",
+      "same_output_metrics": true
+    },
+    "lung_62": {
+      "baseline": {
+        "golden": true,
+        "media": 18,
+        "media_sha256": "61eea6553b1c23406b916728150a605537a6d799acc3cac46c447cb6cdb37590",
+        "paragraphs": 794,
+        "qa": "PASS",
+        "rows": 149,
+        "tables": 22,
+        "text_sha256": "f982032fe1eaab1cd4afd36152a6f1bbd1dba25eca241d0f38ae5650bfd1c3d5"
+      },
+      "candidate": {
+        "golden": true,
+        "media": 18,
+        "media_sha256": "61eea6553b1c23406b916728150a605537a6d799acc3cac46c447cb6cdb37590",
+        "paragraphs": 794,
+        "qa": "PASS",
+        "rows": 149,
+        "tables": 22,
+        "text_sha256": "f982032fe1eaab1cd4afd36152a6f1bbd1dba25eca241d0f38ae5650bfd1c3d5"
+      },
+      "isolated_producer_sha256": "d90d59b8bc12fcc3521bccbb75ddf99c926e62e6ff3868bdb416481098a2c851",
+      "producer_sha256": "5e1669490922a8b8c48b390f5054a566a894df48432555e898b1bcb712daa3ae",
+      "same_output_metrics": true
+    },
+    "lung_62_pdl1": {
+      "baseline": {
+        "golden": true,
+        "media": 15,
+        "media_sha256": "74a6036522f53d0b83f914f129d6670efb8a3909954618d6432ea16bc7272a09",
+        "paragraphs": 804,
+        "qa": "PASS",
+        "rows": 135,
+        "tables": 18,
+        "text_sha256": "4ba677488d7cefbf0de967ea45bd52ac2360157cac12ffb0dcc24015689d33a1"
+      },
+      "candidate": {
+        "golden": true,
+        "media": 15,
+        "media_sha256": "74a6036522f53d0b83f914f129d6670efb8a3909954618d6432ea16bc7272a09",
+        "paragraphs": 804,
+        "qa": "PASS",
+        "rows": 135,
+        "tables": 18,
+        "text_sha256": "4ba677488d7cefbf0de967ea45bd52ac2360157cac12ffb0dcc24015689d33a1"
+      },
+      "isolated_producer_sha256": "d1b815a78acc5431040a142f93ae4b5424a006a8b81b4f16f682917ed2e4648e",
+      "producer_sha256": "528550a53ce287da29dd7518351e2f76183e865ce3bece1d652c71b768b30e6b",
+      "same_output_metrics": true
+    }
+  },
+  "fixture": "Synthetic positive CNV control now explicitly includes MET and ERBB2 in addition to seven immune genes. No absent-source fixture was filled. Comparison concerns rendered output, not identical input bytes.",
+  "scope": "synthetic_engineering_only",
+  "verification": "After the workspace UI update, four default draft outputs in an isolated Linux workspace on iyun129. Eight registered packages in the test checkout (the four checked drafts, CRC 301 and 358, 329 and 588 PD-L1). Validated all 29 package manifests locally. Full producer hashes include all panel manifests; test hashes include only the eight loaded packages. These tests do not grant clinical approval."
+}

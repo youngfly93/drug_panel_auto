@@ -229,6 +229,34 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _drug_present(*values: Any) -> bool:
+    return any(str(v or "").strip() not in {"", "-", "--", "—"} for v in values)
+
+
+def _verify_summary_rows(path: Path, scenario: dict[str, Any], targeted: int) -> list[str]:
+    tables = [
+        table for table in Document(path).tables
+        if table.rows and len(table.columns) == 4
+        and "突变位点" in table.rows[0].cells[1].text
+        and "潜在获益" in table.rows[0].cells[2].text
+    ]
+    if len(tables) != 1:
+        return ["targeted_summary_table_not_unique"]
+    rows = [row.cells for row in tables[0].rows[1:]]
+    linked = sum(_drug_present(cells[2].text, cells[3].text) for cells in rows)
+    # The stress fixture intentionally repeats one biological site at different VAFs.
+    expected_sites = [
+        variant for variant in scenario["variants"] if variant["ExistIn552"] in {"Ⅰ类", "Ⅱ类"}
+    ]
+    if len(rows) != len(expected_sites) or linked != targeted:
+        return ["targeted_word_counts_mismatch"]
+    summary = json.loads(path.with_suffix(".summary.json").read_text(encoding="utf-8"))
+    if (summary["drugs"]["targeted_count"] != linked
+            or summary["drugs"]["displayed_variant_count"] != len(rows)):
+        return ["targeted_preview_word_counts_mismatch"]
+    return []
+
+
 def _visible_text(path: Path) -> str:
     document = Document(path)
     return "\n".join(
@@ -242,6 +270,17 @@ def _visible_text(path: Path) -> str:
             ),
         ]
     )
+
+
+def _missing_review_notice(template: Path, visible: str, drug_count: int) -> str | None:
+    # The final v2 contract mandates a document-level review banner. Its
+    # drug-column policy deliberately removed the earlier per-row suffix.
+    if template.stem == "lung_588_pdl1_final_v2":
+        if "报告组评审候选稿（非临床交付）" not in visible:
+            return "missing_nonclinical_review_banner"
+    elif drug_count and "【待报告组审】" not in visible:
+        return "missing_targeted_drug_review_notice"
+    return None
 
 
 def _write_synthetic_pdl1_image(path: Path, case_id: str) -> None:
@@ -332,7 +371,7 @@ def _build_excel_data(
     )
 
 
-def run(output_dir: Path, *, require_visual: bool, dpi: int) -> dict[str, Any]:
+def run(output_dir: Path, *, require_visual: bool, dpi: int, isolate: bool = False) -> dict[str, Any]:
     os.environ["RG_WEB_UPSTREAM_ROOT"] = str(ROOT)
     os.environ["REPORTGEN_DISABLED_PROJECT_TYPES"] = ""
     for import_path in (str(ROOT), str(ROOT / "backend")):
@@ -358,6 +397,7 @@ def run(output_dir: Path, *, require_visual: bool, dpi: int) -> dict[str, Any]:
         xlsx_path = output_dir / f"{case_id}.xlsx"
         xlsx_path.write_bytes(b"REPORTGEN_SYNTHETIC_FIXTURE\n")
         result = generator.generate(
+            isolate_historical_knowledge=isolate,
             excel_file=str(xlsx_path),
             excel_data=_build_excel_data(scenario, xlsx_path),
             template_file=str(template),
@@ -392,18 +432,25 @@ def run(output_dir: Path, *, require_visual: bool, dpi: int) -> dict[str, Any]:
                 failures.append("missing_part3_heading")
             if "肺癌专属知识当前未启用" in visible:
                 failures.append("stale_part3_disabled_notice")
-            if (
-                scenario["expected_targeted_drug_count"]
-                and "【待报告组审】" not in visible
-            ):
-                failures.append("missing_targeted_drug_review_notice")
+            missing_notice = _missing_review_notice(
+                template, visible, scenario["expected_targeted_drug_count"]
+            )
+            if missing_notice:
+                failures.append(missing_notice)
             for other_id in sorted(all_ids - {case_id}):
                 if other_id in visible:
                     failures.append(f"cross_case_leak:{other_id}")
         context = result.get("context") or {}
-        targeted_count = len(context.get("targeted_drug_tips") or [])
+        # The final layout also displays detected sites without treatment evidence.
+        # Verify the treatment count independently in the projection and actual Word rows.
+        tips = context.get("targeted_drug_tips") or []
+        targeted_count = sum(
+            _drug_present(row.get("benefit_drugs"), row.get("caution_drugs")) for row in tips
+        )
         if targeted_count != scenario["expected_targeted_drug_count"]:
             failures.append("targeted_drug_count_mismatch")
+        if template.stem == "lung_588_pdl1_final_v2" and output_path.is_file():
+            failures.extend(_verify_summary_rows(output_path, scenario, targeted_count))
         if not context.get("gene_knowledge_sections"):
             failures.append("part3_sections_missing")
 
@@ -414,11 +461,22 @@ def run(output_dir: Path, *, require_visual: bool, dpi: int) -> dict[str, Any]:
             qa_payload = json.loads(qa_path.read_text(encoding="utf-8"))
         if qa_status not in {"PASS", "WARN"}:
             failures.append(f"qa_not_nonblocking:{qa_status or 'missing'}")
-        residual_status = (
-            ((qa_payload.get("checks") or {}).get("part3_cross_cancer_residuals") or {}).get(
-                "status"
-            )
-        )
+        checks = qa_payload.get("checks") or {}
+        review = checks.get("part3_knowledge_review") or {}
+        source = checks.get("cnv_source_review") or {}
+        # These seven fixtures deliberately contain no Cnv worksheet. A clean
+        # QA obtained by quietly filling in measurements is a regression.
+        if source.get("status") != "WARN" or (source.get("source") or {}).get("state") != "missing_sheet":
+            failures.append("missing_cnv_not_preserved")
+        expected_action = "suppress_unsafe_fields" if isolate else "warn_only"
+        if review.get("action") != expected_action:
+            failures.append("knowledge_mode_mismatch")
+        if isolate and review.get("matched_field_count"):
+            if (review["matched_field_count"] != review["suppressed_field_count"]
+                    or checks.get("part3_cross_cancer_suppression", {}).get("status") != "WARN"):
+                failures.append("suppression_not_accounted_for")
+        residual = checks.get("part3_cross_cancer_residuals") or {}
+        residual_status = residual.get("status")
         if residual_status != "PASS":
             failures.append(
                 f"part3_cross_cancer_residuals:{residual_status or 'missing'}"
@@ -450,7 +508,18 @@ def run(output_dir: Path, *, require_visual: bool, dpi: int) -> dict[str, Any]:
                 ),
                 "qa_status": qa_status,
                 "part3_cross_cancer_residual_status": residual_status,
+                "isolated_draft": isolate,
+                "cnv_source_state": (context.get("cnv_sources") or {}).get("state"),
+                "review_fields": review.get("matched_field_count"),
+                "review_issues": review.get("issue_count"),
+                "rendered_hits": len(residual.get("locations") or []),
                 "visual_qa_status": visual_status,
+                "rendered_pages": len(
+                    ((qa_payload.get("checks") or {}).get("visual_render") or {}).get(
+                        "rendered_pages"
+                    ) or []
+                ),
+                "qa_codes": sorted({i["code"] for i in qa_payload.get("issues", []) if i.get("code")}),
                 "output_sha256": (
                     _sha256(output_path) if output_path.is_file() else ""
                 ),
@@ -461,7 +530,9 @@ def run(output_dir: Path, *, require_visual: bool, dpi: int) -> dict[str, Any]:
     payload = {
         "schema_version": "1.0",
         "panel_id": "lung_588_pdl1",
-        "suite_id": "lung588_controlled_pilot_synthetic_boundary_v1",
+        "suite_id": "lung588_controlled_pilot_synthetic_boundary_v2",
+        "template": template.stem,
+        "template_sha256": _sha256(template),
         "source_revision": _source_revision(),
         "contains_real_patient_data": False,
         "synthetic_case_count": len(case_rows),
@@ -498,12 +569,14 @@ def main() -> int:
         default=(ROOT / ".work" / "lung588_pilot_boundary_suite_20260724"),
     )
     parser.add_argument("--require-visual", action="store_true")
+    parser.add_argument("--isolate-historical-knowledge", action="store_true")
     parser.add_argument("--dpi", type=int, default=120)
     args = parser.parse_args()
     payload = run(
         args.output_dir.resolve(),
         require_visual=args.require_visual,
         dpi=args.dpi,
+        isolate=args.isolate_historical_knowledge,
     )
     print(
         json.dumps(

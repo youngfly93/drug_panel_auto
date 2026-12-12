@@ -1,0 +1,260 @@
+schema_version: '1.0'
+panel_id: gastric_108_msi
+display_name: 胃癌108基因+MSI
+version: 0.1.0
+status: draft
+description: 报告组评审草稿（非临床交付）：本稿仅用于产品工程验证；尚未完成真实同案历史对照及报告组医学复核。（模板族：pan_solid_big_panel；目标基因规模：n=108）
+aliases:
+- gastric_108_msi
+- 胃癌108基因+MSI
+- 胃癌108基因
+project_detector_rules:
+  priority: 28
+  keywords:
+  - 胃癌108基因
+  - 108基因+MSI
+  keyword_groups:
+  - any:
+    - type: regex
+      pattern: 胃癌.*108\s*基因|108\s*基因.*MSI
+    weight: 1
+release_governance:
+  review_only: true
+batch_generation:
+  enabled: true
+  clinical_info_mode: case_isolated_optional
+  missing_display_defaults:
+    patient_name: 未提供
+  shared_field_exclusions:
+  - pdl1_tps
+  - pdl1_cps
+  - pdl1_result
+  - pdl1_image_path
+  reason: 按病例独立生成评审稿。
+part3_knowledge:
+  enabled: true
+  release_mode: report_group_pilot_draft
+  cross_cancer_residual_scan:
+    enabled: true
+    severity: warn
+    scan_scope: part3
+    runtime_action: suppress_unsafe_fields
+    suppressed_text: 此处历史研究的适用范围尚未核实，相关解读待复核。
+    terms:
+    - 结直肠癌
+    - 结肠癌
+    - 直肠癌
+    - 非小细胞肺癌
+    notice: 第三部分检测到跨癌种历史术语；胃癌108基因+MSI当前仅为报告组评审草稿，正式放行前需完成专属医学复核。
+golden_template_source:
+  sha256: 68a57f99aafea6efc257c1e49be76107bf93dbf869eedc064c380695aae9271a
+  family: pan_solid_big_panel
+  builder: scripts/build_expansion_draft_packages.py
+enhancer: reportgen.core.enhancer_registry:CRC358Enhancer
+default_template: gastric_108_msi_draft_v1
+templates:
+- id: gastric_108_msi_draft_v1
+  file: templates/gastric_108_msi_draft_v1.docx
+  version: 0.1.0
+  status: draft
+  description: 胃癌108基因+MSI 历史终版蒸馏草稿模板（非临床交付）
+  processors:
+  - part3_formatted_sections
+  - rebuild_references
+  - signature_placeholder
+  - immune_table_notes
+  - bullet_lists
+  - blank_page_cleanup
+  - toc_refresh
+  - final_refresh_cleanup
+  - underlines_and_styles
+mappings:
+  default: config/mapping.yaml
+rules:
+  panel_rules: rules/panel.yaml
+  report_text: rules/report_text.yaml
+  biomarkers: rules/biomarkers.yaml
+  guideline_tables: rules/guideline_tables.yaml
+  drugs: rules/drugs.yaml
+  style: rules/style.yaml
+  filtering: config/filtering.yaml
+  drug_brands: config/drug_brands.yaml
+input_contract:
+  required_tables:
+  - Variations
+  optional_tables:
+  - QC
+  - TMB
+  - Msisensor
+  - Hereditary_tumor
+  - CtDrug
+  - Hotspot
+  - Cnv
+  - Fusion
+  - HLA
+  - Ct1000
+  - Ct15
+  required_single_fields:
+  - patient_name
+  - sample_id
+  - project_name
+  - report_date
+  optional_source_fields:
+    patient_name:
+    - 患者姓名
+    - 姓名
+    sample_id:
+    - 样本编号
+    - 样本条形码
+    report_number:
+    - 报告编号
+    - 报告编码
+    clinical_diagnosis:
+    - 临床诊断
+    - 肿瘤类型
+    qc_extraction_status:
+    - 核酸提取质控结论
+    qc_library_status:
+    - 文库构建质控结论
+    qc_sequencing_status:
+    - 测序质控结论
+    qc_analysis_status:
+    - 分析质控结论
+  required_columns:
+    Variations:
+    - Gene_Symbol
+    - ExistIn552
+    - cHGVS
+    - ExistInsmall108
+  case_result_fields: []
+  missing_source_defaults:
+    sample_type: 未提供
+template_contract:
+  required_variables:
+  - patient_name
+  - sample_id
+  - clinical_diagnosis
+  required_lists:
+  - variants_2_1
+golden_cases:
+- id: gastric_108_msi_draft_smoke
+  runner: backend.tests.test_expansion_panels:test_expansion_excel_to_word
+  command: python -m pytest 'backend/tests/test_expansion_panels.py::test_expansion_excel_to_word[gastric_108_msi]'
+    -q
+  synthetic: true
+  expected_qa_status: WARN
+derived_input:
+  membership_column: ExistInsmall108
+  genes:
+  - AKT1
+  - ALK
+  - APC
+  - ARID1A
+  - ATM
+  - ATR
+  - B2M
+  - BAP1
+  - BARD1
+  - BCL2L11
+  - BLM
+  - BRAF
+  - BRCA1
+  - BRCA2
+  - BRIP1
+  - CCND1
+  - CCND2
+  - CCNE1
+  - CD274
+  - CD79B
+  - CDH1
+  - CDK12
+  - CDK4
+  - CDK6
+  - CDKN2A
+  - CHEK1
+  - CHEK2
+  - CTNNB1
+  - DNMT3A
+  - EGFR
+  - EP300
+  - EPCAM
+  - ERBB2
+  - FBXW7
+  - FGF19
+  - FGF3
+  - FGF4
+  - FGFR1
+  - FGFR2
+  - FGFR3
+  - FLCN
+  - GNAQ
+  - GNAS
+  - HRAS
+  - IDH1
+  - IDH2
+  - IFNGR1
+  - IFNGR2
+  - JAK1
+  - JAK2
+  - JAK3
+  - KIT
+  - KRAS
+  - MAP2K1
+  - MDM2
+  - MDM4
+  - MET
+  - MLH1
+  - MLH3
+  - ESR1
+  - MSH2
+  - MSH3
+  - MSH6
+  - MYC
+  - NF1
+  - NF2
+  - NOTCH1
+  - NRAS
+  - NTRK1
+  - NTRK2
+  - NTRK3
+  - PALB2
+  - PBRM1
+  - PDCD1LG2
+  - PDGFRA
+  - PDGFRB
+  - PIK3CA
+  - PIK3R1
+  - PMS1
+  - PMS2
+  - POLD1
+  - POLE
+  - PPP2R2A
+  - PTCH1
+  - PTEN
+  - RAD51B
+  - RAD51C
+  - RAD51D
+  - RAD54B
+  - RAD54L
+  - RAF1
+  - RB1
+  - RET
+  - ROS1
+  - SDHB
+  - SDHC
+  - SMAD4
+  - STK11
+  - TERT
+  - TP53
+  - TSC1
+  - TSC2
+  - VHL
+  - WRN
+  - XRCC2
+  - SDHA
+  - NRG1
+  - SDHD
+  provenance: Extracted from SHA-pinned gastric_108_msi historical exemplar gene-list
+    appendix (n=108).
+naming:
+  output_pattern: '{patient_name}_{sample_id}_{project_name}_{report_date}_评审草稿.docx'

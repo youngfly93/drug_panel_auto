@@ -7,6 +7,7 @@ release or on a staging server without exposing patient data.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import sys
@@ -163,23 +164,25 @@ def _multipart_file_request(
     return data
 
 
-def _generate_file_async(path: Path, clinical_info: dict[str, Any]) -> str:
+def _generate_file_async(path: Path, clinical_info: dict[str, Any]) -> tuple[str, dict]:
+    fields = {
+        "clinical_info": json.dumps(clinical_info, ensure_ascii=False),
+        "project_type": "crc_358_msi",
+        "project_name": "结直肠癌358基因+MSI",
+        "strict_mode": "false",
+        "template_contract_mode": "warn",
+    }
+    preview = _multipart_file_request(
+        "/api/v1/reports/preview-file", path, fields=fields, timeout=120,
+    )["data"]
+    fields["expected_case_id"] = preview["case_result"]["id"]
     payload = _multipart_file_request(
-        "/api/v1/reports/generate-file-async",
-        path,
-        fields={
-            "clinical_info": json.dumps(clinical_info, ensure_ascii=False),
-            "project_type": "crc_358_msi",
-            "project_name": "结直肠癌358基因+MSI",
-            "strict_mode": "false",
-            "template_contract_mode": "warn",
-        },
-        timeout=120,
+        "/api/v1/reports/generate-file-async", path, fields=fields, timeout=120,
     )
     task_id = (payload.get("data") or {}).get("task_id")
     if not task_id:
         raise SmokeFailure(f"async generation did not return task_id: {payload}")
-    return str(task_id)
+    return str(task_id), preview
 
 
 def _wait_for_task(task_id: str) -> dict[str, Any]:
@@ -345,7 +348,7 @@ def main() -> int:
     )
     print("  ✅ schema + single values")
 
-    task_id = _generate_file_async(excel_path, clinical_info)
+    task_id, preview = _generate_file_async(excel_path, clinical_info)
     report_data = _wait_for_task(task_id)
     _assert(
         report_data["status"] == "completed",
@@ -363,7 +366,11 @@ def main() -> int:
     _assert(
         qa["data"].get("status") == "PASS", "QA report endpoint did not return PASS"
     )
-    print("  ✅ QA endpoint")
+    _assert(qa["data"]["case_result"] == preview["case_result"], "case result changed")
+    gate = _json_request("GET", f"/api/v1/reports/{task_id}/quality-gate")["data"]
+    blockers = {item["code"] for item in gate["issues"] if item["level"] == "blocker"}
+    _assert(blockers == {"REVIEW_REQUIRED"}, f"unexpected draft blockers: {blockers}")
+    print("  ✅ QA endpoint, case version and draft delivery block")
 
     status, raw_docx, _headers = _request(
         "GET",
@@ -374,6 +381,8 @@ def main() -> int:
     _assert(
         len(raw_docx) >= MIN_DOCX_BYTES, f"DOCX is too small: {len(raw_docx)} bytes"
     )
+    _assert(hashlib.sha256(raw_docx).hexdigest() == qa["data"]["metrics"]["output_sha256"],
+            "downloaded report differs from QA output")
     downloaded = OUTPUT_ROOT / "downloaded.docx"
     downloaded.write_bytes(raw_docx)
     _check_docx_text(downloaded)

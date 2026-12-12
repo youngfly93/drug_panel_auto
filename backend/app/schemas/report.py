@@ -52,6 +52,7 @@ class ReviewStateUpdate(BaseModel):
     status: str
     note: Optional[str] = None
     override_gate: bool = False
+    evidence_sha256: Optional[str] = None
 
 
 class TaskStatus(BaseModel):

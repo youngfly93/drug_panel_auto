@@ -101,3 +101,43 @@ def test_endometrial29_end_to_end_generation(tmp_path):
 
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-v", "-s"]))
+
+
+def test_endometrial29_web_review_template(tmp_path, monkeypatch):
+    from openpyxl import load_workbook
+
+    from app.services.reportgen_bridge import ReportGenBridge
+    from scripts.scan_hardcoded_literals import scan_docx
+
+    panel = "endometrial_29"
+    monkeypatch.setenv("REPORTGEN_SKIP_FINAL_LO_REFRESH", "1")
+    xlsx = _build_synthetic_excel(tmp_path / "endometrial_29.xlsx")
+    workbook = load_workbook(xlsx)
+    inherited = workbook.create_sheet("Hereditary_tumor")
+    inherited.append(["Gene_Symbol", "cHGVS", "Genotype"])
+    inherited.append(["MSH2", "c.100A>G", "杂合"])
+    workbook.save(xlsx)
+    bridge = ReportGenBridge(str(ROOT / "config"), str(ROOT / "templates"))
+    template = ROOT / "panels" / panel / "templates/endometrial_29_review_v1.docx"
+    assert not scan_docx(template, []).hard
+    result = bridge.generate_report(
+        excel_path=str(xlsx), output_dir=str(tmp_path / "out"), project_type=panel,
+        clinical_info={"endo_subtype": "合成分型甲"}, template_contract_mode="fail",
+    )
+    assert result["success"], result.get("errors")
+    preview = bridge.build_preview_summary(
+        excel_data=bridge.read_excel(str(xlsx)), project_type=panel,
+        clinical_info={"endo_subtype": "合成分型甲"},
+    )
+    assert result["case_result"] == preview["case_result"]
+    assert "评审草稿" in Path(result["output_file"]).name
+    assert result["template_identity"]["template_id"] == template.stem
+    qa = result["qa_report"]
+    assert qa["status"] == "WARN", qa["issues"]
+    assert qa["checks"]["draft_review"]["clinical_delivery"] is False
+    assert qa["checks"]["toc_page_numbers"]["status"] == "PASS"
+    with zipfile.ZipFile(result["output_file"]) as z:
+        body = z.read("word/document.xml").decode()
+    for field in ("合成分型甲", "c.524G&gt;A", "c.6139del", "c.100A&gt;G", "MSI-H", "LZ888029"):
+        assert field in body, field
+    assert not any(token in body for token in _BANNED + ["{{", "{%"])

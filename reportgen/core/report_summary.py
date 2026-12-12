@@ -44,6 +44,8 @@ def build_report_summary(
 
     context = report_data.context or {}
     qa_issues = (qa_report or {}).get("issues") or []
+    review = context.get("part3_knowledge_review") or {}
+    cnv = context.get("cnv_sources") or {}
     variants = _first_table(
         report_data, ("variants_2_1", "summary_variants", "variants")
     )
@@ -52,7 +54,7 @@ def build_report_summary(
     )
     detected_variants = [row for row in variants if _is_detected_variant(row)]
     display_variants = detected_variants or variants
-    targeted_drugs = _table(report_data, "targeted_drug_tips")
+    targeted_drugs = _first_table(report_data, ("targeted_summary_rows", "targeted_drug_tips"))
     chemotherapy = _table(report_data, "chemotherapy")
 
     total_variants = _as_int(
@@ -77,8 +79,32 @@ def build_report_summary(
         panel_status=panel_status,
         template_status=template_status,
     )
+    if review.get("issue_count"):
+        effect = "已隔离" if review["enabled"] else "保留原文"
+        manual_review.append(
+            f"第三部分有 {review['issue_count']} 项历史知识需核对适用范围，"
+            f"涉及 {review['matched_field_count']} 个字段，当前{effect}。"
+        )
+    if cnv.get("message"):
+        manual_review.append(cnv["message"])
 
+    gaps = context.get("targeted_evidence_gaps") or []
+    if gaps:
+        genes = "、".join(dict.fromkeys(row["gene"] for row in gaps))
+        manual_review.append(f"{genes} 共 {len(gaps)} 个位点未匹配可用靶药规则，药物栏保留空缺。")
+    extra = {}
+    if project_type == "lung_588_pdl1":
+        receipt = context.get("ihc_record") or {}
+        supplied = any(context.get(k) not in ("", None) for k in ("pdl1_tps", "pdl1_cps", "pdl1_result"))
+        extra["ihc"] = {
+            "source": receipt.get("source") or ("form" if supplied else "missing"),
+            "sheet": receipt.get("sheet"), "row": receipt.get("row"),
+            "tps": context.get("pdl1_tps_display"), "cps": context.get("pdl1_cps_display"),
+            "result": context.get("pdl1_result_display"), "clone": context.get("pdl1_antibody_display"),
+        }
+        extra["targeted_evidence_gaps"] = gaps
     return {
+        **extra,
         "schema_version": "1.0",
         "generation_id": generation_id,
         "project_type": project_type,
@@ -115,7 +141,7 @@ def build_report_summary(
             "gender": _safe_text(_first_nonempty(context, ("gender", "性别"))),
             "age": _safe_text(_first_nonempty(context, ("age", "年龄"))),
             "sample_type": _safe_text(
-                _first_nonempty(context, ("sample_type", "sample_kind", "样本类型"))
+                _first_nonempty(context, ("sample_type_display", "sample_type", "sample_kind", "样本类型"))
             ),
             "clinical_diagnosis": _safe_text(
                 _first_nonempty(
@@ -218,6 +244,8 @@ def build_report_summary(
             "warnings": sum(1 for item in qa_issues if item.get("level") != "error"),
         },
         "manual_review": manual_review,
+        "knowledge_review": review,
+        "cnv_sources": cnv,
     }
 
 

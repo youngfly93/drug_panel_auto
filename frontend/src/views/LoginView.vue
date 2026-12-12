@@ -1,27 +1,43 @@
 <template>
-  <div class="login-page">
-    <el-card v-if="!checkingSession" class="login-card" shadow="hover">
-      <template #header>
-        <h2 style="text-align: center; margin: 0">基因组Panel自动化报告系统</h2>
-      </template>
-      <el-form @submit.prevent="handleLogin" label-width="80px">
-        <el-form-item label="用户名">
-          <el-input v-model="username" placeholder="请输入用户名" />
-        </el-form-item>
-        <el-form-item label="密码">
-          <el-input v-model="password" type="password" placeholder="请输入密码" show-password />
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" native-type="submit" :loading="loading" style="width: 100%">
-            登录
+  <main class="login-page">
+    <section class="identity">
+      <div class="brand">
+        <img src="@/assets/panel.svg" width="40" height="40" alt=""/>Panel Report
+      </div>
+      <div class="identity-text">
+        <span class="eyebrow">GENOMICS &nbsp; / &nbsp; REPORTING</span>
+        <h1>基因组 Panel<br />自动化报告系统</h1>
+      </div>
+      <HelixArt />
+      <div class="axis" aria-hidden="true">A <i/> T <i/> G <i/> C</div>
+    </section>
+    <section class="login-panel" aria-label="登录">
+      <div class="login-card" v-if="!checkingSession">
+        <h2>登录工作台</h2>
+        <p>请输入您的系统账号和密码</p>
+        <el-form @submit.prevent="handleLogin" label-position="top" size="large">
+          <el-form-item label="用户名">
+            <el-input v-model="username" placeholder="请输入用户名" :prefix-icon="User"
+              name="username" autocomplete="username" />
+          </el-form-item>
+          <el-form-item label="密码">
+            <el-input v-model="password" type="password" placeholder="请输入密码" show-password
+              :prefix-icon="Lock" name="password" autocomplete="current-password" />
+          </el-form-item>
+          <el-button type="primary" native-type="submit" :loading="loading">
+            登录 <el-icon><Right /></el-icon>
           </el-button>
-        </el-form-item>
-      </el-form>
-    </el-card>
-  </div>
+        </el-form>
+        <small><el-icon><Lock /></el-icon>含患者信息，请在使用后退出登录</small>
+      </div>
+      <p v-else role="status">正在检查登录状态…</p>
+    </section>
+  </main>
 </template>
 
 <script setup lang="ts">
+import { User, Lock, Right } from '@element-plus/icons-vue'
+import HelixArt from '@/components/common/HelixArt.vue'
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
@@ -74,15 +90,4 @@ async function handleLogin() {
 }
 </script>
 
-<style scoped>
-.login-page {
-  height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-}
-.login-card {
-  width: 400px;
-}
-</style>
+<style scoped src="./login.css"></style>

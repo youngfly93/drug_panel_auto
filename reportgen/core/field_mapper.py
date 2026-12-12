@@ -183,6 +183,9 @@ class FieldMapper(TargetedDrugMixin, ImmuneGeneMixin):
         self._map_single_values(excel_data, report_data, missing_defaults=missing_defaults)
         from reportgen.panels.input_contract import map_optional_panel_fields
 
+        governance = (getattr(panel_package, "raw", None) or {}).get("release_governance") or {}
+        if governance.get("review_only"):
+            report_data.metadata["review_only"] = True
         map_optional_panel_fields(report_data, excel_data, panel_package)
         self._apply_identifier_defaults(report_data)
 
@@ -370,6 +373,12 @@ class FieldMapper(TargetedDrugMixin, ImmuneGeneMixin):
 
             # 如果找到匹配
             if excel_value is not None:
+                if var_name in {"msi_status", "tmb_value", "pdl1_result", "pdl1_tps", "pdl1_cps"}:
+                    override = excel_data.metadata.get("field_source_overrides", {}).get(var_name, {})
+                    report_data.metadata.setdefault("mapped_inputs", {})[var_name] = {
+                        "value": excel_value,
+                        "source": "form" if override.get("source_key") == matched_column else "excel",
+                    }
                 formatted_value = mapping.format_value(excel_value)
                 report_data.set_field(var_name, formatted_value)
                 self.logger.debug(
@@ -1110,7 +1119,9 @@ class FieldMapper(TargetedDrugMixin, ImmuneGeneMixin):
             )
             if not gene:
                 continue
-            if "ExistInsmall358" in r and r.get("ExistInsmall358") not in (
+            # Product scope has already been applied. A second, unrelated
+            # CRC358 flag must not discard an explicitly selected draft row.
+            if not report_data.metadata.get("review_only") and "ExistInsmall358" in r and r.get("ExistInsmall358") not in (
                 1,
                 "1",
                 True,
@@ -1193,6 +1204,9 @@ class FieldMapper(TargetedDrugMixin, ImmuneGeneMixin):
         )
 
         # 补齐"未见突变"基线行（若配置存在）
+        # No disease-specific negative rows without an approved panel baseline.
+        if report_data.metadata.get("review_only"):
+            return out
         for base in self._load_variants_2_1_baseline(panel_id):
             gene = self._norm_text(base.get("gene"))
             if not gene or gene in mutated_genes:

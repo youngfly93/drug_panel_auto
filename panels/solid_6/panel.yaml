@@ -1,0 +1,170 @@
+schema_version: '1.0'
+panel_id: solid_6
+display_name: 泛实体瘤6基因
+version: 0.1.0
+status: draft
+description: 报告组评审草稿（非临床交付）：本稿仅用于产品工程验证；尚未完成真实同案历史对照及报告组医学复核。（模板族：pan_solid_small_panel；目标基因规模：n=6）
+aliases:
+- solid_6
+- 6基因
+- 实体瘤6基因
+- 泛实体瘤6基因
+project_detector_rules:
+  priority: 24
+  keywords:
+  - 6基因+MSI
+  - 实体瘤6基因
+  keyword_groups:
+  - any:
+    - type: regex
+      pattern: (?:^|\D)6\s*基因(?:检测|\+MSI|\+PD)
+    weight: 1
+release_governance:
+  review_only: true
+batch_generation:
+  enabled: true
+  clinical_info_mode: case_isolated_optional
+  missing_display_defaults:
+    patient_name: 未提供
+  shared_field_exclusions:
+  - pdl1_tps
+  - pdl1_cps
+  - pdl1_result
+  - pdl1_image_path
+  reason: 按病例独立生成评审稿。
+part3_knowledge:
+  enabled: true
+  release_mode: report_group_pilot_draft
+  cross_cancer_residual_scan:
+    enabled: true
+    severity: warn
+    scan_scope: part3
+    start_heading: 2. 靶向用药提示解析
+    end_heading: 参考文献
+    runtime_action: suppress_unsafe_fields
+    suppressed_text: 此处历史研究的适用范围尚未核实，相关解读待复核。
+    terms:
+    - 结直肠癌
+    - 结肠癌
+    - 直肠癌
+    - 大肠癌
+    - 胃癌
+    - 肺癌
+    - 肺腺癌
+    - 胰腺癌
+    - 卵巢癌
+    - 乳腺癌
+    - 子宫内膜癌
+    - 胆管癌
+    - 肝癌
+    notice: 第三部分检测到跨癌种历史术语；泛实体瘤6基因当前仅为报告组评审草稿，正式放行前需完成专属医学复核。
+golden_template_source:
+  sha256: 3db3cc1353d8f89e0174bb3b62ed6d73487bf7d26e4bb6925555585ef966e2c7
+  family: pan_solid_small_panel
+  builder: scripts/build_expansion_draft_packages.py
+enhancer: reportgen.core.enhancer_registry:CRC358Enhancer
+default_template: solid_6_draft_v1
+templates:
+- id: solid_6_draft_v1
+  file: templates/solid_6_draft_v1.docx
+  version: 0.1.0
+  status: draft
+  description: 泛实体瘤6基因 历史终版蒸馏草稿模板（非临床交付）
+  processors:
+  - part3_formatted_sections
+  - rebuild_references
+  - signature_placeholder
+  - immune_table_notes
+  - bullet_lists
+  - blank_page_cleanup
+  - toc_refresh
+  - final_refresh_cleanup
+  - underlines_and_styles
+mappings:
+  default: config/mapping.yaml
+rules:
+  panel_rules: rules/panel.yaml
+  report_text: rules/report_text.yaml
+  biomarkers: rules/biomarkers.yaml
+  guideline_tables: rules/guideline_tables.yaml
+  drugs: rules/drugs.yaml
+  style: rules/style.yaml
+  filtering: config/filtering.yaml
+  drug_brands: config/drug_brands.yaml
+input_contract:
+  required_tables:
+  - Variations
+  optional_tables:
+  - QC
+  - TMB
+  - Msisensor
+  - Hereditary_tumor
+  - CtDrug
+  - Hotspot
+  - Cnv
+  - Fusion
+  - HLA
+  - Ct1000
+  - Ct15
+  required_single_fields:
+  - patient_name
+  - sample_id
+  - project_name
+  - report_date
+  optional_source_fields:
+    patient_name:
+    - 患者姓名
+    - 姓名
+    sample_id:
+    - 样本编号
+    - 样本条形码
+    report_number:
+    - 报告编号
+    - 报告编码
+    clinical_diagnosis:
+    - 临床诊断
+    - 肿瘤类型
+    qc_extraction_status:
+    - 核酸提取质控结论
+    qc_library_status:
+    - 文库构建质控结论
+    qc_sequencing_status:
+    - 测序质控结论
+    qc_analysis_status:
+    - 分析质控结论
+  required_columns:
+    Variations:
+    - Gene_Symbol
+    - ExistIn552
+    - cHGVS
+    - ExistInsmall6
+  case_result_fields: []
+  missing_source_defaults:
+    sample_type: 未提供
+template_contract:
+  required_variables:
+  - patient_name
+  - sample_id
+  - clinical_diagnosis
+  required_lists:
+  - variants_2_1
+golden_cases:
+- id: solid_6_draft_smoke
+  runner: backend.tests.test_expansion_panels:test_expansion_excel_to_word
+  command: python -m pytest 'backend/tests/test_expansion_panels.py::test_expansion_excel_to_word[solid_6]'
+    -q
+  synthetic: true
+  expected_qa_status: WARN
+derived_input:
+  membership_column: ExistInsmall6
+  genes:
+  - BRAF
+  - EGFR
+  - ERBB2
+  - KRAS
+  - NRAS
+  - PIK3CA
+  provenance: Extracted from SHA-pinned solid_6 historical exemplar gene-list appendix
+    (n=6).
+naming:
+  output_pattern: '{patient_name}_{sample_id}_{project_name}_{report_date}_评审草稿.docx'

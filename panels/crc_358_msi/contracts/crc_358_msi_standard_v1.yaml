@@ -1,0 +1,14 @@
+template_id: crc_358_msi_standard_v1
+source_sha256: 947200f3365ee6ef2105265842042f9b9788930eb5224513bfbab15958c52e05
+required_variables:
+- patient_name
+- sample_id
+- receive_date
+- report_date
+- collection_date
+- total_variants_count
+- drug_related_count
+- tmb_summary
+- msi_summary
+- immuno_tips
+- msi_tips

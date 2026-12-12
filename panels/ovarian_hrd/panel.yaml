@@ -1,0 +1,374 @@
+schema_version: '1.0'
+panel_id: ovarian_hrd
+display_name: 卵巢癌HRD基因检测
+version: 0.1.0
+status: draft
+description: 报告组评审草稿（非临床交付）：本稿仅用于产品工程验证；尚未完成真实同案历史对照及报告组医学复核。（模板族：ovarian_hrd；目标基因规模：n=135）
+aliases:
+- ovarian_hrd
+- 卵巢癌HRD
+- 同源重组修复缺陷HRD
+- 卵巢癌HRD基因检测
+project_detector_rules:
+  priority: 35
+  keywords:
+  - 卵巢癌HRD
+  - HRD基因检测
+  - 同源重组修复缺陷
+  keyword_groups:
+  - any:
+    - type: regex
+      pattern: (?:卵巢癌.*HRD|HRD.*(?:58基因|BRCA|检测))
+    weight: 1
+release_governance:
+  review_only: true
+batch_generation:
+  enabled: false
+  clinical_info_mode: case_isolated_optional
+  missing_display_defaults:
+    patient_name: 未提供
+  shared_field_exclusions:
+  - pdl1_tps
+  - pdl1_cps
+  - pdl1_result
+  - pdl1_image_path
+  - hrd_score
+  - hrd_tai_score
+  - hrd_lst_score
+  - hrd_loh_score
+  - hrd_status
+  - hrd_brca1_variant
+  - hrd_brca2_variant
+  - hrd_brca1_origin
+  - hrd_brca2_origin
+  - hrd_brca_summary
+  - hrd_other_summary
+  - hrd_drug_hint
+  reason: PD-L1、HRD 结果须按病例核对，当前该产品仅开放单份评审稿。
+part3_knowledge:
+  enabled: true
+  release_mode: report_group_pilot_draft
+  cross_cancer_residual_scan:
+    enabled: true
+    severity: warn
+    scan_scope: part3
+    runtime_action: suppress_unsafe_fields
+    suppressed_text: 此处历史研究的适用范围尚未核实，相关解读待复核。
+    terms:
+    - 结直肠癌
+    - 结肠癌
+    - 直肠癌
+    - 非小细胞肺癌
+    - 肺腺癌
+    notice: 第三部分检测到跨癌种历史术语；卵巢癌HRD基因检测当前仅为报告组评审草稿，正式放行前需完成专属医学复核。
+golden_template_source:
+  sha256: e18d62c73b4690f4a15c4c12d4fdf1f8034fff22696ffb3240e5e6b3f6b55967
+  family: ovarian_hrd
+  builder: scripts/build_expansion_draft_packages.py
+enhancer: reportgen.core.enhancer_registry:CRC358Enhancer
+default_template: ovarian_hrd_draft_v1
+templates:
+- id: ovarian_hrd_draft_v1
+  file: templates/ovarian_hrd_draft_v1.docx
+  version: 0.1.0
+  status: draft
+  description: 卵巢癌HRD基因检测 历史终版蒸馏草稿模板（非临床交付）
+  processors:
+  - part3_formatted_sections
+  - rebuild_references
+  - signature_placeholder
+  - immune_table_notes
+  - bullet_lists
+  - blank_page_cleanup
+  - toc_refresh
+  - final_refresh_cleanup
+  - underlines_and_styles
+mappings:
+  default: config/mapping.yaml
+rules:
+  panel_rules: rules/panel.yaml
+  report_text: rules/report_text.yaml
+  biomarkers: rules/biomarkers.yaml
+  guideline_tables: rules/guideline_tables.yaml
+  drugs: rules/drugs.yaml
+  style: rules/style.yaml
+  filtering: config/filtering.yaml
+  drug_brands: config/drug_brands.yaml
+input_contract:
+  required_tables:
+  - Variations
+  optional_tables:
+  - QC
+  - TMB
+  - Msisensor
+  - Hereditary_tumor
+  - CtDrug
+  - Hotspot
+  - Cnv
+  - Fusion
+  - HLA
+  - Ct1000
+  - Ct15
+  - HRD
+  required_single_fields:
+  - patient_name
+  - sample_id
+  - project_name
+  - report_date
+  optional_source_fields:
+    patient_name:
+    - 患者姓名
+    - 姓名
+    sample_id:
+    - 样本编号
+    - 样本条形码
+    report_number:
+    - 报告编号
+    - 报告编码
+    clinical_diagnosis:
+    - 临床诊断
+    - 肿瘤类型
+    hrd_score:
+    - HRD评分
+    - HRD_Score
+    - GIS
+    hrd_tai_score:
+    - TAI评分
+    - TAI
+    hrd_lst_score:
+    - LST评分
+    - LST
+    hrd_loh_score:
+    - LOH评分
+    - LOH
+    hrd_status:
+    - HRD状态
+    - HRD_Status
+    hrd_brca1_variant:
+    - BRCA1变异
+    - BRCA1
+    hrd_brca2_variant:
+    - BRCA2变异
+    - BRCA2
+    hrd_brca1_origin:
+    - BRCA1变异来源
+    - BRCA1_Origin
+    hrd_brca2_origin:
+    - BRCA2变异来源
+    - BRCA2_Origin
+    hrd_brca_summary:
+    - BRCA变异汇总
+    - BRCA_Summary
+    hrd_other_summary:
+    - 其他变异汇总
+    - Other_Summary
+    hrd_drug_hint:
+    - HRD用药提示
+    - HRD_Drug_Hint
+    germline_summary:
+    - 胚系变异汇总
+    germline_conclusion:
+    - 胚系变异结论
+    mmr_summary:
+    - MMR检测结果
+    q30:
+    - Q30
+    avg_depth:
+    - 平均深度
+    - 平均测序深度
+    insert_size:
+    - 插入片段
+    - 插入片段长度
+    dna_amount:
+    - DNA总量
+    library_diversity:
+    - 文库多样性
+    mapping_rate:
+    - 比对率
+    tumor_content:
+    - 肿瘤含量
+    - 肿瘤细胞含量
+    somatic_variant_summary:
+    - 体细胞变异汇总
+    tier1_variants_summary:
+    - I类变异汇总
+    - Ⅰ类变异汇总
+    tier2_variants_summary:
+    - II类变异汇总
+    - Ⅱ类变异汇总
+  required_columns:
+    Variations:
+    - Gene_Symbol
+    - ExistIn552
+    - cHGVS
+  case_result_fields:
+  - hrd_score
+  - hrd_tai_score
+  - hrd_lst_score
+  - hrd_loh_score
+  - hrd_status
+  - hrd_brca1_variant
+  - hrd_brca2_variant
+  - hrd_brca1_origin
+  - hrd_brca2_origin
+  - hrd_brca_summary
+  - hrd_other_summary
+  - hrd_drug_hint
+  missing_source_defaults:
+    sample_type: 未提供
+template_contract:
+  required_variables:
+  - patient_name
+  - sample_id
+  - clinical_diagnosis
+  required_lists:
+  - variants_2_1
+golden_cases:
+- id: ovarian_hrd_draft_smoke
+  runner: backend.tests.test_expansion_panels:test_expansion_excel_to_word
+  command: python -m pytest 'backend/tests/test_expansion_panels.py::test_expansion_excel_to_word[ovarian_hrd]'
+    -q
+  synthetic: true
+  expected_qa_status: WARN
+derived_input:
+  scope: appendix_only
+  genes:
+  - ABRAXAS1
+  - ATM
+  - ATR
+  - BARD1
+  - BLM
+  - BRCA1
+  - BRCA2
+  - BRIP1
+  - CDK12
+  - CHEK1
+  - CHEK2
+  - ERCC2
+  - ERCC3
+  - ERCC4
+  - ERCC5
+  - FANCA
+  - FANCC
+  - FANCD2
+  - FANCE
+  - FANCL
+  - GEN1
+  - IDH1
+  - MDC1
+  - MLH1
+  - MLH3
+  - MRE11
+  - MSH2
+  - MSH3
+  - MSH6
+  - MUTYH
+  - NBN
+  - NTHL1
+  - PALB2
+  - PARP1
+  - PMS1
+  - PMS2
+  - POLD1
+  - POLE
+  - PTEN
+  - RAD50
+  - RAD51
+  - RAD51B
+  - RAD51C
+  - RAD51D
+  - RAD52
+  - RAD54L
+  - RECQL4
+  - SLX4
+  - SMARCA4
+  - TP53
+  - XRCC2
+  - AKT1
+  - AKT2
+  - AKT3
+  - ALK
+  - APC
+  - AR
+  - ARAF
+  - ARID1A
+  - BCL2L11
+  - BRAF
+  - CCND1
+  - CD274
+  - CDK4
+  - CDKN2A
+  - CDKN2B
+  - CTNNB1
+  - DDR2
+  - DNMT3A
+  - EGFR
+  - EPCAM
+  - ERBB2
+  - ERBB3
+  - ERBB4
+  - ESR1
+  - FBXW7
+  - FGFR1
+  - FGFR2
+  - FGFR3
+  - FGFR4
+  - FLT3
+  - GNA11
+  - GNAQ
+  - GNAS
+  - HRAS
+  - IDH2
+  - JAK1
+  - JAK2
+  - JAK3
+  - KDR
+  - KEAP1
+  - KIT
+  - KRAS
+  - LRP1B
+  - MAP2K1
+  - MAP2K2
+  - MDM2
+  - MDM4
+  - MET
+  - MTOR
+  - MYC
+  - MYCN
+  - NF1
+  - NRAS
+  - NRG1
+  - NTRK1
+  - NTRK2
+  - NTRK3
+  - PBRM1
+  - PDCD1LG2
+  - PDGFRA
+  - PDGFRB
+  - PIK3CA
+  - PIK3R1
+  - PTCH1
+  - RAF1
+  - RARA
+  - RB1
+  - RET
+  - RNF43
+  - ROS1
+  - SMO
+  - STK11
+  - TERT
+  - TSC1
+  - TSC2
+  - VEGFA
+  - VHL
+  - CDH1
+  - FGF19
+  - SMAD4
+  - SPTA1
+  - BCR
+  - EWSR1
+  - TMPRSS2
+  provenance: Extracted from SHA-pinned ovarian_hrd historical exemplar gene-list
+    appendix (n=135).
+naming:
+  output_pattern: '{patient_name}_{sample_id}_{project_name}_{report_date}_评审草稿.docx'

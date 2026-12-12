@@ -1,0 +1,1223 @@
+schema_version: '1.0'
+panel_id: crc_35_msi
+rule_id: drugs
+version: 0.7.1
+updated: '2026-07-23'
+status: draft
+description: CRC drug-display rule declarations used by the generator.
+governance:
+  schema_version: '1.0'
+  policy_id: crc_targeted_drug_governance_v1
+  defaults:
+    targeted_drug:
+      review_status: legacy_runtime
+      runtime_eligible: true
+      review_basis: historical_panel_rule_migration
+      evidence_level: legacy_curated_rule
+      evidence_as_of: '2026-06-14'
+      cancer_scope: colorectal_report_context
+      secondary_review_status: report_group_approved
+      source_refs:
+      - type: panel_rule
+        id: crc358_targeted_drug_rules_legacy_migration
+    approved_drug:
+      review_status: legacy_runtime
+      runtime_eligible: true
+      review_basis: historical_guideline_table_migration
+      evidence_level: guideline_and_regulatory_summary
+      evidence_as_of: '2022-12-31'
+      cancer_scope: colorectal_cancer
+      secondary_review_status: report_group_approved
+      source_refs:
+      - type: guideline_summary
+        id: legacy_crc_approved_drug_table
+drug_rules:
+  show_all_in_part2: true
+  approved_drug_rows_source: drugs.yaml:approved_drug_rows
+  approved_drug_rows_display_mode: exclude_if_listed_in_part2
+  approved_drug_rows_display_basis: report_group_feedback_20260720
+  approved_drug_rows_contract_transition:
+    proposed_contract_id: crc358_dynamic_7_drug_differencing_20260720
+    prior_contract_id: crc358_reviewed_historical_table_contract
+    transition_status: report_group_approved_supersession
+    approved_at: '2026-07-22'
+    approval_receipt_id: report_group_crc358_domain_presentation_20260724
+    source_ref:
+      type: report_group_feedback
+      id: feedback_20260720_crc_approved_drug_dynamic_display
+  brand_lookup_source: config/drug_brands.yaml
+  immunotherapy_brand_list_source: config/drug_brands.yaml
+  evidence_levels:
+    allowed:
+    - A
+    - B
+    - C
+    - D
+targeted_drug_rules:
+  enabled: true
+  base_db_enabled: true
+  allowed_source_dbs:
+  - internal
+  - CGI
+  - CIVIC
+  allow_internal_rows: true
+  require_cancer_profile_match: false
+  approved_drug_rows_enabled: true
+  summary_display_scope: drug_matched_variants
+  summary_display_variant_levels:
+  - Ⅰ类
+  - Ⅱ类
+  overrides: {}
+  applicability_rules:
+  - sources:
+    - internal
+    reject_when_db_position_missing: true
+    note: P0全局药物规则护栏：任何内部库中只有基因、无位点/事件的泛化行都不进入2.1靶向用药提示；精确位点、明确事件及已审核reviewed override仍优先生效。
+  reviewed_variant_overrides:
+  - gene: SETD2
+    panels:
+    - crc_301_msi
+    - crc_358_msi
+    applicability: loss_of_function
+    variant_level:
+    - Ⅱ类
+    - II类
+    - 2类
+    benefit_drugs:
+    - --
+    caution_drugs:
+    - --
+    research_drugs:
+    - AZD1775/Adavosertib（研究性；Ⅱ期未观察到客观缓解）
+    review_status: approved_for_runtime
+    runtime_eligible: true
+    review_basis: ai_report_group_first_review_reclassified_as_research_only
+    evidence_level: preclinical_signal_with_negative_phase_ii_not_benefit_rule
+    evidence_as_of: '2026-07-22'
+    cancer_scope: pathogenic_setd2_loss_cross_cancer_not_crc_approval
+    secondary_review_status: report_group_approved
+    review_metadata:
+      reviewer: codex
+      reviewer_type: ai_delegated_report_group_first_review
+      reviewed_at: '2026-07-22'
+      risk_level: high
+      secondary_review_status: report_group_approved
+      references:
+      - https://pubmed.ncbi.nlm.nih.gov/26602815/
+      - https://pubmed.ncbi.nlm.nih.gov/38920407/
+      - https://clinicaltrials.gov/study/NCT03284385
+  - gene: ATM
+    panels:
+    - crc_301_msi
+    - crc_358_msi
+    applicability: loss_of_function
+    variant_level:
+    - Ⅱ类
+    - II类
+    - 2类
+    benefit_drugs:
+    - --
+    caution_drugs:
+    - --
+    research_drugs:
+    - 奥拉帕利（跨癌种DDR研究）
+    - AZD6738/Ceralasertib+奥拉帕利（研究性联合）
+    - 阿维鲁单抗+他拉唑帕利（研究性联合）
+    - 他拉唑帕利（研究性）
+    review_status: approved_for_runtime
+    runtime_eligible: true
+    review_basis: gene_level_12_drug_override_replaced_by_lof_research_only_rule
+    evidence_level: cross_cancer_trial_eligibility_not_crc_efficacy
+    evidence_as_of: '2026-07-22'
+    cancer_scope: pathogenic_atm_loss_cross_cancer_research_not_crc_approval
+    secondary_review_status: report_group_approved
+    review_metadata:
+      reviewer: codex
+      reviewer_type: ai_delegated_report_group_first_review
+      reviewed_at: '2026-07-22'
+      risk_level: high
+      secondary_review_status: report_group_approved
+      references:
+      - https://clinicaltrials.gov/study/NCT01682772
+      - https://clinicaltrials.gov/study/NCT02576444
+      - https://clinicaltrials.gov/study/NCT03565991
+      - https://clinicaltrials.gov/study/NCT02286687
+  - gene: FANCA
+    applicability: loss_of_function
+    variant_level:
+    - Ⅱ类
+    - II类
+    - 2类
+    benefit_drugs:
+    - 奥拉帕利（D）
+    review_basis: PMID:26510020; cross-cancer phase II DDR cohort; CRC off-label evidence
+      only
+    review_status: approved_for_runtime
+    runtime_eligible: true
+    evidence_level: cross_cancer_level_d
+    evidence_as_of: '2026-07-12'
+    cancer_scope: prostate_ddr_cohort_not_crc_independent_efficacy
+    secondary_review_status: report_group_approved
+    review_metadata:
+      reviewer: codex
+      reviewer_type: ai_assisted_evidence_review
+      reviewed_at: '2026-07-12'
+      evidence_as_of: '2026-07-12'
+      risk_level: high
+      secondary_review_status: report_group_approved
+      references:
+      - https://pubmed.ncbi.nlm.nih.gov/26510020/
+  - gene: FANCD2
+    panels:
+    - crc_358_msi
+    c_hgvs: c.1630C>T
+    p_hgvs: p.Q544*
+    variant_site: 'c.1630C>T,
+
+      p.Q544*'
+    variant_level:
+    - Ⅱ类
+    - II类
+    - 2类
+    benefit_drugs:
+    - --
+    caution_drugs:
+    - --
+    research_drugs:
+    - 芦卡帕利（试验入组线索）
+    - 奥拉帕利+帕博利珠单抗（试验入组线索）
+    review_status: approved_for_runtime
+    runtime_eligible: true
+    review_basis: ai_report_group_first_review_trial_eligibility_not_efficacy
+    evidence_level: cross_cancer_trial_eligibility_research_only
+    evidence_as_of: '2026-07-22'
+    cancer_scope: cross_cancer_trial_evidence_not_crc_approval
+    secondary_review_status: report_group_approved
+    review_metadata:
+      reviewer: codex
+      reviewer_type: ai_delegated_report_group_first_review
+      reviewed_at: '2026-07-22'
+      risk_level: high
+      secondary_review_status: report_group_approved
+      references:
+      - https://clinicaltrials.gov/study/NCT03413995
+      - https://clinicaltrials.gov/study/NCT04633902
+  - gene: RAD50
+    panels:
+    - crc_358_msi
+    c_hgvs: c.1093C>T
+    p_hgvs: p.R365*
+    variant_site: 'c.1093C>T,
+
+      p.R365*'
+    variant_level:
+    - Ⅱ类
+    - II类
+    - 2类
+    benefit_drugs:
+    - --
+    caution_drugs:
+    - --
+    research_drugs:
+    - 芦卡帕利（试验入组线索）
+    - 尼拉帕利+卡铂（研究性联合）
+    - 他拉唑帕利（试验入组线索）
+    - AZD6738/Ceralasertib+奥拉帕利（研究性联合）
+    review_status: approved_for_runtime
+    runtime_eligible: true
+    review_basis: ai_report_group_first_review_trial_eligibility_not_efficacy
+    evidence_level: cross_cancer_trial_eligibility_research_only
+    evidence_as_of: '2026-07-22'
+    cancer_scope: cross_cancer_trial_evidence_not_crc_approval
+    secondary_review_status: report_group_approved
+    review_metadata:
+      reviewer: codex
+      reviewer_type: ai_delegated_report_group_first_review
+      reviewed_at: '2026-07-22'
+      risk_level: high
+      secondary_review_status: report_group_approved
+      references:
+      - https://clinicaltrials.gov/study/NCT03413995
+      - https://clinicaltrials.gov/study/NCT02286687
+      - https://clinicaltrials.gov/study/NCT02576444
+  - gene: PALB2
+    panels:
+    - crc_358_msi
+    c_hgvs: c.47del
+    p_hgvs: p.K16Sfs*2
+    variant_site: 'c.47del,
+
+      p.K16Sfs*2'
+    variant_level:
+    - Ⅱ类
+    - II类
+    - 2类
+    benefit_drugs:
+    - --
+    caution_drugs:
+    - --
+    research_drugs:
+    - 芦卡帕利（试验入组线索）
+    - LY2606368/Prexasertib（试验入组线索）
+    review_status: approved_for_runtime
+    runtime_eligible: true
+    review_basis: ai_report_group_first_review_pathway_evidence_not_per_drug_efficacy
+    evidence_level: functional_and_trial_eligibility_research_only
+    evidence_as_of: '2026-07-22'
+    cancer_scope: cross_cancer_trial_evidence_not_crc_approval
+    secondary_review_status: report_group_approved
+    review_metadata:
+      reviewer: codex
+      reviewer_type: ai_delegated_report_group_first_review
+      reviewed_at: '2026-07-22'
+      risk_level: high
+      secondary_review_status: report_group_approved
+      references:
+      - https://pubmed.ncbi.nlm.nih.gov/20871615/
+      - https://pubmed.ncbi.nlm.nih.gov/25263539/
+      - https://clinicaltrials.gov/study/NCT03413995
+      - https://clinicaltrials.gov/study/NCT02873975
+  - gene: RAD51D
+    panels:
+    - crc_358_msi
+    c_hgvs: c.685C>T
+    p_hgvs: p.Q229*
+    variant_site: 'c.685C>T,
+
+      p.Q229*'
+    variant_level:
+    - Ⅱ类
+    - II类
+    - 2类
+    benefit_drugs:
+    - --
+    caution_drugs:
+    - --
+    research_drugs:
+    - 芦卡帕利（试验入组线索）
+    - LY2606368/Prexasertib（试验入组线索）
+    - 帕米帕利+替雷利珠单抗（研究性联合）
+    - 芦卡帕利+阿替利珠单抗（研究性联合）
+    review_status: approved_for_runtime
+    runtime_eligible: true
+    review_basis: ai_report_group_first_review_trial_eligibility_not_efficacy
+    evidence_level: cross_cancer_trial_eligibility_research_only
+    evidence_as_of: '2026-07-22'
+    cancer_scope: cross_cancer_trial_evidence_not_crc_approval
+    secondary_review_status: report_group_approved
+    review_metadata:
+      reviewer: codex
+      reviewer_type: ai_delegated_report_group_first_review
+      reviewed_at: '2026-07-22'
+      risk_level: high
+      secondary_review_status: report_group_approved
+      references:
+      - https://clinicaltrials.gov/study/NCT03413995
+      - https://clinicaltrials.gov/study/NCT02873975
+      - https://clinicaltrials.gov/study/NCT04985721
+      - https://clinicaltrials.gov/study/NCT04276376
+  - gene: FLT3
+    panels:
+    - crc_301_msi
+    - crc_358_msi
+    c_hgvs: c.2537G>A
+    p_hgvs: p.G846D
+    variant_site: 'c.2537G>A,
+
+      p.G846D'
+    benefit_drugs:
+    - --
+    caution_drugs:
+    - --
+    research_drugs:
+    - 索拉非尼（泛FLT3异常试验入组线索，非G846D疗效）
+    review_status: approved_for_runtime
+    runtime_eligible: true
+    review_basis: ai_report_group_first_review_g846d_not_per_drug_efficacy
+    evidence_level: variant_characterization_plus_non_specific_trial_eligibility
+    evidence_as_of: '2026-07-22'
+    cancer_scope: childhood_all_variant_data_and_cross_cancer_trial_not_crc_efficacy
+    secondary_review_status: report_group_approved
+    review_metadata:
+      reviewer: codex
+      reviewer_type: ai_delegated_report_group_first_review
+      reviewed_at: '2026-07-22'
+      risk_level: high
+      secondary_review_status: report_group_approved
+      references:
+      - https://pubmed.ncbi.nlm.nih.gov/38049555/
+      - https://clinicaltrials.gov/study/NCT02029001
+  - gene: PIK3CA
+    panels:
+    - crc_358_msi
+    c_hgvs: c.1624G>A
+    p_hgvs: p.E542K
+    variant_site: 'c.1624G>A,
+
+      p.E542K'
+    benefit_drugs:
+    - 依维莫司（C）
+    - 西罗莫司（C）
+    - 替西罗莫司（C）
+    - 阿培利司（C）
+    - 盐酸可泮利塞（C）
+    - 培唑帕尼+依维莫司（C）
+    - 卡匹色替（C）
+    - Buparlisib（C）
+    - Taselisib（C）
+    - Serabelisib（C）
+    - 伊那利塞（C）
+    - 伊那利塞+哌柏西利（C）
+    - RLY-2608（C）
+    - WX390（C）
+    - Dactolisib（D）
+    caution_drugs:
+    - 西妥昔单抗（C）
+    - 帕尼单抗（C）
+    review_status: legacy_runtime
+    runtime_eligible: true
+    review_basis: historical_final_report_migration
+    evidence_as_of: '2026-07-14'
+    secondary_review_status: report_group_approved
+    source_ref: crc358_reviewed_case_a
+  - gene: TP53
+    panels:
+    - crc_358_msi
+    c_hgvs: c.499C>T
+    p_hgvs: p.Q167*
+    variant_site: 'c.499C>T,
+
+      p.Q167*'
+    benefit_drugs:
+    - AZD1775（C）
+    - AZD1775+奥拉帕利（C）
+    - Alisertib（C）
+    - Alisertib+AZD1775（C）
+    - Eprenetapopt（C）
+    review_status: legacy_runtime
+    runtime_eligible: true
+    review_basis: historical_final_report_migration
+    evidence_as_of: '2026-07-14'
+    secondary_review_status: report_group_approved
+    source_ref: crc358_reviewed_case_a
+  - gene: ATR
+    panels:
+    - crc_358_msi
+    c_hgvs: c.1291delA
+    p_hgvs: p.R431Gfs*8
+    variant_site: 'c.1291del,
+
+      p.R431Gfs*8'
+    benefit_drugs:
+    - 奥拉帕利（C）
+    - 尼拉帕利（C）
+    - 他拉唑帕利（C）
+    - LY2606368（C）
+    - SRA737（C）
+    - 奥拉帕利+帕博利珠单抗（C）
+    - 他拉唑帕利+阿替利珠单抗（C）
+    - 芦卡帕利（D）
+    review_status: legacy_runtime
+    runtime_eligible: true
+    review_basis: historical_final_report_migration
+    evidence_as_of: '2026-07-14'
+    secondary_review_status: report_group_approved
+    source_ref: crc358_reviewed_case_a
+  - gene: TP53
+    panels:
+    - crc_301_msi
+    - crc_358_msi
+    c_hgvs: c.821T>A
+    p_hgvs: p.V274D
+    variant_site: 'c.821T>A,
+
+      p.V274D'
+    benefit_drugs:
+    - --
+    caution_drugs:
+    - --
+    research_drugs:
+    - AZD1775/Adavosertib（TP53类别研究线索，非V274D位点疗效）
+    review_status: approved_for_runtime
+    runtime_eligible: true
+    review_basis: ai_report_group_first_review_tp53_class_not_v274d_efficacy
+    evidence_level: tp53_class_early_clinical_research_only
+    evidence_as_of: '2026-07-22'
+    cancer_scope: colorectal_report_tp53_variant_class_not_v274d_specific
+    secondary_review_status: report_group_approved
+    review_metadata:
+      reviewer: codex
+      reviewer_type: ai_delegated_report_group_first_review
+      reviewed_at: '2026-07-22'
+      risk_level: high
+      secondary_review_status: report_group_approved
+      references:
+      - https://pubmed.ncbi.nlm.nih.gov/28978051/
+      - https://pubmed.ncbi.nlm.nih.gov/27601554/
+  - gene: TSC1
+    applicability: loss_of_function
+    variant_level:
+    - Ⅱ类
+    - II类
+    - 2类
+    benefit_drugs:
+    - 依维莫司（C）
+    - 西罗莫司（C）
+    - 替西罗莫司（C）
+    - 依维莫司+Buparlisib（C）
+    - Sapanisertib（C）
+  - gene: EGFR
+    panels:
+    - crc_301_msi
+    - crc_358_msi
+    c_hgvs: c.2387G>A
+    p_hgvs: p.G796D
+    variant_site: 'c.2387G>A,
+
+      p.G796D'
+    benefit_drugs:
+    - --
+    caution_drugs:
+    - 奥希替尼（D）
+    research_drugs:
+    - 阿法替尼（非G796D特异研究）
+    - MCLA-129（非G796D特异研究）
+    review_status: approved_for_runtime
+    runtime_eligible: true
+    review_basis: ai_report_group_first_review_direct_resistance_direction
+    evidence_level: single_case_and_in_vitro_osimertinib_resistance_level_d
+    evidence_as_of: '2026-07-22'
+    cancer_scope: nsclc_resistance_evidence_not_crc_benefit
+    secondary_review_status: report_group_approved
+    review_metadata:
+      reviewer: codex
+      reviewer_type: ai_delegated_report_group_first_review
+      reviewed_at: '2026-07-22'
+      risk_level: high
+      secondary_review_status: report_group_approved
+      references:
+      - https://pubmed.ncbi.nlm.nih.gov/28572531/
+      - https://clinicaltrials.gov/study/NCT02465060
+      - https://clinicaltrials.gov/study/NCT04868877
+  - gene: KRAS
+    c_hgvs: c.34G>A
+    p_hgvs: p.G12S
+    variant_site: 'c.34G>A,
+
+      p.G12S'
+    benefit_drugs:
+    - 司美替尼（C）
+    - 曲美替尼+Navitoclax（C）
+    - 帕尼单抗+曲美替尼（C）
+    - 贝美替尼+哌柏西利（C）
+    - BI 1701963（C）
+    - BI 1701963+曲美替尼（C）
+    - PD0325901+哌柏西利（C）
+    - 奈拉替尼+曲美替尼（C）
+    - 福巴替尼+贝美替尼（C）
+    - Defactinib+Avutometinib（C）
+    - 依维莫司+Avutometinib（C）
+    - RMC-6236（C）
+    - PD0325901（D）
+    caution_drugs:
+    - 西妥昔单抗（A）
+    - 帕尼单抗（A）
+    - 依维莫司（C）
+  - gene: KRAS
+    panels:
+    - crc_358_msi
+    c_hgvs: c.34G>T
+    p_hgvs: p.G12C
+    variant_site: 'c.34G>T,
+
+      p.G12C'
+    benefit_drugs:
+    - 索托拉西布/阿达格拉西布+帕尼单抗/西妥昔单抗（A）
+    - 索托拉西布（C）
+    - 阿达格拉西布（C）
+    - 氟泽雷塞（C）
+    - 格索雷塞（C）
+    - 氟泽雷塞+西妥昔单抗（C）
+    - 司美替尼（C）
+    - 曲美替尼（C）
+    - 贝美替尼（C）
+    - 贝美替尼+阿培利司（C）
+    - 贝美替尼+厄洛替尼（C）
+    - 安卓健（C）
+    - 曲美替尼+Navitoclax（C）
+    - 帕尼单抗+曲美替尼（C）
+    - 贝美替尼+哌柏西利（C）
+    - BI 1701963（C）
+    - BI 1701963+曲美替尼（C）
+    - PD0325901+哌柏西利（C）
+    - 奈拉替尼+曲美替尼（C）
+    - 福巴替尼+贝美替尼（C）
+    - 度伐利尤单抗+曲美木单抗+司美替尼（C）
+    - Defactinib+Avutometinib（C）
+    - 依维莫司+Avutometinib（C）
+    - 索托拉西布+阿法替尼（C）
+    - 索托拉西布+曲美替尼（C）
+    - 索托拉西布+RMC4630（C）
+    - 索托拉西布+BBP398（C）
+    - BBP398+纳武利尤单抗（C）
+    - 戈来雷塞（C）
+    - 戈来雷塞+JAB3312（C）
+    - JDQ443（C）
+    - GDC6036（C）
+    - GH35（C）
+    - RMC-6236（C）
+    - JMKX1899（C）
+    - BEBT-607（C）
+    - LY3537982（C）
+    - PD0325901（D）
+    caution_drugs:
+    - 西妥昔单抗（A）
+    - 帕尼单抗（A）
+    - 依维莫司（C）
+    review_status: legacy_runtime
+    runtime_eligible: true
+    review_basis: historical_final_report_migration
+    evidence_as_of: '2026-07-14'
+    secondary_review_status: report_group_approved
+    source_ref: crc358_reviewed_case_a
+  - gene: ERBB2
+    panels:
+    - crc_301_msi
+    - crc_358_msi
+    c_hgvs: c.1979G>A
+    p_hgvs:
+    - p.G660D
+    - p.Gly660Asp
+    clinical_significance: 致病
+    variant_site: 'c.1979G>A,
+
+      p.G660D'
+    benefit_drugs:
+    - 阿法替尼（C）
+    - 曲妥珠单抗（D）
+    - 帕妥珠单抗（D）
+    - 奈拉替尼（D）
+    caution_drugs:
+    - 西妥昔单抗（D）
+    - 帕尼单抗（D）
+    research_drugs:
+    - 奈拉替尼+曲妥珠单抗（篮子试验方案）
+    - 德曲妥珠单抗+奈拉替尼（暂停试验方案）
+    review_status: approved_for_runtime
+    runtime_eligible: true
+    review_basis: ai_report_group_first_review_direct_subset_plus_research_separation
+    evidence_level: direct_g660d_preclinical_with_afatinib_cross_cancer_case
+    evidence_as_of: '2026-07-22'
+    cancer_scope: colorectal_report_g660d_direct_and_her2_class_evidence_separated
+    secondary_review_status: report_group_approved
+    review_metadata:
+      reviewer: codex
+      reviewer_type: ai_delegated_report_group_first_review
+      reviewed_at: '2026-07-22'
+      risk_level: high
+      secondary_review_status: report_group_approved
+      references:
+      - https://pubmed.ncbi.nlm.nih.gov/30449325/
+      - https://pubmed.ncbi.nlm.nih.gov/26545934/
+      - https://pubmed.ncbi.nlm.nih.gov/29146616/
+      - https://pubmed.ncbi.nlm.nih.gov/26243863/
+      - https://clinicaltrials.gov/study/NCT01953926
+      - https://clinicaltrials.gov/study/NCT05372614
+  - gene: APC
+    panels:
+    - crc_358_msi
+    applicability: loss_of_function
+    variant_level:
+    - Ⅱ类
+    - II类
+    - 2类
+    benefit_drugs:
+    - --
+    caution_drugs:
+    - --
+    research_drugs:
+    - REC-4881（NCT06005974；研究性试验线索）
+    review_status: needs_review
+    runtime_eligible: false
+    review_basis: ai_delegated_first_review_gene_class_benefit_reclassified_as_research_only
+    evidence_level: phase_ii_trial_eligibility_without_posted_efficacy_results
+    evidence_as_of: '2026-07-22'
+    cancer_scope: apc_lof_solid_tumor_trial_not_crc_efficacy
+    secondary_review_status: pending_report_group_secondary_review
+    review_metadata:
+      reviewer: codex
+      reviewer_type: ai_delegated_report_group_first_review
+      reviewed_at: '2026-07-22'
+      risk_level: high
+      secondary_review_status: pending_report_group_secondary_review
+    source_refs:
+    - type: clinical_trial
+      id: NCT06005974
+      url: https://clinicaltrials.gov/study/NCT06005974
+  - gene: ARID1A
+    panels:
+    - crc_358_msi
+    applicability: loss_of_function
+    variant_level:
+    - Ⅱ类
+    - II类
+    - 2类
+    benefit_drugs:
+    - --
+    caution_drugs:
+    - --
+    research_drugs:
+    - 奥拉帕利（前临床/跨癌种研究线索）
+    - ATR抑制剂联合方案（研究性）
+    review_status: needs_review
+    runtime_eligible: false
+    review_basis: ai_delegated_first_review_broad_parp_list_reclassified_as_research_only
+    evidence_level: preclinical_signal_and_cross_cancer_trial_eligibility
+    evidence_as_of: '2026-07-22'
+    cancer_scope: arid1a_lof_cross_cancer_research_not_crc_efficacy
+    secondary_review_status: pending_report_group_secondary_review
+    review_metadata:
+      reviewer: codex
+      reviewer_type: ai_delegated_report_group_first_review
+      reviewed_at: '2026-07-22'
+      risk_level: high
+      secondary_review_status: pending_report_group_secondary_review
+    source_refs:
+    - type: pubmed
+      id: PMID:26069190
+      url: https://pubmed.ncbi.nlm.nih.gov/26069190/
+    - type: clinical_trial
+      id: NCT02286687
+      url: https://clinicaltrials.gov/study/NCT02286687
+  - gene: ATR
+    panels:
+    - crc_358_msi
+    applicability: loss_of_function
+    variant_level:
+    - Ⅱ类
+    - II类
+    - 2类
+    benefit_drugs:
+    - --
+    caution_drugs:
+    - --
+    research_drugs:
+    - PARP/ATR通路方案（DDR篮式研究线索）
+    review_status: needs_review
+    runtime_eligible: false
+    review_basis: ai_delegated_first_review_broad_ddr_list_reclassified_as_research_only
+    evidence_level: cross_cancer_trial_eligibility_not_variant_specific_efficacy
+    evidence_as_of: '2026-07-22'
+    cancer_scope: atr_lof_cross_cancer_research_not_crc_efficacy
+    secondary_review_status: pending_report_group_secondary_review
+    review_metadata:
+      reviewer: codex
+      reviewer_type: ai_delegated_report_group_first_review
+      reviewed_at: '2026-07-22'
+      risk_level: high
+      secondary_review_status: pending_report_group_secondary_review
+    source_refs:
+    - type: clinical_trial
+      id: NCT02286687
+      url: https://clinicaltrials.gov/study/NCT02286687
+  - gene: BRCA1
+    panels:
+    - crc_358_msi
+    applicability: loss_of_function
+    variant_level:
+    - Ⅱ类
+    - II类
+    - 2类
+    benefit_drugs:
+    - --
+    caution_drugs:
+    - --
+    research_drugs:
+    - 奥拉帕利（CRC/跨癌种研究线索；非标准治疗结论）
+    review_status: needs_review
+    runtime_eligible: false
+    review_basis: ai_delegated_first_review_parp_benefit_reclassified_as_research_only
+    evidence_level: crc_phase_ii_negative_with_limited_cross_cancer_signal
+    evidence_as_of: '2026-07-22'
+    cancer_scope: brca1_lof_research_not_established_crc_benefit
+    secondary_review_status: pending_report_group_secondary_review
+    review_metadata:
+      reviewer: codex
+      reviewer_type: ai_delegated_report_group_first_review
+      reviewed_at: '2026-07-22'
+      risk_level: high
+      secondary_review_status: pending_report_group_secondary_review
+    source_refs:
+    - type: pubmed
+      id: PMID:26786262
+      url: https://pubmed.ncbi.nlm.nih.gov/26786262/
+    - type: pubmed
+      id: PMID:37852034
+      url: https://pubmed.ncbi.nlm.nih.gov/37852034/
+  - gene: BRCA1
+    panels:
+    - crc_358_msi
+    c_hgvs: c.505C>T
+    p_hgvs: p.Q169*
+    variant_site: 'c.505C>T,
+
+      p.Q169*'
+    applicability: loss_of_function
+    variant_level:
+    - Ⅱ类
+    - II类
+    - 2类
+    benefit_drugs:
+    - 奥拉帕利（C）
+    - 芦卡帕利（C）
+    - 尼拉帕利（C）
+    - 他拉唑帕利（C）
+    - 氟唑帕利（C）
+    - 帕米帕利（C）
+    - 阿维鲁单抗+他拉唑帕利（C）
+    - LY2606368（C）
+    - 盐酸可泮利塞+奥拉帕利+度伐利尤单抗（C）
+    - 奥拉帕利+帕博利珠单抗（C）
+    - SRA737（C）
+    - 他拉唑帕利+阿替利珠单抗（C）
+    - 芦卡帕利+阿替利珠单抗（C）
+    - 帕米帕利+替雷利珠单抗（C）
+    caution_drugs:
+    - --
+    review_status: approved_for_runtime
+    runtime_eligible: true
+    review_basis: historical_report_group_final_exact_variant_regression_restore
+    evidence_level: historical_report_group_final_level_c_migration
+    evidence_as_of: '2026-07-20'
+    cancer_scope: crc358_historical_report_exact_variant_contract
+    secondary_review_status: report_group_approved
+    review_metadata:
+      reviewer: report_group
+      reviewer_type: historical_final_report
+      reviewed_at: '2026-07-20'
+      restored_at: '2026-07-23'
+      restoration_basis: report_group_production_regression_feedback
+      risk_level: high
+      secondary_review_status: report_group_approved
+    source_refs:
+    - type: historical_report_contract
+      id: crc358_reviewed_case_a
+      sha256: a2dc7e1fee96ae6b5e2c49a864c18853516edf85edeea8c796c65b9ad6c33931
+    - type: pubmed
+      id: PMID:26786262
+      url: https://pubmed.ncbi.nlm.nih.gov/26786262/
+    - type: pubmed
+      id: PMID:37852034
+      url: https://pubmed.ncbi.nlm.nih.gov/37852034/
+  - gene: BRCA2
+    panels:
+    - crc_358_msi
+    applicability: loss_of_function
+    variant_level:
+    - Ⅱ类
+    - II类
+    - 2类
+    benefit_drugs:
+    - --
+    caution_drugs:
+    - --
+    research_drugs:
+    - 奥拉帕利（CRC/跨癌种研究线索；非标准治疗结论）
+    review_status: needs_review
+    runtime_eligible: false
+    review_basis: ai_delegated_first_review_parp_benefit_reclassified_as_research_only
+    evidence_level: crc_phase_ii_negative_with_limited_cross_cancer_signal
+    evidence_as_of: '2026-07-22'
+    cancer_scope: brca2_lof_research_not_established_crc_benefit
+    secondary_review_status: pending_report_group_secondary_review
+    review_metadata:
+      reviewer: codex
+      reviewer_type: ai_delegated_report_group_first_review
+      reviewed_at: '2026-07-22'
+      risk_level: high
+      secondary_review_status: pending_report_group_secondary_review
+    source_refs:
+    - type: pubmed
+      id: PMID:26786262
+      url: https://pubmed.ncbi.nlm.nih.gov/26786262/
+    - type: pubmed
+      id: PMID:37852034
+      url: https://pubmed.ncbi.nlm.nih.gov/37852034/
+  - gene: FBXW7
+    panels:
+    - crc_358_msi
+    applicability: loss_of_function
+    variant_level:
+    - Ⅱ类
+    - II类
+    - 2类
+    benefit_drugs:
+    - --
+    caution_drugs:
+    - --
+    research_drugs:
+    - mTOR抑制剂（前临床线索）
+    review_status: needs_review
+    runtime_eligible: false
+    review_basis: ai_delegated_first_review_benefit_and_resistance_lists_reclassified_as_preclinical
+    evidence_level: colorectal_cell_line_and_model_preclinical_signal_only
+    evidence_as_of: '2026-07-22'
+    cancer_scope: fbxw7_lof_preclinical_not_crc_clinical_efficacy_or_resistance
+    secondary_review_status: pending_report_group_secondary_review
+    review_metadata:
+      reviewer: codex
+      reviewer_type: ai_delegated_report_group_first_review
+      reviewed_at: '2026-07-22'
+      risk_level: high
+      secondary_review_status: pending_report_group_secondary_review
+    source_refs:
+    - type: pubmed
+      id: PMID:23558291
+      url: https://pubmed.ncbi.nlm.nih.gov/23558291/
+    - type: pubmed
+      id: PMID:18787170
+      url: https://pubmed.ncbi.nlm.nih.gov/18787170/
+  - gene: NF1
+    panels:
+    - crc_358_msi
+    applicability: loss_of_function
+    variant_level:
+    - Ⅱ类
+    - II类
+    - 2类
+    benefit_drugs:
+    - --
+    caution_drugs:
+    - --
+    research_drugs:
+    - 曲美替尼（NCI-MATCH研究；主要终点未达）
+    review_status: needs_review
+    runtime_eligible: false
+    review_basis: ai_delegated_first_review_broad_mapk_list_reclassified_as_research_only
+    evidence_level: cross_cancer_phase_ii_primary_endpoint_not_met
+    evidence_as_of: '2026-07-22'
+    cancer_scope: nf1_lof_cross_cancer_research_not_crc_benefit
+    secondary_review_status: pending_report_group_secondary_review
+    review_metadata:
+      reviewer: codex
+      reviewer_type: ai_delegated_report_group_first_review
+      reviewed_at: '2026-07-22'
+      risk_level: high
+      secondary_review_status: pending_report_group_secondary_review
+    source_refs:
+    - type: pubmed
+      id: PMID:37053535
+      url: https://pubmed.ncbi.nlm.nih.gov/37053535/
+  - gene: SMARCA4
+    panels:
+    - crc_358_msi
+    applicability: loss_of_function
+    variant_level:
+    - Ⅱ类
+    - II类
+    - 2类
+    benefit_drugs:
+    - --
+    caution_drugs:
+    - --
+    research_drugs:
+    - PRT3789（早期临床研究）
+    review_status: needs_review
+    runtime_eligible: false
+    review_basis: ai_delegated_first_review_broad_synthetic_lethal_list_reclassified_as_research_only
+    evidence_level: early_phase_cross_cancer_signal_not_crc_specific
+    evidence_as_of: '2026-07-22'
+    cancer_scope: smarca4_lof_early_cross_cancer_research_not_crc_benefit
+    secondary_review_status: pending_report_group_secondary_review
+    review_metadata:
+      reviewer: codex
+      reviewer_type: ai_delegated_report_group_first_review
+      reviewed_at: '2026-07-22'
+      risk_level: high
+      secondary_review_status: pending_report_group_secondary_review
+    source_refs:
+    - type: pubmed
+      id: PMID:40991405
+      url: https://pubmed.ncbi.nlm.nih.gov/40991405/
+    - type: clinical_trial
+      id: NCT05639751
+      url: https://clinicaltrials.gov/study/NCT05639751
+  - gene: MLH1
+    panels:
+    - crc_358_msi
+    c_hgvs: c.676C>T
+    p_hgvs: p.R226*
+    variant_level:
+    - Ⅱ类
+    - II类
+    - 2类
+    benefit_drugs:
+    - --
+    caution_drugs:
+    - --
+    review_status: needs_review
+    runtime_eligible: false
+    review_basis: ai_delegated_first_review_reject_unspecific_parp_benefit_handle_mmr_as_biomarker
+    evidence_level: crc_olaparib_phase_ii_no_objective_response
+    evidence_as_of: '2026-07-22'
+    cancer_scope: exact_variant_no_crc_parp_benefit_msi_mmr_reviewed_separately
+    secondary_review_status: pending_report_group_secondary_review
+    review_metadata:
+      reviewer: codex
+      reviewer_type: ai_delegated_report_group_first_review
+      reviewed_at: '2026-07-22'
+      risk_level: high
+      secondary_review_status: pending_report_group_secondary_review
+    source_refs:
+    - type: pubmed
+      id: PMID:26786262
+      url: https://pubmed.ncbi.nlm.nih.gov/26786262/
+  - gene: MSH6
+    panels:
+    - crc_358_msi
+    c_hgvs: c.1636G>T
+    p_hgvs: p.E546*
+    variant_level:
+    - Ⅱ类
+    - II类
+    - 2类
+    benefit_drugs:
+    - --
+    caution_drugs:
+    - --
+    review_status: needs_review
+    runtime_eligible: false
+    review_basis: ai_delegated_first_review_reject_unspecific_parp_benefit_handle_mmr_as_biomarker
+    evidence_level: crc_olaparib_phase_ii_no_objective_response
+    evidence_as_of: '2026-07-22'
+    cancer_scope: exact_variant_no_crc_parp_benefit_msi_mmr_reviewed_separately
+    secondary_review_status: pending_report_group_secondary_review
+    review_metadata:
+      reviewer: codex
+      reviewer_type: ai_delegated_report_group_first_review
+      reviewed_at: '2026-07-22'
+      risk_level: high
+      secondary_review_status: pending_report_group_secondary_review
+    source_refs:
+    - type: pubmed
+      id: PMID:26786262
+      url: https://pubmed.ncbi.nlm.nih.gov/26786262/
+  - gene: PIK3CA
+    panels:
+    - crc_358_msi
+    c_hgvs: c.1633G>A
+    p_hgvs: p.E545K
+    variant_level:
+    - Ⅱ类
+    - II类
+    - 2类
+    benefit_drugs:
+    - --
+    caution_drugs:
+    - --
+    review_status: needs_review
+    runtime_eligible: false
+    review_basis: ai_delegated_first_review_reject_broad_pi3k_list_and_exon9_anti_egfr_caution
+    evidence_level: crc_meta_analysis_exon9_not_predictive_of_anti_egfr_resistance
+    evidence_as_of: '2026-07-22'
+    cancer_scope: pik3ca_e545k_no_reviewed_crc_drug_conclusion
+    secondary_review_status: pending_report_group_secondary_review
+    review_metadata:
+      reviewer: codex
+      reviewer_type: ai_delegated_report_group_first_review
+      reviewed_at: '2026-07-22'
+      risk_level: high
+      secondary_review_status: pending_report_group_secondary_review
+    source_refs:
+    - type: pubmed
+      id: PMID:24701207
+      url: https://pubmed.ncbi.nlm.nih.gov/24701207/
+  - gene: PMS2
+    panels:
+    - crc_358_msi
+    c_hgvs: c.1273delT
+    p_hgvs: p.S425Lfs*23
+    variant_site: 'c.1273del,
+
+      p.S425Lfs*23'
+    variant_level:
+    - Ⅱ类
+    - II类
+    - 2类
+    benefit_drugs:
+    - 奥拉帕利（C）
+    caution_drugs:
+    - --
+    review_status: approved_for_runtime
+    runtime_eligible: true
+    review_basis: historical_report_group_final_exact_variant_regression_restore
+    evidence_level: historical_report_group_final_level_c_migration
+    evidence_as_of: '2026-07-20'
+    cancer_scope: crc358_historical_report_exact_variant_contract
+    secondary_review_status: report_group_approved
+    review_metadata:
+      reviewer: report_group
+      reviewer_type: historical_final_report
+      reviewed_at: '2026-07-20'
+      restored_at: '2026-07-23'
+      restoration_basis: report_group_production_regression_feedback
+      risk_level: high
+      secondary_review_status: report_group_approved
+    source_refs:
+    - type: historical_report_contract
+      id: crc358_reviewed_case_a
+      sha256: a2dc7e1fee96ae6b5e2c49a864c18853516edf85edeea8c796c65b9ad6c33931
+    - type: pubmed
+      id: PMID:26786262
+      url: https://pubmed.ncbi.nlm.nih.gov/26786262/
+  - gene: PTEN
+    panels:
+    - crc_358_msi
+    c_hgvs: c.400A>T
+    p_hgvs: p.M134L
+    variant_level:
+    - Ⅱ类
+    - II类
+    - 2类
+    benefit_drugs:
+    - --
+    caution_drugs:
+    - --
+    review_status: needs_review
+    runtime_eligible: false
+    review_basis: ai_delegated_first_review_defer_exact_missense_drug_claim_fail_closed
+    evidence_level: exact_variant_function_and_crc_drug_response_not_established
+    evidence_as_of: '2026-07-22'
+    cancer_scope: exact_pten_m134l_no_drug_conclusion_pending_secondary_review
+    secondary_review_status: pending_report_group_secondary_review
+    review_metadata:
+      reviewer: codex
+      reviewer_type: ai_delegated_report_group_first_review
+      reviewed_at: '2026-07-22'
+      risk_level: high
+      secondary_review_status: pending_report_group_secondary_review
+    source_refs:
+    - type: clinical_trial
+      id: NCT00419159
+      url: https://clinicaltrials.gov/study/NCT00419159
+  - gene: KRAS
+    panels:
+    - crc_358_msi
+    c_hgvs: c.35G>T
+    p_hgvs: p.G12V
+    variant_level:
+    - Ⅱ类
+    - II类
+    - 2类
+    benefit_drugs:
+    - --
+    caution_drugs:
+    - 西妥昔单抗（A）
+    - 帕尼单抗（A）
+    research_drugs:
+    - RMC-6236（RAS-MULTI(ON)早期临床研究）
+    - Avutometinib+Defactinib（G12V NSCLC跨癌种研究）
+    - BI 1701963+曲美替尼（KRAS实体瘤研究）
+    review_status: needs_review
+    runtime_eligible: false
+    review_basis: ai_delegated_first_review_keep_crc_anti_egfr_caution_reclassify_benefit_as_research
+    evidence_level: established_crc_anti_egfr_negative_biomarker_plus_early_cross_cancer_trials
+    evidence_as_of: '2026-07-22'
+    cancer_scope: kras_g12v_crc_anti_egfr_caution_research_not_established_benefit
+    secondary_review_status: pending_report_group_secondary_review
+    review_metadata:
+      reviewer: codex
+      reviewer_type: ai_delegated_report_group_first_review
+      reviewed_at: '2026-07-22'
+      risk_level: high
+      secondary_review_status: pending_report_group_secondary_review
+    source_refs:
+    - type: pubmed
+      id: PMID:20100961
+      url: https://pubmed.ncbi.nlm.nih.gov/20100961/
+    - type: clinical_trial
+      id: NCT05379985
+      url: https://clinicaltrials.gov/study/NCT05379985
+    - type: clinical_trial
+      id: NCT04620330
+      url: https://clinicaltrials.gov/study/NCT04620330
+    - type: clinical_trial
+      id: NCT04835714
+      url: https://clinicaltrials.gov/study/NCT04835714
+approved_drug_rows:
+- drug:
+  - 瑞戈非尼
+  - Regorafenib
+  - '[拜万戈]'
+  enabled: true
+  review_status: legacy_runtime
+  runtime_eligible: true
+  review_basis: historical_guideline_table_plus_report_group_rule_stated_20260720
+  secondary_review_status: report_group_approved
+  secondary_review_receipt_id: report_group_crc358_domain_presentation_20260724
+  source_refs:
+  - type: guideline_summary
+    id: legacy_crc_approved_drug_table
+  - type: report_group_feedback
+    id: feedback_20260720_crc_approved_drug_dynamic_display
+  gene: 'RET、VEGFR1、VEGFR2、VEGFR3、KIT、PDGFRα、
+
+    PDGFRβ、FGFR1、FGFR2、TIE2、DDR2、TrkA、EphA2、RAF1、BRAF、BRAF、V600E、SAPK2、PTK5、ABL'
+  indication: FDA和NMPA批准用于治疗结直肠癌、胃肠道间质瘤和肝癌。2022年结肠癌和直肠癌NCCN指南推荐瑞戈非尼为在所有可用方案进展的结直肠癌患者的治疗方案。2022年CSCO指南推荐瑞戈非尼作为化疗，或抗VEGF和抗EGFR靶向药物等现有标准治疗失败后的三线用药。
+- drug:
+  - 贝伐珠单抗
+  - Bevacizumab
+  - '[安维汀]'
+  gene: VEGF
+  indication: FDA批准用于治疗转移性结直肠癌、非鳞状非小细胞肺癌、胶质母细胞瘤、转移性肾细胞癌、宫颈癌、卵巢上皮癌、输卵管癌、原发性腹膜癌和肝细胞癌。NMPA批准用于治疗转移性结直肠癌、非鳞状非小细胞肺癌、胶质母细胞瘤、肝细胞癌、卵巢上皮癌、输卵管癌、原发性腹膜癌和宫颈癌。2022年结肠癌和直肠癌NCCN指南推荐多种化疗方案（FOLFIRI、FOLFOX、CAPEOX或FOLFOXIRI）联合贝伐珠单抗用于治疗结肠癌和直肠癌患者，TAS-102±贝伐珠单抗适用于接受过任意治疗方案进展的晚期结肠癌和直肠癌患者。2022年CSCO指南亦推荐多种化疗方案联合贝伐珠单抗用于治疗结肠癌和直肠癌患者。
+- drug:
+  - 雷莫西尤单抗
+  - Ramucirumab
+  - '[希冉择]'
+  gene: VEGFR2
+  indication: FDA批准用于治疗胃癌或胃食管交界处腺癌、非小细胞肺癌、结直肠癌、肝细胞癌。NMPA批准用于治疗胃癌或胃食管交界处腺癌。2022年结肠癌和直肠癌NCCN指南推荐FOLFIRI方案联合雷莫西尤单抗用于治疗结肠癌和直肠癌患者。
+- drug:
+  - 呋喹替尼
+  - Fruquintinib
+  - '[爱优特]'
+  gene: 'VEGFR1、
+
+    VEGFR2、
+
+    VEGFR3'
+  indication: NMPA批准用于治疗既往接受过氟尿嘧啶类、奥沙利铂和伊立替康为基础的化疗，以及既往接受过或不适合接受抗血管内皮生长因子（VEGF）治疗、抗表皮生长因子受体（EGFR）治疗（RAS野生型）的转移性结直肠癌患者。2022年CSCO指南推荐呋喹替尼用于治疗标准治疗失败后的结肠癌和直肠癌患者。
+- drug:
+  - 阿柏西普
+  - Ziv-aflibercept
+  - '[ZALTRAP]'
+  match_aliases:
+  - Aflibercept
+  gene: 'VEGF-A、
+
+    VEGF-B、
+
+    PIGF'
+  indication: FDA批准阿柏西普联合5-氟尿嘧啶、亚叶酸钙、伊立替康（FOLFIRI）用于治疗奥沙利铂治疗后耐药或疾病进展的转移性结直肠癌（mCRC）患者。2022年结肠癌和直肠癌NCCN指南推荐阿柏西普联合化疗用于治疗结肠癌和直肠癌患者。
+- drug:
+  - 阿帕替尼
+  - Apatinib
+  - '[艾坦]'
+  gene: VEGFR2
+  indication: NMPA批准用于治疗胃腺癌或胃食管交界处腺癌、肝细胞癌。目前在国内的临床实践中，有将阿帕替尼应用于治疗结直肠癌患者的案例，并从中观察到比较好的疗效。
+- drug:
+  - 盐酸安罗替尼
+  - Anlotinib Hydrochloride
+  - '[福可维]'
+  match_aliases:
+  - 安罗替尼
+  - Anlotinib
+  gene: 'VEGFR1、
+
+    VEGFR2、
+
+    VEGFR3、
+
+    c-KIT、
+
+    PDGFR-β'
+  indication: NMPA批准用于治疗小细胞肺癌、腺泡状软组织肉瘤、透明细胞肉瘤以及既往至少接受过含蒽环类化疗方案治疗后进展或复发的其它晚期软组织肉瘤、放射性碘难治性分化型甲状腺癌、甲状腺髓样癌、非小细胞肺癌。目前有将安罗替尼用于治疗结直肠癌患者的临床试验，正在招募患者。

@@ -45,6 +45,10 @@
     "description": {
       "type": "string"
     },
+    "naming": {
+      "type": "object", "additionalProperties": false,
+      "properties": { "output_pattern": { "type": "string", "minLength": 1 } }
+    },
     "aliases": {
       "type": "array",
       "description": "Alternate identifiers (legacy names, shortcodes). Project detector tries these for back-compat.",
@@ -166,8 +170,10 @@
     "derived_input": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["membership_column", "genes", "provenance"],
+      "required": ["genes", "provenance"],
+      "oneOf": [{"required": ["membership_column"]}, {"required": ["scope"]}],
       "properties": {
+        "scope": { "const": "appendix_only" },
         "membership_column": { "type": "string", "pattern": "^ExistInsmall[0-9]+$" },
         "genes": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string" } },
         "provenance": { "type": "string" }
@@ -183,12 +189,20 @@
         "builder": { "type": "string" }
       }
     },
+    "reviewed_part3_overlay": { "type": "string", "minLength": 1 },
+    "fixed_domain_source_policy": { "enum": ["internal_curated_column_authoritative"] },
+    "gene_symbol_aliases": {
+      "type": "object",
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    },
     "reviewed_part3_overlay_additions": { "type": "array", "items": { "type": "string" } },
     "review_candidate_contract": { "type": "string" },
     "release_governance": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "review_only": { "type": "boolean" },
+        "web_enabled": { "type": "boolean" },
         "uat_policy": { "type": "string" },
         "report_group_uat_decisions": { "type": "string" }
       }
@@ -221,6 +235,7 @@
             "enum": ["draft", "pilot", "active", "deprecated"]
           },
           "description": { "type": "string" },
+          "label": { "type": "string", "minLength": 1 },
           "processors": {
             "type": "array",
             "description": "Optional override of the panel-level processors chain for this specific template.",
@@ -268,6 +283,14 @@
         "required_single_fields": {
           "type": "array",
           "items": { "type": "string" }
+        },
+        "case_result_fields": {
+          "type": "array", "uniqueItems": true, "items": { "type": "string" }
+        },
+        "missing_source_defaults": {
+          "type": "object",
+          "description": "Neutral placeholders for explicitly absent source fields.",
+          "additionalProperties": { "const": "未提供" }
         },
         "optional_source_fields": {
           "type": "object",
@@ -395,6 +418,8 @@
           "runner": { "type": "string" },
           "command": { "type": "string" },
           "synthetic": { "type": "boolean" },
+          "counts_as_clinical_uat": { "const": false },
+          "counts_as_production_evidence": { "const": false },
           "expected_qa_status": {
             "type": "string",
             "enum": ["PASS", "WARN", "FAIL"]

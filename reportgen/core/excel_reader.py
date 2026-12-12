@@ -65,6 +65,8 @@ class ExcelReader:
 
         # 只读取mapping中声明的sheet（若存在未声明sheet_name的表格，则回退读取全部）
         self._table_sheet_names, self._need_all_sheets = self._collect_needed_sheets()
+        # Supplemental sheets are consumed only by panels declaring case_result_fields.
+        self._table_sheet_names.update({"HRD", "PD-L1", "PDL1"})
 
     def _collect_needed_sheets(self) -> tuple[set[str], bool]:
         table_data = (
@@ -618,6 +620,8 @@ class ExcelReader:
                     if tmb_sample_type:
                         data_source.single_values["TMB样本类型"] = tmb_sample_type
                     self.logger.info("提取TMB值成功", tmb_value=tmb_value)
+                elif not tmb_df.dropna(how="all").empty:
+                    data_source.metadata.setdefault("parse_failures", {})["tmb_value"] = "TMB"
 
             # 提取 MSI：兼容大小写/空格别名，并按表头定位 tumor 结果。
             msi_sheet = self._find_msi_sheet(sheet_names)
@@ -651,6 +655,9 @@ class ExcelReader:
                             self.logger.warning(
                                 "无法解析MSI百分比", value=msi_percentage
                             )
+
+                if "MSI状态" not in data_source.single_values and not msi_df.dropna(how="all").empty:
+                    data_source.metadata.setdefault("parse_failures", {})["msi_status"] = msi_sheet
 
             # ---- 提取 QC 指标 (Q30, 覆盖度, 平均深度等) ----
             # QC sheet 是双 block 布局：

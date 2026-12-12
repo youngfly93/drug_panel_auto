@@ -1,8 +1,8 @@
 schema_version: "1.0"
 panel_id: "lung_588_pdl1"
 rule_id: "style"
-version: "0.2.2"
-updated: "2026-09-01"
+version: "0.2.3"
+updated: "2026-12-12"
 status: "draft"
 description: "Lung588 DOCX style tokens."
 
@@ -57,6 +57,13 @@ style:
   # breaks, so re-assert them as heading properties at the end.
   page_breaks_by_template:
     lung_588_pdl1_final_v2:
+      # A long variant summary otherwise changes the space available to
+      # the multi-page guidance table and can strand part of its last row.
+      - "肺癌相关重要基因变异及药物提示"
+      - "免疫治疗检测结果及用药提示"
+      - "2.靶向药物相关检测结果"
+      # Keep the summary title and table together after long immune notes.
+      - "化疗药物用药提示"
       - "4.化疗药物相关检测结果"
       - "4.3 临床常用化疗药物评估及解析"
       - "5. 检测结果说明"

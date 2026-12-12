@@ -1,0 +1,158 @@
+schema_version: '1.0'
+panel_id: gastric_358_msi
+rule_id: panel
+version: 0.1.0
+updated: '2026-11-30'
+status: draft
+description: 胃癌358基因+MSI draft variant membership and display contract.
+variant_filter:
+  columns:
+  - ExistIn552
+  allowed_values:
+  - Ⅰ类
+  - Ⅱ类
+  - Ⅲ类
+class_i_genes: []
+class_ii_genes: []
+important_genes:
+- ABL1
+- ABL2
+- ACVR1B
+- ACVR2A
+- AKT1
+- AKT3
+- ALK
+- AMER1
+- APC
+- AR
+- ARAF
+- ARID1A
+- ARID1B
+- ARID2
+- ARID4A
+- ASXL1
+- ASXL2
+- ATM
+- ATR
+- ATRX
+panel_display_genes:
+- name: ABL1
+  transcript: ''
+  chromosome: ''
+- name: ABL2
+  transcript: ''
+  chromosome: ''
+- name: ACVR1B
+  transcript: ''
+  chromosome: ''
+- name: ACVR2A
+  transcript: ''
+  chromosome: ''
+- name: AKT1
+  transcript: ''
+  chromosome: ''
+- name: AKT3
+  transcript: ''
+  chromosome: ''
+- name: ALK
+  transcript: ''
+  chromosome: ''
+- name: AMER1
+  transcript: ''
+  chromosome: ''
+- name: APC
+  transcript: ''
+  chromosome: ''
+- name: AR
+  transcript: ''
+  chromosome: ''
+- name: ARAF
+  transcript: ''
+  chromosome: ''
+- name: ARID1A
+  transcript: ''
+  chromosome: ''
+- name: ARID1B
+  transcript: ''
+  chromosome: ''
+- name: ARID2
+  transcript: ''
+  chromosome: ''
+- name: ARID4A
+  transcript: ''
+  chromosome: ''
+- name: ASXL1
+  transcript: ''
+  chromosome: ''
+- name: ASXL2
+  transcript: ''
+  chromosome: ''
+- name: ATM
+  transcript: ''
+  chromosome: ''
+- name: ATR
+  transcript: ''
+  chromosome: ''
+- name: ATRX
+  transcript: ''
+  chromosome: ''
+- name: ATXN2
+  transcript: ''
+  chromosome: ''
+- name: AXIN1
+  transcript: ''
+  chromosome: ''
+- name: AXL
+  transcript: ''
+  chromosome: ''
+- name: B2M
+  transcript: ''
+  chromosome: ''
+- name: BACH2
+  transcript: ''
+  chromosome: ''
+- name: BAP1
+  transcript: ''
+  chromosome: ''
+- name: BARD1
+  transcript: ''
+  chromosome: ''
+- name: BCL11A
+  transcript: ''
+  chromosome: ''
+- name: BCL2
+  transcript: ''
+  chromosome: ''
+- name: BCL2L11
+  transcript: ''
+  chromosome: ''
+- name: BCOR
+  transcript: ''
+  chromosome: ''
+- name: BCORL1
+  transcript: ''
+  chromosome: ''
+- name: BLM
+  transcript: ''
+  chromosome: ''
+- name: BMPR1A
+  transcript: ''
+  chromosome: ''
+- name: BRAF
+  transcript: ''
+  chromosome: ''
+- name: BRCA1
+  transcript: ''
+  chromosome: ''
+- name: BRCA2
+  transcript: ''
+  chromosome: ''
+- name: BRD4
+  transcript: ''
+  chromosome: ''
+- name: BRIP1
+  transcript: ''
+  chromosome: ''
+- name: BTK
+  transcript: ''
+  chromosome: ''

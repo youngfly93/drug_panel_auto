@@ -1277,13 +1277,12 @@ def build_package(panel, spec, private_dir, work, packages_dir):
                 {"name": gene, "transcript": "", "chromosome": ""} for gene in genes
             ]
         elif source.name == "guideline_tables.yaml":
-            for key in ("nccn_results", "lung_guideline_drug_results"):
-                table = rule["guideline_tables"][key]
-                table["rows"] = [
-                    row
-                    for row in table["rows"]
-                    if set(row.get("genes") or []) <= gene_set
-                ]
+            # Small draft templates do not contain the historical 2.3 loop.
+            rule["guideline_tables"]["nccn_results"]["rows"] = []
+            table = rule["guideline_tables"]["lung_guideline_drug_results"]
+            table["rows"] = [
+                row for row in table["rows"] if set(row.get("genes") or []) <= gene_set
+            ]
         elif source.name == "biomarkers.yaml":
             for table in rule["biomarkers"]["immune_gene_tables"].values():
                 if not isinstance(table, dict):

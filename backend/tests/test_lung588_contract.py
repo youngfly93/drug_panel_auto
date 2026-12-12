@@ -65,6 +65,58 @@ REVIEW_CANDIDATE_CONTRACT = (
 EXPECTED_GENE_SHA256 = "f9e6be05c954a4d3df97f031d453fe1f58ea0689290b11de3c173f4a0edf08f1"
 
 
+def test_lung588_pilot_notice_is_bound_to_the_template():
+    from scripts.validate_lung588_pilot_boundary_suite import _missing_review_notice
+
+    banner = "报告组评审候选稿（非临床交付）"
+    suffix = "【待报告组审】"
+    assert _missing_review_notice(TEMPLATE, banner, 1) is None
+    assert _missing_review_notice(TEMPLATE, suffix, 1) == "missing_nonclinical_review_banner"
+    assert _missing_review_notice(TEMPLATE, "", 0) == "missing_nonclinical_review_banner"
+    legacy = Path("legacy.docx")
+    assert _missing_review_notice(legacy, suffix, 1) is None
+    assert _missing_review_notice(legacy, banner, 1) == "missing_targeted_drug_review_notice"
+
+
+def test_lung588_summary_breaks_and_empty_caution_survive_refresh(tmp_path):
+    from types import SimpleNamespace
+
+    from docx.enum.text import WD_BREAK
+    from reportgen.core.processors.docx import _template_break_headings
+
+    style = yaml.safe_load((PANEL_DIR / "rules/style.yaml").read_text())["style"]
+    ctx = SimpleNamespace(template_path=str(TEMPLATE), template_context={"panel_style": style})
+    configured = _template_break_headings(ctx)
+    assert {
+        "肺癌相关重要基因变异及药物提示",
+        "免疫治疗检测结果及用药提示", "化疗药物用药提示", "2.靶向药物相关检测结果",
+    } <= set(configured)
+    ctx.template_path = "other.docx"
+    assert not _template_break_headings(ctx)
+    doc = Document()
+    doc.add_table(1, 1).cell(0, 0).text = "合成表格"
+    doc.add_paragraph()
+    doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
+    doc.add_paragraph("免疫治疗检测结果及用药提示")
+    doc.add_paragraph("潜在负相关靶向/免疫药物解析")
+    doc.add_paragraph("无。").add_run().add_break(WD_BREAK.PAGE)
+    doc.add_paragraph("3. 阅读说明").paragraph_format.page_break_before = True
+    file = tmp_path / "summary.docx"
+    doc.save(file)
+    renderer = TemplateRenderer(log_level="ERROR")
+    for _ in range(2):
+        renderer._remove_blank_page_breaks_before_headings(str(file), configured)
+        renderer._enforce_page_break_before_headings(str(file), (*configured, "3. 阅读说明"))
+    result = Document(file)
+    assert result.tables[0].cell(0, 0).text == "合成表格"
+    assert [p.text for p in result.paragraphs] == [
+        "免疫治疗检测结果及用药提示", "潜在负相关靶向/免疫药物解析", "无。", "3. 阅读说明"
+    ]
+    assert result.paragraphs[0].paragraph_format.page_break_before is True
+    assert result.paragraphs[-1].paragraph_format.page_break_before is False
+    assert not list(result.element.body.iter(qn("w:br")))
+
+
 def _gene_contract() -> list[str]:
     raw = yaml.safe_load(
         (PANEL_DIR / "rules" / "knowledge_coverage.yaml").read_text(encoding="utf-8")
@@ -735,7 +787,7 @@ def test_lung588_explicit_classes_drive_variant_filter(tmp_path):
     assert config.variant_filter_columns == ["ExistIn552"]
     assert config.variant_filter_values == ["Ⅰ类", "Ⅱ类", "Ⅲ类"]
     assert len(config.crc_important_genes) == 588
-    assert config.nccn_result_rows == []
+    assert len(config.nccn_result_rows) == 32
     assert len(config.immune_positive_rows) == 15
     assert len(config.immune_negative_rows) == 12
     assert len(config.immune_hyperprogression_rows) == 8
@@ -769,6 +821,7 @@ def test_lung588_pdl1_form_is_project_scoped_and_optional_for_draft():
         "阳性（高表达）",
         "阳性（低表达）",
         "阴性",
+        "阳性",
     ]
     assert not hidden_derived & set(lung_fields)
     assert lung_fields["pdl1_assay_profile_id"].ui.options == [
@@ -1225,7 +1278,8 @@ def test_lung588_generation_without_pdl1_or_image_creates_review_draft(tmp_path)
         )
     assert "先生成NGS报告草稿供报告解读组审核" in xml_text
     assert "未提供本病例PD-L1免疫组化图片" in visible
-    assert "4、未提供可核验的病例专属PD-L1来源记录" in visible
+    assert "4、定性结果判定标准" in visible
+    assert "未提供可核验的病例专属PD-L1来源记录" in visible
     assert "4、定性结果判定标准：TPS<1%" not in visible
     assert "__PDL1_CASE_IMAGE__" not in visible
     assert len(rendered.inline_shapes) == len(Document(TEMPLATE).inline_shapes)
@@ -1324,11 +1378,11 @@ def test_web_template_selector_defaults_to_panel_default_template():
     """The Web form auto-selects its first template option; it must be the panel default."""
     panel = yaml.safe_load((ROOT / "panels/lung_588_pdl1/panel.yaml").read_text(encoding="utf-8"))
     view = (ROOT / "frontend/src/views/ReportGenerateView.vue").read_text(encoding="utf-8")
-    block = re.search(
-        r"if \(type === 'lung_588_pdl1'\) \{(.*?)\n  \}", view, re.S
-    )
-    assert block, "lung_588_pdl1 template options not found in ReportGenerateView.vue"
-    values = re.findall(r"value: '([^']+)'", block.group(1))
+    from app.services.generation_catalog import generation_catalog
+
+    assert "templateChoices(selectedProject.value)" in view
+    product = next(p for p in generation_catalog() if p.id == panel["panel_id"])
+    values = [t.id for t in product.templates]
     declared = {t["id"] for t in panel["templates"]}
     assert values and values[0] == panel["default_template"]
     assert set(values) <= declared

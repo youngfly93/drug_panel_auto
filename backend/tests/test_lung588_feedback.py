@@ -1,0 +1,293 @@
+"""Source integrity and layout regression for the lung 588 pilot, synthetic data only."""
+from __future__ import annotations
+
+import hashlib
+import io
+import json
+from datetime import date
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from docx import Document
+from openpyxl import Workbook
+from reportgen.core.processors.lung_final import (
+    finish_layout,
+    prepare_layout,
+    remove_repeated_drugs,
+)
+from reportgen.core.report_generator import (
+    apply_final_report_display_fields,
+    apply_pdl1_display_fields,
+)
+from reportgen.core.report_summary import build_report_summary
+from reportgen.core.template_renderer import TemplateRenderer
+from reportgen.models.report_data import ReportData
+from reportgen.rules.lung_final import apply_lung_final_layout
+from reportgen.rules.pdl1 import apply_ihc_record
+
+from app.api import report as report_api
+from app.models.task import Task
+from app.services.ihc_workbook import import_ihc_workbook
+
+from .test_stateless_report_endpoints import FakeBridge, _client
+
+ROOT = Path(__file__).resolve().parents[2]
+PANEL = "lung_588_pdl1"
+TEMPLATE = ROOT / "panels" / PANEL / "templates" / f"{PANEL}_final_v2.docx"
+HEADERS = ["送检编号", "检测项目", "PD-L1检测结果", "抗体克隆号", "实验室编号", "报告日期"]
+RECORD = ["MLJY-ZZ000777", "PD-L1", "TPS＜1%，CPS=1，阴性", "22C3", "DEMO", date(2026, 1, 2)]
+
+
+def _workbook(*rows, headers=HEADERS):
+    stream = io.BytesIO()
+    book = Workbook()
+    book.active.append(["送样登记"])
+    book.active.append(headers)
+    for row in rows:
+        book.active.append(row)
+    book.save(stream)
+    book.close()
+    return stream.getvalue()
+
+
+def _read(raw, form=None, ngs_values=None, project=PANEL):
+    return import_ihc_workbook(
+        SimpleNamespace(filename="input.xlsx", file=io.BytesIO(raw)),
+        filename="ZZ000777.xlsx", form=form or {}, project_type=project, ngs_values=ngs_values,
+    )
+
+
+def test_record_has_source_coordinates_without_neighbor_data():
+    raw = _workbook(["ZZ000778", "PD-L1", "TPS 65%, CPS 70, 阳性", "SP263", "OTHER"],
+                    ["ZZ000777", "其他", "不适用"], RECORD)
+    form = _read(raw, {"sample_id": "zz000777", "pdl1_tps": "<1%"})
+    source = form["_ihc_record"]
+    assert (source["sheet"], source["row"], source["clone"]) == (1, 5, "22C3")
+    assert source["sha256"] == hashlib.sha256(raw).hexdigest()
+    assert "OTHER" not in str(form)
+    assert form["pdl1_source_record_date"] == "2026-01-02"
+    data = ReportData()
+    for key in source["fields"]:
+        data.set_field(key, form[key])
+    apply_ihc_record(data, source)
+    apply_pdl1_display_fields(data)
+    apply_final_report_display_fields(data)
+    summary = build_report_summary(report_data=data, project_type=PANEL)
+    assert summary["ihc"] == {
+        "clone": "22C3", "tps": "＜1%", "cps": "1", "result": "阴性",
+        "source": "ihc_workbook", "sheet": 1, "row": 5,
+    }
+    assert data.get_field("pdl1_use_reviewed_grading") is False
+    assert "匹配度可能" not in data.get_field("pdl1_comprehensive_analysis")
+
+
+@pytest.mark.parametrize("invalid", [
+    "TPS>100%, CPS=1, 阴性", "TPS<0%, CPS=1, 阴性", "TPS=0%, CPS=101, 阴性",
+    "TPS 0%，CPS 0", "TPS 10%，CPS 20，待审",
+])
+def test_invalid_results_do_not_become_zero_or_an_inferred_grade(invalid):
+    with pytest.raises(ValueError):
+        _read(_workbook([*RECORD[:2], invalid]))
+
+
+@pytest.mark.parametrize("form", [
+    {"sample_id": "ZZ000776"}, {"pdl1_result": "阳性"}, {"pdl1_tps": 0},
+    {"pdl1_source_record_id": "different"},
+])
+def test_conflicting_inputs_fail_closed(form):
+    with pytest.raises(ValueError):
+        _read(_workbook(RECORD), form)
+
+
+def test_ambiguous_headers_samples_and_wrong_panel_are_rejected():
+    for raw in (
+        _workbook(RECORD, RECORD), _workbook(["ZZ000778", *RECORD[1:]]),
+        _workbook(RECORD, headers=[*HEADERS, "PDL1检测结果"]), b"invalid",
+    ):
+        with pytest.raises(ValueError):
+            _read(raw)
+    with pytest.raises(ValueError, match="冲突"):
+        _read(_workbook(RECORD), ngs_values={"送检编号": "ZZ000778"})
+    with pytest.raises(ValueError, match="仅适用于"):
+        _read(_workbook(RECORD), project="lung_329_pdl1")
+
+
+def test_zero_ungraded_positive_and_unreported_clone_remain_distinct():
+    record = _read(_workbook([*RECORD[:2], "TPS=0%；CPS=0；阳性"]))
+    assert record["pdl1_result"] == "阳性" and not record["_ihc_record"]["clone"]
+    data = ReportData()
+    for key in ("pdl1_tps", "pdl1_cps"):
+        data.set_field(key, 0)
+    data.set_field("pdl1_result", "阴性")
+    apply_pdl1_display_fields(data)
+    apply_final_report_display_fields(data)
+    summary = build_report_summary(report_data=data, project_type=PANEL)
+    assert (summary["ihc"]["tps"], summary["ihc"]["cps"]) == ("0%", "0")
+    assert summary["ihc"]["source"] == "form"
+    assert summary["ihc"]["clone"] == "未提供"
+
+
+@pytest.mark.parametrize(("loci", "values", "expected"), [
+    ("ABC", ["HOM"] * 3, "纯合"), ("ABC", ["HET"] * 3, "杂合"),
+    ("ABC", ["HET", "HOM", "HET"], "部分纯合"), ("AB", ["HET"] * 2, "待核对"),
+    ("ABA", ["HET"] * 3, "待核对"), ("ABC", ["HET", "HOM", "?"], "待核对"),
+    ("", [], "未提供"),
+])
+def test_hla_requires_a_b_c(loci, values, expected):
+    data = ReportData()
+    data.set_table("hla", [
+        {"Locus": f"HLA-{locus}", "Zygosity": value} for locus, value in zip(loci, values)
+    ])
+    apply_final_report_display_fields(data)
+    assert data.get_field("hla_overall_zygosity") == expected
+    assert len(data.get_table("hla_display_rows")) == len(values)
+
+
+def test_detected_without_rule_is_displayed_without_increasing_drug_counts():
+    data = ReportData()
+    data.set_field("sample_type", "石蜡包埋组织/外周血")
+    data.set_field("drug_related_count", 2)
+    variants = [
+        {"gene": gene, "gene_class": grade, "frequency": freq, "locus": f"c.{n}A>T",
+         "benefit_drugs": "--", "caution_drugs": "--"}
+        for n, (gene, grade, freq) in enumerate([
+            ("X", "Ⅰ类", 45), ("Y", "Ⅱ类", 32), ("Z", "Ⅲ类", 10), ("W", "Ⅰ类", 1)
+        ], 1)
+    ]
+    variants[0]["benefit_drugs"] = "阿法替尼（C）"
+    variants[-1]["caution_drugs"] = "合成药物(A)"
+    data.set_table("variants_2_1", variants)
+    data.set_table("all_variants", variants)
+    data.set_table("targeted_drug_tips", [variants[0], variants[-1]])
+    apply_lung_final_layout(data, base_path=str(ROOT))
+    assert data.get_table("variants_2_1")[0]["gene"] == "W"
+    assert data.get_field("targeted_drug_brand_summary") == "阿法替尼[吉泰瑞]。"
+    assert data.get_field("sample_type") == "石蜡包埋组织/外周血"
+    summary = build_report_summary(report_data=data, project_type=PANEL)
+    assert summary["patient"]["sample_type"] == "组织/外周血"
+    assert summary["drugs"]["targeted_count"] == 2
+    assert summary["drugs"]["displayed_variant_count"] == 3
+    assert [gap["gene"] for gap in summary["targeted_evidence_gaps"]] == ["Y"]
+    view = TemplateRenderer(log_level="ERROR").build_context(data)
+    assert [r["gene"] for r in view["targeted_drug_tips"]] == ["W", "X", "Y"]
+    assert len(data.get_table("targeted_drug_tips")) == 2
+
+
+def test_only_section_22_removes_whole_drug_rows():
+    doc = Document(TEMPLATE)
+    doc.tables[3].rows[1].cells[-1].text = "常用药物：#依沃西单抗"
+    ctx = {"targeted_summary_rows": [
+        {"benefit_drugs": "安罗替尼（C）+贝伐珠单抗（C）", "caution_drugs": "Ramucirumab(A)"},
+        {"benefit_drugs": "阿帕替尼类似物（D）", "caution_drugs": "帕博利珠单抗（B）"},
+    ]}
+    before = [row.cells[0].text for row in doc.tables[9].rows]
+    assert len(remove_repeated_drugs(doc, ctx)) == 4
+    assert len(doc.tables[6].rows) == 4
+    assert "阿帕替尼" in doc.tables[6].rows[1].cells[0].text
+    assert [row.cells[0].text for row in doc.tables[9].rows] == before
+
+
+def test_cover_watermark_and_brand_font_survive_run_splitting(tmp_path):
+    doc = Document(TEMPLATE)
+    prepare_layout(doc, {"targeted_summary_rows": []})
+    path = tmp_path / "review.docx"
+    doc.save(path)
+    finish_layout(path, TemplateRenderer(log_level="ERROR"), TEMPLATE)
+    rendered = Document(path)
+    assert all(rendered.paragraphs[i].runs[-1].underline for i in range(17, 21))
+    for i in (87, 95):
+        assert rendered.paragraphs[i].runs[-1].bold
+        assert rendered.paragraphs[i].runs[-1].font.name == "微软雅黑"
+    watermark = './/wp:docPr[starts-with(@name,"WordPictureWatermark")]'
+    assert not rendered.sections[0].header._element.xpath(watermark)
+    assert rendered.sections[3].header._element.xpath(watermark)
+
+
+def test_server_receipt_replayed_in_preview_sync_and_queue(tmp_path, monkeypatch):
+    bridge = FakeBridge()
+    bridge.detect_result = {
+        "project_type": PANEL, "project_name": "肺癌588基因+PD-L1",
+        "detected": True, "confidence": 1.0,
+    }
+    read_excel = bridge.read_excel
+
+    def read(*args, **kwargs):
+        source = read_excel(*args, **kwargs)
+        source.single_values = {"送检编号": "ZZ000777"}
+        return source
+
+    monkeypatch.setattr(bridge, "read_excel", read)
+    seen = []
+    monkeypatch.setattr(bridge, "build_preview_summary",
+                        lambda **kw: seen.append(kw["clinical_info"]) or {"preview": True})
+    monkeypatch.setattr(report_api, "submit_generation_job", lambda *a, **kw: None)
+    form = {
+        "project_type": PANEL, "project_name": "肺癌588基因+PD-L1",
+        "clinical_info": json.dumps({"sample_id": "ZZ000777", "patient_name": "合成",
+                                     "_ihc_record": {"clone": "untrusted"}}),
+    }
+    files = {"file": ("ZZ000777.xlsx", b"placeholder")}
+    with _client(tmp_path, monkeypatch, bridge=bridge) as client:
+        def post(route):
+            return client.post("/api/v1/reports/" + route, data=form, files=files)
+
+        assert post("preview-file").status_code == 200
+        assert "_ihc_record" not in seen[-1]
+        files["pdl1_workbook"] = ("sample.xlsx", _workbook(RECORD, RECORD))
+        assert post("preview-file").status_code == 422
+        files["pdl1_workbook"] = ("sample.xlsx", _workbook(RECORD))
+        assert post("preview-file").status_code == 200
+        preview = seen[-1]["_ihc_record"]
+        assert preview["clone"] == "22C3"
+        queued = post("generate-file-async")
+        assert queued.status_code == 200
+        with report_api.SessionLocal() as db:
+            task = db.query(Task).filter_by(id=queued.json()["data"]["task_id"]).one()
+            payload = json.loads(Path(task.context_json_path).read_text())["clinical_payload"]
+            assert payload["_ihc_record"] == preview
+        assert post("generate-file").status_code == 200
+        assert bridge.last_generate_kwargs["clinical_info"]["_ihc_record"] == preview
+
+
+
+def test_fixed_reference_revision_is_template_scoped_and_fusion_requires_source(tmp_path):
+    from reportgen.core.template_bridge_358 import (
+        _build_nccn_and_immune_fields,
+        load_panel_config,
+    )
+    from reportgen.models.excel_data import ExcelDataSource
+    from reportgen.panels.loader import load_panel_package
+
+    def config(panel, template):
+        return load_panel_config(
+            base_path=str(ROOT), panel_package=load_panel_package(panel, project_root=ROOT),
+            template_id=template,
+        )
+
+    assert len(config(PANEL, "").lung_guideline_drug_rows) == 10
+    assert len(config("lung_329_pdl1", TEMPLATE.stem).lung_guideline_drug_rows) == 10
+    current = config(PANEL, TEMPLATE.stem)
+    assert len(current.lung_guideline_drug_rows) == 11
+    fields = {row["key"]: row for row in current.lung_guideline_drug_rows}
+    for key, term in (
+        ("ALK", "Neladalkib"), ("ALK", "康特替尼"), ("NRG1", "泽妥珠单抗"),
+        ("EGFR", "甲磺酸氟申艾替尼"), ("ROS1", "Zidesamtinib"), ("ERBB2", "塞伐艾替尼"),
+        ("KRAS", "索西美雷塞"), ("MET_EGFR_JOINT", "赛沃替尼+奥希替尼"),
+    ):
+        assert term in fields[key]["drugs"]
+    path = tmp_path / "synthetic.xlsx"
+    path.write_bytes(b"synthetic")
+    for pair, expected in ((None, "未提供可核对的融合记录"), ("ALK", "未见融合变异"),
+                           ("NRG1", "融合:DEMO-NRG1")):
+        excel = ExcelDataSource(
+            file_path=str(path),
+            table_data={"Fusion": [{"gene1": "DEMO", "gene2": pair}]} if pair else {},
+            sheet_names=["Fusion"] if pair else [],
+        )
+        data = ReportData()
+        _build_nccn_and_immune_fields(data, [], excel, panel_config=current)
+        observed = data.get_table("lung_guideline_drug_results")[-1]
+        assert observed["gene"] == "NRG1"
+        assert expected in observed["result"]
+        assert observed["drugs"] == fields["NRG1"]["drugs"]

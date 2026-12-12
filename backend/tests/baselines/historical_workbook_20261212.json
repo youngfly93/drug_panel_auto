@@ -1,0 +1,2221 @@
+{
+  "scope": "shared workbook candidates, no clinical approval",
+  "workbook_sha256": "2fdd229a8a1d961dedc84f54e7e0433a1324e3e5da235d68e1d4f3e24daba635",
+  "candidates": {
+    "01d07a927e5737cb1f9e4177ebf4e995af0131c700d852d4935e522cff2bc0bc": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1"
+      ],
+      "cell": "用药提示解析!I73",
+      "observed_in_boundary_suite": false
+    },
+    "0a1dc45382e6e121aad810400eb0d9fe1b5ba7fb1118d4cfdf89133bc9a58506": {
+      "candidate_panels": [
+        "solid_6"
+      ],
+      "cell": "用药提示解析!H49",
+      "observed_in_boundary_suite": false
+    },
+    "0aa901084f8c6ea7e89bd3b4ec6f5e0481d52492c5a8b60ce64ae9f8e5c9672e": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!I38",
+      "observed_in_boundary_suite": false
+    },
+    "0abc9da5f7b8dd7fe7cdb663113fba1ed0b26a71ad2d7877698b9a94c1ae04be": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!L32",
+      "observed_in_boundary_suite": false
+    },
+    "0b0258e18da7afe66bad1e91eb0069127b3608779dc9cca4714f1148cf1f11c5": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!M39",
+      "observed_in_boundary_suite": false
+    },
+    "0b691adf2fd73ba9dbd095ca1b6154ce74fc5c21af7997a3b7c8fc3007078137": {
+      "candidate_panels": [
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!H34",
+      "observed_in_boundary_suite": false
+    },
+    "0bd08ee3f2ec4967c7170abbc8787abff48731fedbeef33c06b3586923114fd6": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "gastric_358_msi",
+        "lung_158_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "ovarian_hrd",
+        "solid_150",
+        "solid_588",
+        "solid_588_pdl1",
+        "solid_66",
+        "solid_66_pdl1",
+        "solid_733_msi",
+        "solid_733_pdl1_msi"
+      ],
+      "cell": "基因变异解析!B17",
+      "observed_in_boundary_suite": false
+    },
+    "0d1109b80f55cd5cd393c596b301293615997a04a0946f2df6402ac35b833984": {
+      "candidate_panels": [
+        "solid_1350",
+        "solid_1350_pdl1_msi",
+        "solid_150",
+        "solid_588",
+        "solid_588_pdl1",
+        "solid_66",
+        "solid_66_pdl1",
+        "solid_733_msi",
+        "solid_733_pdl1_msi"
+      ],
+      "cell": "基因变异解析!B4",
+      "observed_in_boundary_suite": false
+    },
+    "0d239b08e3105fcceff59632593f14edbe71e73d0cad15d7a208f3562cdf9518": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6"
+      ],
+      "cell": "用药提示解析!L54",
+      "observed_in_boundary_suite": false
+    },
+    "0d24ff17ad598f1f4bb2e99747dd70b01e683d8935e8294129cc36d68aca6d19": {
+      "candidate_panels": [
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!I34",
+      "observed_in_boundary_suite": false
+    },
+    "0f95d3e25219d27b3b5be9529fe918d28df12ffeac0442c74a7d82eaf1061b83": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "gastric_358_msi",
+        "lung_13",
+        "lung_158_pdl1",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_150",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!H11",
+      "observed_in_boundary_suite": false
+    },
+    "1347b56d70cb7ec0d79f24c984f2cb69a5ca55d5731b3759dbe61c6967349591": {
+      "candidate_panels": [
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!H39",
+      "observed_in_boundary_suite": false
+    },
+    "139e1076baefcfc9183fbce39b4d3b8e6d9e9cce90839961a7caa31128a06830": {
+      "candidate_panels": [
+        "lung_588",
+        "lung_588_pdl1"
+      ],
+      "cell": "基因变异解析!D5",
+      "observed_in_boundary_suite": false
+    },
+    "14ffd41b903ac2b3a88cead7eb7d0d8df8cb9d5a066e2e86f8992dfeff40b70f": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "gastric_358_msi",
+        "lung_13",
+        "lung_158_pdl1",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_150",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!H9",
+      "observed_in_boundary_suite": false
+    },
+    "151454b3daa8bf6c3f48a2c554815d93b01d34fa90bdb6ed95b658051e02df31": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!I30",
+      "observed_in_boundary_suite": false
+    },
+    "167974bd597c8ccd06e40f5802f8a44d16faedb043e1181f8a2c7cbc43defac1": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!I33",
+      "observed_in_boundary_suite": false
+    },
+    "178ee43ac44df1544466e9f27438dc6542e86ab272eb9bc679ffdb5ac1214eab": {
+      "candidate_panels": [
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!I40",
+      "observed_in_boundary_suite": false
+    },
+    "1dd39725966e12d3c4056384c9529bd5b189c0a7e2a0784d08dcc71df48a9be1": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!M32",
+      "observed_in_boundary_suite": false
+    },
+    "204d2f10df6575dbb9ab7f9a2831ec948934668eecec9fcda1fe097fdcc8232d": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6"
+      ],
+      "cell": "用药提示解析!I58",
+      "observed_in_boundary_suite": false
+    },
+    "205da99f7ae9b53456e06372e7a5d806b6d313b9277cc17173a06d4dc484d287": {
+      "candidate_panels": [
+        "solid_150",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!H13",
+      "observed_in_boundary_suite": false
+    },
+    "2079e39b4ce560b9f5c85318f31d892943c84ec612d213f210613f08fde88b57": {
+      "candidate_panels": [
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "ovarian_hrd",
+        "solid_66"
+      ],
+      "cell": "基因变异解析!B14",
+      "observed_in_boundary_suite": false
+    },
+    "20a65fda1a8c092a064335208858cf7b579d4ffb56b06b6250691d491cbc95f0": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "gastric_358_msi",
+        "lung_13",
+        "lung_158_pdl1",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_150",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!I11",
+      "observed_in_boundary_suite": false
+    },
+    "223bd3ff31296c351e3ebc92b75eee435ee3fa3ca6eb2ecdb25ab407bf517028": {
+      "candidate_panels": [
+        "lung_588",
+        "lung_588_pdl1"
+      ],
+      "cell": "基因变异解析!G5",
+      "observed_in_boundary_suite": false
+    },
+    "225d9ce021e6e5fea2ecb0b1f384f1b4183cf13c8b37b1380a4632abf4c24938": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "gastric_358_msi",
+        "ovarian_hrd",
+        "solid_150",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!H18",
+      "observed_in_boundary_suite": false
+    },
+    "24766e7d9493e0c674e7d2eae46683a3b40c87845bfb0ebb0771f564bd1bbda5": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "gastric_358_msi",
+        "lung_13",
+        "lung_158_pdl1",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_150",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!I15",
+      "observed_in_boundary_suite": false
+    },
+    "28c8d7a5dccb65a107ad8725311b2931c772f46b9c2f73a26522ce6ed298aad8": {
+      "candidate_panels": [
+        "solid_6"
+      ],
+      "cell": "用药提示解析!H59",
+      "observed_in_boundary_suite": false
+    },
+    "29003d050d86e733a24665780f31d63f057c27341828875af2257b59d029f82a": {
+      "candidate_panels": [
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1"
+      ],
+      "cell": "基因变异解析!G11",
+      "observed_in_boundary_suite": false
+    },
+    "2a29b606f556505864476259cff2ab196f655adae04bf1ed304af4d5ffd3b843": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "lung_158_pdl1",
+        "lung_20",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_150",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "基因变异解析!B25",
+      "observed_in_boundary_suite": false
+    },
+    "2c089e8e808d201f9011cd9a8356c2e583fc97d6d5d0207d96148c66377eedb2": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6"
+      ],
+      "cell": "用药提示解析!I48",
+      "observed_in_boundary_suite": false
+    },
+    "2cda0060129c6c0d9075e20679821b2998a55a213e134ef9b350dbfe9f1b8936": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "gastric_358_msi",
+        "lung_158_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "ovarian_hrd",
+        "solid_150",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!I18",
+      "observed_in_boundary_suite": false
+    },
+    "2d8980bda67f1226c6bed2c7d6bd6936f47e2d1e81c12641151cf228d9335459": {
+      "candidate_panels": [
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1"
+      ],
+      "cell": "基因变异解析!G19",
+      "observed_in_boundary_suite": false
+    },
+    "2fed3df7a33161250e28ec41bdde547e0d475cfb1fc2cf86d95d0805933d0fbe": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "gastric_358_msi",
+        "lung_158_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_1350",
+        "solid_1350_pdl1_msi",
+        "solid_150",
+        "solid_588",
+        "solid_588_pdl1",
+        "solid_66",
+        "solid_66_pdl1",
+        "solid_733_msi",
+        "solid_733_pdl1_msi"
+      ],
+      "cell": "用药提示解析!I3",
+      "observed_in_boundary_suite": false
+    },
+    "324e5e5b86e32b11954ec319f5c43f5c21a640ecdf43a256ea540f2618d4e422": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1"
+      ],
+      "cell": "用药提示解析!I71",
+      "observed_in_boundary_suite": false
+    },
+    "34b994e89311b217fe57a283933a3adc1b54bdfec61d88277a0bb63ae417b263": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1"
+      ],
+      "cell": "基因变异解析!G3",
+      "observed_in_boundary_suite": true
+    },
+    "382a14e8f9d7c7006015d0dc67fea4e1bf5b12cc7e27d9fa16fb06f05214369f": {
+      "candidate_panels": [
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1"
+      ],
+      "cell": "基因变异解析!G33",
+      "observed_in_boundary_suite": false
+    },
+    "386cc047e7844ecb88ded5a13af08e4015a74cf463992c5a177324069212e220": {
+      "candidate_panels": [
+        "lung_588",
+        "lung_588_pdl1"
+      ],
+      "cell": "基因变异解析!G34",
+      "observed_in_boundary_suite": false
+    },
+    "38b9c2d1d589072161277f39e3a58f88600c24f46328d5893532a92b1cb09f04": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6"
+      ],
+      "cell": "用药提示解析!H51",
+      "observed_in_boundary_suite": false
+    },
+    "3a81ce72039e39279dfdfc9736d1b9efce77e75ff5d8459ada434fb468a44e57": {
+      "candidate_panels": [
+        "solid_6"
+      ],
+      "cell": "用药提示解析!H53",
+      "observed_in_boundary_suite": false
+    },
+    "3c9498113fff8efa05ee68449df4de5c191e46dd67928261c401b098a28298a2": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!L28",
+      "observed_in_boundary_suite": false
+    },
+    "3d0b4bd59c7f5e5fcad4dca0d9e41fd70b96aefece776b6eeefa91ac8ca79e26": {
+      "candidate_panels": [
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "ovarian_hrd",
+        "solid_66"
+      ],
+      "cell": "基因变异解析!B15",
+      "observed_in_boundary_suite": false
+    },
+    "3e9b4beda36572ed519bef965bc59a4040bb31ede8e4f66b86a75ec743c11af4": {
+      "candidate_panels": [
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "ovarian_hrd",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "基因变异解析!B13",
+      "observed_in_boundary_suite": false
+    },
+    "40722de27c8b0104c9d0c40f1f7d7783030a2e4aa71d430c40a6bfb0f4f4cbd9": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!M26",
+      "observed_in_boundary_suite": false
+    },
+    "43b98fcfd67eb1262c2dcda2d15c002327e75d8de050c127b7171bb6d6d62b8d": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6"
+      ],
+      "cell": "基因变异解析!B23",
+      "observed_in_boundary_suite": false
+    },
+    "4461065a650bbf29c71fdade93ab509211f2af0aef08e5b39baf7df45955afe2": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6"
+      ],
+      "cell": "用药提示解析!I51",
+      "observed_in_boundary_suite": false
+    },
+    "450b179801c209b0aebe60c07056be3e0bf8e95d71bbfd952b3d5ac68609907d": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1"
+      ],
+      "cell": "用药提示解析!I70",
+      "observed_in_boundary_suite": true
+    },
+    "45f56e0fbd48f0f4dd09fb6b9fb507fb8b65e55abca7c73af00e5984d5dad515": {
+      "candidate_panels": [
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!H30",
+      "observed_in_boundary_suite": false
+    },
+    "4658e950433a3f82f9bd12516656c9e727a19e862b6564fffb61d6f9fe5d8fc3": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1"
+      ],
+      "cell": "基因变异解析!D3",
+      "observed_in_boundary_suite": false
+    },
+    "47992dec8b75501c29cf7ef630c293323510e06a4fa0019654ddc8a5c8d88e84": {
+      "candidate_panels": [
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1"
+      ],
+      "cell": "基因变异解析!G10",
+      "observed_in_boundary_suite": false
+    },
+    "484ed4a6ea07de3fe0de736ef94d71ad86b23301c2dd8c07618679a75bb1fd0e": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6"
+      ],
+      "cell": "用药提示解析!I47",
+      "observed_in_boundary_suite": false
+    },
+    "4aea8dd02a8ec5473c54d877bdeb66c2309465378af31594b00f09932693b06b": {
+      "candidate_panels": [
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!H36",
+      "observed_in_boundary_suite": false
+    },
+    "4ca48afb3754072c505a8dfcd2bffeff447f34bd9366cd0c492a5f361c35aae1": {
+      "candidate_panels": [
+        "solid_150",
+        "solid_588",
+        "solid_588_pdl1",
+        "solid_66",
+        "solid_733_msi",
+        "solid_733_pdl1_msi"
+      ],
+      "cell": "基因变异解析!B20",
+      "observed_in_boundary_suite": false
+    },
+    "520fb9c77dbe363604f8bea64dc46ef2c6d1dcd550886ec0b38ce12bc5a576e4": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "gastric_358_msi",
+        "lung_13",
+        "lung_158_pdl1",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_150",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!M16",
+      "observed_in_boundary_suite": false
+    },
+    "52db416a28566dced3073f4c1742917a63b3255735430ac855c2fc1db106963c": {
+      "candidate_panels": [
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "基因变异解析!D6",
+      "observed_in_boundary_suite": false
+    },
+    "530affa97165d0947b27fd4c3875464473426362db405b03ba0eddba9bbcedec": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!M35",
+      "observed_in_boundary_suite": false
+    },
+    "5355e40259e5aa20f72f787e13df32ab0356eaeed349a2437996d8188ef39d6d": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "gastric_358_msi",
+        "lung_13",
+        "lung_158_pdl1",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_150",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "基因变异解析!G28",
+      "observed_in_boundary_suite": true
+    },
+    "5492af062c780be4455c01c2434a70c3e845b57f3bc7aa0866bc4fc5740f4718": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!L35",
+      "observed_in_boundary_suite": false
+    },
+    "557583350a3f15d1d5d3982bbbba9889cf5691892f3d4b3cb720d645d4a61be1": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!L33",
+      "observed_in_boundary_suite": false
+    },
+    "55d20616e882b278bc757d1b9255c58a99a763f3b046365d24c5f5e899baa19f": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6"
+      ],
+      "cell": "基因变异解析!G23",
+      "observed_in_boundary_suite": false
+    },
+    "596702e43d78d2204d37f0a4acd8b01d5187b007c1ae2de94846e7c9cea3956d": {
+      "candidate_panels": [
+        "ovarian_hrd",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!H43",
+      "observed_in_boundary_suite": false
+    },
+    "5a32f7bddf6a1941060ffb7e64283907dd09416315afa89eee7aa44c44ae5919": {
+      "candidate_panels": [
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!I43",
+      "observed_in_boundary_suite": false
+    },
+    "5cad9c24f89bd0d935e4133d90044fefb4142d1b157d8e3cc3ba0a91a66551c5": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "gastric_358_msi",
+        "lung_158_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "ovarian_hrd",
+        "solid_150",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "基因变异解析!G27",
+      "observed_in_boundary_suite": false
+    },
+    "5d648301aaaa8119c2f6c411a80cfb56ed5dc1b15ebfd0cc7a4f9295b346f2f3": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "gastric_358_msi",
+        "lung_158_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "ovarian_hrd",
+        "solid_150",
+        "solid_588",
+        "solid_588_pdl1",
+        "solid_66",
+        "solid_733_msi",
+        "solid_733_pdl1_msi"
+      ],
+      "cell": "基因变异解析!G20",
+      "observed_in_boundary_suite": false
+    },
+    "613568f2afdf7856440f69d1bd76a689d49f4bacb2868f1b7eb5469f3cfb90a7": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!L36",
+      "observed_in_boundary_suite": false
+    },
+    "6222394fca9ce8b553e229db885f35a5dfea535569c04ff79ae3772ce5af653e": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!H32",
+      "observed_in_boundary_suite": false
+    },
+    "651581865ccac2422a6af39835954cf93e49e7b206f58056237b36aad6af3784": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!H28",
+      "observed_in_boundary_suite": false
+    },
+    "67772fc2010fa4aa4c85c6872d6060e489f02abe0866bcec61856e82923181d8": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6"
+      ],
+      "cell": "用药提示解析!I59",
+      "observed_in_boundary_suite": false
+    },
+    "682d559d42011aa185f2aa750b81e0fe6db0c958f940ec3e8a8ceecccd7eeef9": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!I24",
+      "observed_in_boundary_suite": false
+    },
+    "6b5890c527224af4590749045396fee16a53986c84c828316f71287562903ac8": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "gastric_358_msi",
+        "lung_158_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_1350",
+        "solid_1350_pdl1_msi",
+        "solid_150",
+        "solid_588",
+        "solid_588_pdl1",
+        "solid_66",
+        "solid_733_msi",
+        "solid_733_pdl1_msi"
+      ],
+      "cell": "基因变异解析!D18",
+      "observed_in_boundary_suite": false
+    },
+    "6e1dc23aefde973d39f12502d852d78429c226bcefb7a11ff9be163700fd4dcd": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6"
+      ],
+      "cell": "用药提示解析!L50",
+      "observed_in_boundary_suite": false
+    },
+    "7029c68b91d09b182e9eb0dd374c11b9592e8468bb63d71944146ac291cc3d4f": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!I39",
+      "observed_in_boundary_suite": false
+    },
+    "720ce3c71ea420d18066a7104860e40a949ee97d025312d42d8e2a410a5672b0": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!M27",
+      "observed_in_boundary_suite": false
+    },
+    "7238837c21364f1bd9887e9e073b2c79d3f2157aece7a0f544eb3183a004dd19": {
+      "candidate_panels": [
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1"
+      ],
+      "cell": "基因变异解析!G12",
+      "observed_in_boundary_suite": false
+    },
+    "76b44f923ecef924599f12be0023a4010b318078644d971d8b5ccba27512ad21": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!L39",
+      "observed_in_boundary_suite": false
+    },
+    "77251772dd9b1625a422808ac72677000635da4d43111bc0c161d7b0b4b8187e": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!L29",
+      "observed_in_boundary_suite": false
+    },
+    "77d46fa54481e799b6ea3d9521b3f8c9ee5ab684756e16b45ed34d7a8fa46fbe": {
+      "candidate_panels": [
+        "solid_150",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!M14",
+      "observed_in_boundary_suite": false
+    },
+    "7b7a76e70cf4b68ffd9a387483808eedc469a86a3fc38e49272d7826966150df": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6"
+      ],
+      "cell": "基因变异解析!G29",
+      "observed_in_boundary_suite": false
+    },
+    "7bd0846f1dd5bd1f1aace6bafd18d6585a726d238ed48554d6bcbfe9789bf136": {
+      "candidate_panels": [
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "ovarian_hrd"
+      ],
+      "cell": "基因变异解析!G16",
+      "observed_in_boundary_suite": false
+    },
+    "7d968961e87cf94a17dbb42fd5f94ac2efea53b4b85bd05dbcd7eab60908a2a0": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6"
+      ],
+      "cell": "基因变异解析!B29",
+      "observed_in_boundary_suite": false
+    },
+    "7f4885bcd573c1d6bb7eed2d3b31030f5db5b2982d5a53718b4bde44aa305227": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6"
+      ],
+      "cell": "用药提示解析!M54",
+      "observed_in_boundary_suite": false
+    },
+    "81162361b0885ed345dceec732727b17689469a9905249654624148630dc9005": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "gastric_358_msi",
+        "lung_158_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "ovarian_hrd",
+        "solid_150",
+        "solid_588",
+        "solid_588_pdl1",
+        "solid_66",
+        "solid_66_pdl1",
+        "solid_733_msi",
+        "solid_733_pdl1_msi"
+      ],
+      "cell": "基因变异解析!G17",
+      "observed_in_boundary_suite": false
+    },
+    "818516965faacb8c4f6f7eefc2bb9b970ee1d4db70a31f69a630b6da884a6acd": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!H24",
+      "observed_in_boundary_suite": false
+    },
+    "82642a6b49c6f2b48ec583f7b3275e393f9775a0c3351f343a06ae19971d27be": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6"
+      ],
+      "cell": "用药提示解析!L60",
+      "observed_in_boundary_suite": false
+    },
+    "83304d8642056cf22ff59aa3428a690b7ea6140425e774e574ddd37d0ae4b73a": {
+      "candidate_panels": [
+        "lung_588",
+        "lung_588_pdl1"
+      ],
+      "cell": "基因变异解析!G7",
+      "observed_in_boundary_suite": false
+    },
+    "8591eb6a7f6a2f0cb2c7f2270778d781839778ad1bc1866c124b9418c5212166": {
+      "candidate_panels": [
+        "lung_588",
+        "lung_588_pdl1"
+      ],
+      "cell": "基因变异解析!B8",
+      "observed_in_boundary_suite": false
+    },
+    "88a4cae6f81052b754217caaca78abc470f74804a3214dfc5127d80d8afed59f": {
+      "candidate_panels": [
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1"
+      ],
+      "cell": "基因变异解析!D69",
+      "observed_in_boundary_suite": false
+    },
+    "897512965dc91bc6e9ddd243c92995a33debbe0b1a169f123083ebf40e7cade8": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "lung_158_pdl1",
+        "lung_20",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_150",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "基因变异解析!G25",
+      "observed_in_boundary_suite": false
+    },
+    "8a1a256daf74d53a39890f68970b73dfb1a31dee452bc6b315ea955768f9b962": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "gastric_358_msi",
+        "lung_13",
+        "lung_158_pdl1",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_150",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!H7",
+      "observed_in_boundary_suite": true
+    },
+    "8b42340acbcd711bf63507609df433f4338e7279275a697a169cbf224419de67": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "gastric_358_msi",
+        "lung_158_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_1350",
+        "solid_1350_pdl1_msi",
+        "solid_150",
+        "solid_588",
+        "solid_588_pdl1",
+        "solid_66",
+        "solid_66_pdl1",
+        "solid_733_msi",
+        "solid_733_pdl1_msi"
+      ],
+      "cell": "基因变异解析!D4",
+      "observed_in_boundary_suite": false
+    },
+    "8b9767fd9d62e3aee21ae9318df582df171ae1f01350e9a6ed7a86ca1b65c0a8": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "gastric_358_msi",
+        "lung_158_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "ovarian_hrd",
+        "solid_150",
+        "solid_588",
+        "solid_588_pdl1",
+        "solid_66",
+        "solid_733_msi",
+        "solid_733_pdl1_msi"
+      ],
+      "cell": "用药提示解析!I6",
+      "observed_in_boundary_suite": false
+    },
+    "8c6236b3eca5a86aaa1621df1bedc70939c8df504ea5997cb6555b6994a272d1": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "基因变异解析!G32",
+      "observed_in_boundary_suite": true
+    },
+    "8e69aefb4c64ebc4ead9c6e5fc97e5dc235faa7faa509bd2177ae7ddf3f3fffe": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!L26",
+      "observed_in_boundary_suite": false
+    },
+    "8e6fb76d6716c9dbdf2f87602549222b687a74a319e4af001cd54d460252b12d": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1"
+      ],
+      "cell": "用药提示解析!I68",
+      "observed_in_boundary_suite": true
+    },
+    "92d1a07f68efe8ec43593651924f0e30b81217d17e19f6bbcff2a3c6765d1d71": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!I32",
+      "observed_in_boundary_suite": false
+    },
+    "92e708f84b6e07b251fb85f31d228d1cb83787e2aef83fd639ac5ad9ac5d7d39": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "gastric_358_msi",
+        "lung_13",
+        "lung_158_pdl1",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_150",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!I8",
+      "observed_in_boundary_suite": true
+    },
+    "93d96adddc4a1ee5687d659a1c3efcd7849a241e451394ec9875957a7dd1be98": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "gastric_358_msi",
+        "lung_158_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_1350",
+        "solid_1350_pdl1_msi",
+        "solid_150",
+        "solid_588",
+        "solid_588_pdl1",
+        "solid_66",
+        "solid_66_pdl1",
+        "solid_733_msi",
+        "solid_733_pdl1_msi"
+      ],
+      "cell": "基因变异解析!G4",
+      "observed_in_boundary_suite": false
+    },
+    "9696a772de911e5fabe661f8c96a20df3e23e86c9202f3a52bc3c0642771c7b9": {
+      "candidate_panels": [
+        "lung_588",
+        "lung_588_pdl1"
+      ],
+      "cell": "基因变异解析!G8",
+      "observed_in_boundary_suite": false
+    },
+    "9774bb71cd2635e69737cc9464b280a352c511340edec55f77b6aab5b613b9c8": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "gastric_358_msi",
+        "lung_13",
+        "lung_158_pdl1",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_150",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!H8",
+      "observed_in_boundary_suite": true
+    },
+    "99f8b39dd382928544554d1347a23bd6be2b4b6d78df9d4c277db1bc2d0c4109": {
+      "candidate_panels": [
+        "lung_588",
+        "lung_588_pdl1"
+      ],
+      "cell": "基因变异解析!D8",
+      "observed_in_boundary_suite": false
+    },
+    "9ab8f030d387e3702dafeccc6bb0cdb99ecd5e5d3a63cd889b79e5060c0b4ea4": {
+      "candidate_panels": [
+        "solid_6"
+      ],
+      "cell": "用药提示解析!H52",
+      "observed_in_boundary_suite": false
+    },
+    "9d2b20d7cdf7b41d3737c8a7e24c2ccee54929e70e1a7900231bd759ae81f36c": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1"
+      ],
+      "cell": "用药提示解析!I72",
+      "observed_in_boundary_suite": false
+    },
+    "9ec494291adce996394089f6d336f14f2639e021407f863c47e21f85502ed048": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!H35",
+      "observed_in_boundary_suite": false
+    },
+    "9f4f81d1b276c8b7a3564eeb15480db18093c8e153b61441e136ebd36a86fa7a": {
+      "candidate_panels": [
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!H37",
+      "observed_in_boundary_suite": false
+    },
+    "a24b311310e2e7df30f0e4bae98bb026f7422eb213c19f1034321b6f08bd8405": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "lung_588",
+        "lung_588_pdl1",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "基因变异解析!G6",
+      "observed_in_boundary_suite": false
+    },
+    "a36a136b9f82f3aff61237ef9282c6b886cf08bc708e1b971060617e1e8e6778": {
+      "candidate_panels": [
+        "lung_588",
+        "lung_588_pdl1"
+      ],
+      "cell": "基因变异解析!G9",
+      "observed_in_boundary_suite": false
+    },
+    "a4e10a008d2ba86131f2ad11ef3b29c39b2a667b7a962bd0469088b580525420": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!I28",
+      "observed_in_boundary_suite": false
+    },
+    "a66173fa5664f23190f37c57e76743846405caf9ef4a92c68435c5085def3106": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!M33",
+      "observed_in_boundary_suite": false
+    },
+    "a90387371258e6969fe99ffe83cdb0dc4599e43e6be77f6f3b6b452be6c0e7af": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "基因变异解析!G22",
+      "observed_in_boundary_suite": false
+    },
+    "ab5a608a9981bb56c395fae8a1a16516ef27eb94267f6943238559972e2048d1": {
+      "candidate_panels": [
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1"
+      ],
+      "cell": "用药提示解析!H66",
+      "observed_in_boundary_suite": false
+    },
+    "ac052f3b06cb686c7258f408a190eeb6efbf5bc098bc01db1f8588c0dc822d4e": {
+      "candidate_panels": [
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "ovarian_hrd"
+      ],
+      "cell": "用药提示解析!L65",
+      "observed_in_boundary_suite": false
+    },
+    "adb2f0777d63747e64dcf8d583d4e6fdea25cbf819220d46778b03e9387759dd": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!H38",
+      "observed_in_boundary_suite": false
+    },
+    "ae8c25d66defc1cc808766862343e92c42779edec48ec4fd6b5db9ac11363d38": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!M28",
+      "observed_in_boundary_suite": false
+    },
+    "af711ca89bf6e3d44e7a9dfd0eedb53f52020b9a88bf0750d967dee93252119d": {
+      "candidate_panels": [
+        "solid_6"
+      ],
+      "cell": "用药提示解析!H48",
+      "observed_in_boundary_suite": false
+    },
+    "b2983bf4e0b528c76cba9d0555911121d9d60449dc29b7a3ed1dc9879a0cf46a": {
+      "candidate_panels": [
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!H40",
+      "observed_in_boundary_suite": false
+    },
+    "b3fe796b8b3e7128464f4da76a7c44064667ce969356ee99ae8a91fbfdfc2e5f": {
+      "candidate_panels": [
+        "solid_150",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "基因变异解析!B26",
+      "observed_in_boundary_suite": false
+    },
+    "b4d0503f1b48ed006e34d2474a24921d94a03940b80d3ad8c43acbfe41b8d3ec": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "基因变异解析!D22",
+      "observed_in_boundary_suite": false
+    },
+    "b534d671d832bf27af5440f5f2a5e81877b90ade6d21796cf87311ff97ad777d": {
+      "candidate_panels": [
+        "solid_150",
+        "solid_588",
+        "solid_588_pdl1",
+        "solid_66",
+        "solid_733_msi",
+        "solid_733_pdl1_msi"
+      ],
+      "cell": "基因变异解析!D20",
+      "observed_in_boundary_suite": false
+    },
+    "b58e7a9fb3847a89f1ddc4a227735e7b3290ccf5cb918941f18fb526e2dfe521": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "gastric_358_msi",
+        "lung_13",
+        "lung_158_pdl1",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_150",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!L10",
+      "observed_in_boundary_suite": false
+    },
+    "ba2b3c3a7f64e377d416fec4a618c0b2da532af889afd16805601592154b7c44": {
+      "candidate_panels": [
+        "solid_6"
+      ],
+      "cell": "用药提示解析!H58",
+      "observed_in_boundary_suite": false
+    },
+    "badcd7787206e06fdffd90a5aa8a9803a3360524dd18d737cf62c63538ad9282": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "基因变异解析!B32",
+      "observed_in_boundary_suite": true
+    },
+    "bc5fd3a9c73efe72819d99dcc6dbe011b2d5f19c8f92d405a21313faaf376ca6": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6"
+      ],
+      "cell": "用药提示解析!M50",
+      "observed_in_boundary_suite": false
+    },
+    "bda80307b0061ef379e5540b1fb3797182cde42368af24fdc8b8d58532353bb8": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!L27",
+      "observed_in_boundary_suite": false
+    },
+    "be787d7890b830c0e56f46e9172d2bffd63df4453a85b09700f95eeb37446a08": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "gastric_358_msi",
+        "lung_13",
+        "lung_158_pdl1",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_150",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!I7",
+      "observed_in_boundary_suite": true
+    },
+    "bfde32109bf9cdd377d7e50e666855833c4fadcc4546ae78fdcb14a0ffe766ae": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6"
+      ],
+      "cell": "用药提示解析!I52",
+      "observed_in_boundary_suite": false
+    },
+    "c0ddb427ce970a893569340ca1ed320cc1f8ccad34069c1e6794a4edde634060": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!M38",
+      "observed_in_boundary_suite": false
+    },
+    "c1e79c810ea2d8cf6fc982c1476a8a6787fe7c9ebff8db3e20078860d32a7f33": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "gastric_358_msi",
+        "lung_158_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "ovarian_hrd",
+        "solid_150",
+        "solid_588",
+        "solid_588_pdl1",
+        "solid_66",
+        "solid_66_pdl1",
+        "solid_733_msi",
+        "solid_733_pdl1_msi"
+      ],
+      "cell": "用药提示解析!H5",
+      "observed_in_boundary_suite": false
+    },
+    "c1fd2b5bb13add20c4395f00e65a17448011946ab45c7287338196170c783c35": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "lung_158_pdl1",
+        "lung_20",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_150",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!M21",
+      "observed_in_boundary_suite": false
+    },
+    "c3964fe46a87e3c0085dddd620d187f1579c0bf93a347a48920cced43dc58ec3": {
+      "candidate_panels": [
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "ovarian_hrd",
+        "solid_66"
+      ],
+      "cell": "基因变异解析!D14",
+      "observed_in_boundary_suite": false
+    },
+    "c5caeb51303b21c80d8f9c5dbba215a9c25edcedc2f7866bc289ad0be4f8ad0d": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!I35",
+      "observed_in_boundary_suite": false
+    },
+    "c61d1520f6a4fa68ed45c8f6cb1fda539accb70fc1ece8dcaa4a033d5a459a7d": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!L38",
+      "observed_in_boundary_suite": false
+    },
+    "c89c823b07ed62f8d24157beaa9194f5b4537c011ec727b90dc39086c9e86a6b": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1"
+      ],
+      "cell": "用药提示解析!I69",
+      "observed_in_boundary_suite": true
+    },
+    "c9364be63288696a1dfdc662791d702fd6fcb68d73a0354b7459cdf3d7e08991": {
+      "candidate_panels": [
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "ovarian_hrd",
+        "solid_66"
+      ],
+      "cell": "基因变异解析!G14",
+      "observed_in_boundary_suite": false
+    },
+    "c96105068e5085c8184ac7cb8f38763f206c8fe0d4f25734ba1fb16607a1128b": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "lung_158_pdl1",
+        "lung_20",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_150",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!L21",
+      "observed_in_boundary_suite": false
+    },
+    "cb4adf6d9797c183a8342bb7255f92dd52834f32e67a7bda227b72860070bc8b": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "gastric_358_msi",
+        "solid_150",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!H17",
+      "observed_in_boundary_suite": false
+    },
+    "ccbea2b301ff9a9420166ec030453b2cfef2dc9f3edc30835236dc2863cfb28f": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!M29",
+      "observed_in_boundary_suite": false
+    },
+    "d338de3c492f39c86cff5a5c522beb94a8a8b29eef7bf5165df13aad92511ea5": {
+      "candidate_panels": [
+        "solid_1350",
+        "solid_1350_pdl1_msi",
+        "solid_150",
+        "solid_588",
+        "solid_588_pdl1",
+        "solid_66",
+        "solid_733_msi",
+        "solid_733_pdl1_msi"
+      ],
+      "cell": "用药提示解析!I4",
+      "observed_in_boundary_suite": false
+    },
+    "d3e4a900d7ffcb2d0541ac2cdd7191a80923ef704f0f1f99770fcbba3ef4f5f5": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "gastric_358_msi",
+        "ovarian_hrd",
+        "solid_150",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!H19",
+      "observed_in_boundary_suite": false
+    },
+    "d4e6f30340e61521599eff704ffff11b8fb5d0b8eeb99bba3af06708cf04f704": {
+      "candidate_panels": [
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!I37",
+      "observed_in_boundary_suite": false
+    },
+    "d7dcfaa83c648b96e744c75a7b0fd3c37e81a7a37bc734db9d4b692e4eca7e10": {
+      "candidate_panels": [
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!H33",
+      "observed_in_boundary_suite": false
+    },
+    "dc01ef33a7a452287fd30ec19d524c6cf52876422b7c35dd8eef2240a2a3f493": {
+      "candidate_panels": [
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!I31",
+      "observed_in_boundary_suite": false
+    },
+    "dc1fcd8b4a0cc9e22658a0592bbbeacbb5c9507c56de585ebb1d993ebd08dd59": {
+      "candidate_panels": [
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "基因变异解析!B6",
+      "observed_in_boundary_suite": false
+    },
+    "dc6a2b77ed7e9864cde50332c2be13d927fbcc6c605fe85e0f8d61683994b9ea": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "gastric_358_msi",
+        "solid_1350",
+        "solid_1350_pdl1_msi",
+        "solid_150",
+        "solid_588",
+        "solid_588_pdl1",
+        "solid_66",
+        "solid_733_msi",
+        "solid_733_pdl1_msi"
+      ],
+      "cell": "用药提示解析!H4",
+      "observed_in_boundary_suite": false
+    },
+    "dd1773659061c75d157a83713f11771b2610aa4770ea70c62b429fde2a729f0b": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6"
+      ],
+      "cell": "用药提示解析!M60",
+      "observed_in_boundary_suite": false
+    },
+    "dfd71e786fa40331131acff190c1fb014922157507f296e2044bf63de5e39c0c": {
+      "candidate_panels": [
+        "solid_1350",
+        "solid_1350_pdl1_msi",
+        "solid_150",
+        "solid_588",
+        "solid_588_pdl1",
+        "solid_66",
+        "solid_733_msi",
+        "solid_733_pdl1_msi"
+      ],
+      "cell": "基因变异解析!B18",
+      "observed_in_boundary_suite": false
+    },
+    "e1d1d1ae2d3bb6122e26d4ca1ad5018c72b5fc22503cea55a40aacf16660e269": {
+      "candidate_panels": [
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "ovarian_hrd"
+      ],
+      "cell": "基因变异解析!G24",
+      "observed_in_boundary_suite": false
+    },
+    "e35b7fea26c34428758cab9b1bf6a5f2098bd788b5a264b4769efe2139168a69": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!I36",
+      "observed_in_boundary_suite": false
+    },
+    "e4319ae528832630c0429bdc8990776479586422fa79eaa8b54f75ca356fe505": {
+      "candidate_panels": [
+        "ovarian_hrd",
+        "solid_66"
+      ],
+      "cell": "用药提示解析!H44",
+      "observed_in_boundary_suite": false
+    },
+    "e5163ad89f4ad63e6c352668459e400d4c550ae372321a39330c5d8ca1ab6d22": {
+      "candidate_panels": [
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "ovarian_hrd"
+      ],
+      "cell": "用药提示解析!M65",
+      "observed_in_boundary_suite": false
+    },
+    "e6a5935d1469cd9a0ca9d8167667eb3bbc288c80bd0625d59051105f51de7c91": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "gastric_358_msi",
+        "lung_158_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "ovarian_hrd",
+        "solid_150",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!I19",
+      "observed_in_boundary_suite": false
+    },
+    "e73de5e3672744574a9acab01615ee8779fa0852daa43a0c64dee8f2270db441": {
+      "candidate_panels": [
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "ovarian_hrd",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "基因变异解析!G13",
+      "observed_in_boundary_suite": false
+    },
+    "e793847903364b030ec0c265b9d79a9ef2243a403e888f4efb0dfdbdabb8f87f": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "gastric_358_msi",
+        "lung_158_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_1350",
+        "solid_1350_pdl1_msi",
+        "solid_150",
+        "solid_588",
+        "solid_588_pdl1",
+        "solid_66",
+        "solid_733_msi",
+        "solid_733_pdl1_msi"
+      ],
+      "cell": "基因变异解析!G18",
+      "observed_in_boundary_suite": false
+    },
+    "e8556a24915af045a1a67bf8b1597aec7f91e57fe17b67074f0e0c75eb389541": {
+      "candidate_panels": [
+        "solid_150",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "基因变异解析!B27",
+      "observed_in_boundary_suite": false
+    },
+    "e874ec633845542cc31a06418b97a16cf7b928085e4b6bc5b2f91feb45cb58ef": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "gastric_358_msi",
+        "lung_158_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "ovarian_hrd",
+        "solid_150",
+        "solid_588",
+        "solid_588_pdl1",
+        "solid_66",
+        "solid_733_msi",
+        "solid_733_pdl1_msi"
+      ],
+      "cell": "用药提示解析!H6",
+      "observed_in_boundary_suite": false
+    },
+    "e9fb02eb9b3e08fb555417f258893ee5d00361b2e544aeacf65e62fb0e7aa765": {
+      "candidate_panels": [
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "ovarian_hrd",
+        "solid_66"
+      ],
+      "cell": "基因变异解析!D15",
+      "observed_in_boundary_suite": false
+    },
+    "eb17fab7306ab4181ea3eac732c4f35128e120a95f085231e04881e190255013": {
+      "candidate_panels": [
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "ovarian_hrd",
+        "solid_66"
+      ],
+      "cell": "基因变异解析!G15",
+      "observed_in_boundary_suite": false
+    },
+    "ec9eebc063ffbee32061ff052b2c16a9a13be1542dae19ae553d27dde562a6c4": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!H29",
+      "observed_in_boundary_suite": false
+    },
+    "ef68dda9615ce804e476fee7d4dd76c06bdd57749c6dc9ebd4596820d71f8850": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!I29",
+      "observed_in_boundary_suite": false
+    },
+    "efb61565233256be885fe31879e16d42ecd40dffcae719be8a599dc4c58819ba": {
+      "candidate_panels": [
+        "solid_66"
+      ],
+      "cell": "用药提示解析!H45",
+      "observed_in_boundary_suite": false
+    },
+    "efd266588494ecfdfab9946da667b2a403344ad42378e96fdbe6d12529a1112d": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6"
+      ],
+      "cell": "用药提示解析!H47",
+      "observed_in_boundary_suite": false
+    },
+    "f4305fca0a353a67ad2077b0a2ae8f0dfc9c579ecfea65a3a953faa471eb0d22": {
+      "candidate_panels": [
+        "ovarian_hrd"
+      ],
+      "cell": "用药提示解析!I63",
+      "observed_in_boundary_suite": false
+    },
+    "f645c9acdc2fbf34790298293be69d39118b511b254a172f34913ebf73426558": {
+      "candidate_panels": [
+        "lung_13",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!M36",
+      "observed_in_boundary_suite": false
+    },
+    "fb2bcea78e117b3d1ac9cc757fece94fea8e31b4e72718f1b85f2e49bb876aab": {
+      "candidate_panels": [
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!H31",
+      "observed_in_boundary_suite": false
+    },
+    "fbdb12f4e8d973416b7f1c2d7ce826e0d75135ea1d5bee0fdeaa36effcc43917": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "gastric_358_msi",
+        "lung_13",
+        "lung_158_pdl1",
+        "lung_20",
+        "lung_329_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "solid_150",
+        "solid_6",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "用药提示解析!H15",
+      "observed_in_boundary_suite": false
+    },
+    "fd85d9953e745b11443382142b1491ce6ddeade4c081d5cafe31174ac03218d7": {
+      "candidate_panels": [
+        "gastric_108_msi",
+        "gastric_358_msi",
+        "lung_158_pdl1",
+        "lung_588",
+        "lung_588_pdl1",
+        "lung_62",
+        "lung_62_pdl1",
+        "ovarian_hrd",
+        "solid_150",
+        "solid_66",
+        "solid_66_pdl1"
+      ],
+      "cell": "基因变异解析!G26",
+      "observed_in_boundary_suite": false
+    }
+  }
+}

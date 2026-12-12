@@ -1,0 +1,158 @@
+schema_version: '1.0'
+panel_id: solid_588_pdl1
+rule_id: panel
+version: 0.1.0
+updated: '2026-11-30'
+status: draft
+description: 泛实体瘤588基因+PD-L1 draft variant membership and display contract.
+variant_filter:
+  columns:
+  - ExistIn552
+  allowed_values:
+  - Ⅰ类
+  - Ⅱ类
+  - Ⅲ类
+class_i_genes: []
+class_ii_genes: []
+important_genes:
+- ABCB1
+- ABI1
+- ABL1
+- ABL2
+- AFF1
+- AFF3
+- AFF4
+- AKT1
+- AKT2
+- AKT3
+- ALDH1A1
+- ALK
+- AMER1
+- APC
+- AR
+- ARAF
+- AREG
+- ARID1A
+- ARID1B
+- ARID2
+panel_display_genes:
+- name: ABCB1
+  transcript: ''
+  chromosome: ''
+- name: ABI1
+  transcript: ''
+  chromosome: ''
+- name: ABL1
+  transcript: ''
+  chromosome: ''
+- name: ABL2
+  transcript: ''
+  chromosome: ''
+- name: AFF1
+  transcript: ''
+  chromosome: ''
+- name: AFF3
+  transcript: ''
+  chromosome: ''
+- name: AFF4
+  transcript: ''
+  chromosome: ''
+- name: AKT1
+  transcript: ''
+  chromosome: ''
+- name: AKT2
+  transcript: ''
+  chromosome: ''
+- name: AKT3
+  transcript: ''
+  chromosome: ''
+- name: ALDH1A1
+  transcript: ''
+  chromosome: ''
+- name: ALK
+  transcript: ''
+  chromosome: ''
+- name: AMER1
+  transcript: ''
+  chromosome: ''
+- name: APC
+  transcript: ''
+  chromosome: ''
+- name: AR
+  transcript: ''
+  chromosome: ''
+- name: ARAF
+  transcript: ''
+  chromosome: ''
+- name: AREG
+  transcript: ''
+  chromosome: ''
+- name: ARID1A
+  transcript: ''
+  chromosome: ''
+- name: ARID1B
+  transcript: ''
+  chromosome: ''
+- name: ARID2
+  transcript: ''
+  chromosome: ''
+- name: ASXL1
+  transcript: ''
+  chromosome: ''
+- name: ASXL2
+  transcript: ''
+  chromosome: ''
+- name: ATF1
+  transcript: ''
+  chromosome: ''
+- name: ATIC
+  transcript: ''
+  chromosome: ''
+- name: ATM
+  transcript: ''
+  chromosome: ''
+- name: ATR
+  transcript: ''
+  chromosome: ''
+- name: ATRX
+  transcript: ''
+  chromosome: ''
+- name: AXIN1
+  transcript: ''
+  chromosome: ''
+- name: AXIN2
+  transcript: ''
+  chromosome: ''
+- name: B2M
+  transcript: ''
+  chromosome: ''
+- name: BACH2
+  transcript: ''
+  chromosome: ''
+- name: BAP1
+  transcript: ''
+  chromosome: ''
+- name: BARD1
+  transcript: ''
+  chromosome: ''
+- name: BAX
+  transcript: ''
+  chromosome: ''
+- name: BCL10
+  transcript: ''
+  chromosome: ''
+- name: BCL11A
+  transcript: ''
+  chromosome: ''
+- name: BCL11B
+  transcript: ''
+  chromosome: ''
+- name: BCL2
+  transcript: ''
+  chromosome: ''
+- name: BCL2L1
+  transcript: ''
+  chromosome: ''
+- name: BCL2L11
+  transcript: ''
+  chromosome: ''

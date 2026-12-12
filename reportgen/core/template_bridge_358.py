@@ -28,7 +28,7 @@ from reportgen.knowledge import GeneKnowledgeProvider
 from reportgen.core.validation import build_msi_fields, build_tmb_fields
 from reportgen.models.excel_data import ExcelDataSource
 from reportgen.models.report_data import ReportData
-from reportgen.rules.cnv import cnv_kind, cnv_review_text, source_status
+from reportgen.rules.cnv import cnv_kind, cnv_observation, cnv_source_summary, source_status
 from reportgen.rules.approved_drugs import (
     EXCLUDE_IF_LISTED_IN_PART2,
     normalize_display_mode,
@@ -359,6 +359,7 @@ class PanelConfig:
         default_factory=lambda: ["ExistInsmall358", "ExistInsmall301"]
     )
     variant_filter_values: List[str] = field(default_factory=lambda: ["1"])
+    use_crc_defaults: bool = True
     immune_positive_genes: Set[str] = field(
         default_factory=lambda: set(_DEFAULT_IMMUNE_POSITIVE_GENES)
     )
@@ -425,22 +426,24 @@ def _resolve_config_path(
         candidates.append(Path(str(config_path)).expanduser())
 
     panel_ids = [str(panel_id or "").strip()]
-    if "crc_358_msi" not in panel_ids:
-        panel_ids.append("crc_358_msi")
+    if not panel_ids[0]:
+        panel_ids = ["crc_358_msi"]
 
     if base_path:
         bp = Path(str(base_path)).expanduser().resolve()
         for pid in panel_ids:
             if pid:
                 candidates.append(bp / "panels" / pid / "rules" / "crc.yaml")
-        candidates.append(bp / "config" / "panels" / "crc_358.yaml")
+        if panel_ids == ["crc_358_msi"]:
+            candidates.append(bp / "config" / "panels" / "crc_358.yaml")
     project_root = Path(__file__).resolve().parents[2]
     for pid in panel_ids:
         if pid:
             candidates.append(project_root / "panels" / pid / "rules" / "crc.yaml")
             candidates.append(Path("panels") / pid / "rules" / "crc.yaml")
-    candidates.append(Path("config") / "panels" / "crc_358.yaml")
-    candidates.append(project_root / "config" / "panels" / "crc_358.yaml")
+    if panel_ids == ["crc_358_msi"]:
+        candidates.append(Path("config") / "panels" / "crc_358.yaml")
+        candidates.append(project_root / "config" / "panels" / "crc_358.yaml")
     for p in candidates:
         if p.exists() and p.is_file():
             return p.resolve()
@@ -459,8 +462,8 @@ def _resolve_guideline_tables_path(
         candidates.append(config_path.parent / "guideline_tables.yaml")
 
     panel_ids = [str(panel_id or "").strip()]
-    if "crc_358_msi" not in panel_ids:
-        panel_ids.append("crc_358_msi")
+    if not panel_ids[0]:
+        panel_ids = ["crc_358_msi"]
 
     if base_path:
         bp = Path(str(base_path)).expanduser().resolve()
@@ -537,8 +540,8 @@ def _resolve_drugs_rule_path(
         candidates.append(config_path.parent / "drugs.yaml")
 
     panel_ids = [str(panel_id or "").strip()]
-    if "crc_358_msi" not in panel_ids:
-        panel_ids.append("crc_358_msi")
+    if not panel_ids[0]:
+        panel_ids = ["crc_358_msi"]
 
     if base_path:
         bp = Path(str(base_path)).expanduser().resolve()
@@ -590,8 +593,8 @@ def _resolve_biomarkers_rule_path(
         candidates.append(config_path.parent / "biomarkers.yaml")
 
     panel_ids = [str(panel_id or "").strip()]
-    if "crc_358_msi" not in panel_ids:
-        panel_ids.append("crc_358_msi")
+    if not panel_ids[0]:
+        panel_ids = ["crc_358_msi"]
 
     if base_path:
         bp = Path(str(base_path)).expanduser().resolve()
@@ -792,7 +795,9 @@ def _normalize_nccn_result_rows(raw: Any) -> List[Dict[str, Any]]:
     return normalized
 
 
-def _normalize_lung_guideline_drug_rows(raw: Any) -> List[Dict[str, Any]]:
+def _normalize_lung_guideline_drug_rows(
+    raw: Any, *, panel_id: Optional[str] = None, template_id: str = ""
+) -> List[Dict[str, Any]]:
     """Load the fixed lung-guideline rows without losing display metadata."""
     if not isinstance(raw, dict):
         return []
@@ -806,6 +811,13 @@ def _normalize_lung_guideline_drug_rows(raw: Any) -> List[Dict[str, Any]]:
     if not isinstance(rows, list):
         return []
 
+    revision = (section.get("template_revisions") or {}).get(template_id) or {}
+    if not panel_id or revision.get("panel_id") != panel_id:
+        revision = {}
+    if revision:
+        from reportgen.rules.lung_final import revise_reference_columns
+
+        rows = revise_reference_columns(rows, revision)
     normalized: List[Dict[str, Any]] = []
     for raw_row in rows:
         if not isinstance(raw_row, dict):
@@ -828,6 +840,7 @@ def load_panel_config(
     config_path: Optional[str] = None,
     panel_package: Any = None,
     clinical_context: Optional[Dict[str, Any]] = None,
+    template_id: str = "",
 ) -> PanelConfig:
     """Load a PanelConfig instance from the panel package or legacy config.
 
@@ -847,23 +860,37 @@ def load_panel_config(
             except (KeyError, OSError, ValueError):
                 config_path = None
 
+    isolated = panel_id not in (None, "", "crc_358_msi", "crc_301_msi", "crc_358", "crc_301")
+    if isolated and panel_package is not None:
+        if panel_id != panel_package.panel_id or not config_path or not Path(config_path).is_file():
+            raise ValueError("缺少本项目规则文件或项目不一致")
+        if Path(config_path).resolve() != panel_package.resolve_rule_file("panel_rules").resolve():
+            raise ValueError("规则文件不属于当前项目")
     cfg_path = _resolve_config_path(
         base_path,
         panel_id=panel_id,
         config_path=config_path,
     )
     if cfg_path is None:
+        if isolated:
+            raise ValueError("未找到本项目的规则文件")
         return PanelConfig()
 
     try:
         raw = yaml.safe_load(cfg_path.read_text(encoding="utf-8")) or {}
     except Exception:
+        if isolated:
+            raise
         return PanelConfig()
 
-    if not isinstance(raw, dict):
+    if not isinstance(raw, dict) or not raw:
+        if isolated:
+            raise ValueError("项目规则为空或格式无效")
         return PanelConfig()
 
     def as_gene_set(key: str, default_set: Set[str]) -> Set[str]:
+        if isolated:
+            default_set = set()
         if key not in raw:
             return default_set
         value = raw.get(key)
@@ -906,7 +933,7 @@ def load_panel_config(
     )
     nccn_rows = _normalize_nccn_result_rows(guideline_rule)
     lung_guideline_drug_rows = _normalize_lung_guideline_drug_rows(
-        guideline_rule
+        guideline_rule, panel_id=panel_id, template_id=template_id
     )
     drugs_rule = _load_drugs_rule(
         base_path=base_path,
@@ -974,7 +1001,7 @@ def load_panel_config(
         str(value).strip()
         for value in variant_filter.get("columns") or []
         if str(value).strip()
-    ] or ["ExistInsmall358", "ExistInsmall301"]
+    ] or ([] if isolated else ["ExistInsmall358", "ExistInsmall301"])
     variant_filter_values = [
         str(value).strip()
         for value in variant_filter.get("allowed_values") or []
@@ -1006,6 +1033,7 @@ def load_panel_config(
         crc_important_genes=as_gene_set(
             important_gene_key, set(_DEFAULT_CRC_IMPORTANT_GENES)
         ),
+        use_crc_defaults=not isolated,
         variant_filter_columns=variant_filter_columns,
         variant_filter_values=variant_filter_values,
         immune_positive_genes=(
@@ -1033,17 +1061,17 @@ def load_panel_config(
         immune_positive_rows=(
             immune_positive_rows
             if "positive" in declared_immune_categories
-            else [dict(x) for x in _DEFAULT_IMMUNE_POSITIVE_ROWS]
+            else [] if isolated else [dict(x) for x in _DEFAULT_IMMUNE_POSITIVE_ROWS]
         ),
         immune_negative_rows=(
             immune_negative_rows
             if "negative" in declared_immune_categories
-            else [dict(x) for x in _DEFAULT_IMMUNE_NEGATIVE_ROWS]
+            else [] if isolated else [dict(x) for x in _DEFAULT_IMMUNE_NEGATIVE_ROWS]
         ),
         immune_hyperprogression_rows=(
             immune_hyperprogression_rows
             if "hyperprogression" in declared_immune_categories
-            else [dict(x) for x in _DEFAULT_IMMUNE_HYPERPROGRESSION_ROWS]
+            else [] if isolated else [dict(x) for x in _DEFAULT_IMMUNE_HYPERPROGRESSION_ROWS]
         ),
         declared_immune_categories=set(declared_immune_categories),
         immune_module_enabled=bool(immune_tables.get("enabled", True)),
@@ -1066,7 +1094,7 @@ def load_panel_config(
         nccn_result_rows=(
             nccn_rows
             if nccn_rule_declared
-            else [dict(x) for x in _DEFAULT_NCCN_RESULT_ROWS]
+            else [] if isolated else [dict(x) for x in _DEFAULT_NCCN_RESULT_ROWS]
         ),
         lung_guideline_drug_rows=lung_guideline_drug_rows,
         chemotherapy_rule=(
@@ -1075,8 +1103,8 @@ def load_panel_config(
             else {}
         ),
     )
-    if panel_display is not None:
-        pc.panel_display_genes = panel_display
+    if panel_display is not None or isolated:
+        pc.panel_display_genes = panel_display or []
     return pc
 
 
@@ -2450,6 +2478,13 @@ def _mark_therapy_associated_variants(
     return annotated
 
 
+def _derived_screen_result(report_data: ReportData, value: str) -> str:
+    """Missing matches in an unvalidated draft do not establish a negative assay."""
+    if report_data.metadata.get("review_only") and value in {"未检出", "未检出有害变异"}:
+        return "未提供（待核对）"
+    return value
+
+
 def _build_nccn_and_immune_fields(
     report_data: ReportData,
     all_variants: List[Dict[str, str]],
@@ -2463,22 +2498,22 @@ def _build_nccn_and_immune_fields(
     检出时填入 cHGVS，pHGVS；未检出时填"未检出"/"未检出有害变异"。
     """
     pc = panel_config or PanelConfig()
-    nccn_rows = pc.nccn_result_rows or [dict(x) for x in _DEFAULT_NCCN_RESULT_ROWS]
+    nccn_rows = pc.nccn_result_rows or ([dict(x) for x in _DEFAULT_NCCN_RESULT_ROWS] if pc.use_crc_defaults else [])
     imm_pos_rows = (
         pc.immune_positive_rows
-        if "positive" in pc.declared_immune_categories
+        if not pc.use_crc_defaults or "positive" in pc.declared_immune_categories
         else pc.immune_positive_rows
         or [dict(x) for x in _DEFAULT_IMMUNE_POSITIVE_ROWS]
     )
     imm_neg_rows = (
         pc.immune_negative_rows
-        if "negative" in pc.declared_immune_categories
+        if not pc.use_crc_defaults or "negative" in pc.declared_immune_categories
         else pc.immune_negative_rows
         or [dict(x) for x in _DEFAULT_IMMUNE_NEGATIVE_ROWS]
     )
     imm_hyper_rows = (
         pc.immune_hyperprogression_rows
-        if "hyperprogression" in pc.declared_immune_categories
+        if not pc.use_crc_defaults or "hyperprogression" in pc.declared_immune_categories
         else pc.immune_hyperprogression_rows
         or [dict(x) for x in _DEFAULT_IMMUNE_HYPERPROGRESSION_ROWS]
     )
@@ -2503,15 +2538,15 @@ def _build_nccn_and_immune_fields(
 
     # Legacy templates may still contain these fields even if a custom rule omits
     # them, so keep defaults available until template contracts are panel-scoped.
-    for row in _DEFAULT_IMMUNE_POSITIVE_ROWS:
+    for row in _DEFAULT_IMMUNE_POSITIVE_ROWS if pc.use_crc_defaults else ():
         key = str(row.get("key") or "").strip()
         if key and report_data.get_field(f"imm_pos_{key}") is None:
             report_data.set_field(f"imm_pos_{key}", "未检出有害变异")
-    for row in _DEFAULT_IMMUNE_NEGATIVE_ROWS:
+    for row in _DEFAULT_IMMUNE_NEGATIVE_ROWS if pc.use_crc_defaults else ():
         key = str(row.get("key") or "").strip()
         if key and report_data.get_field(f"imm_neg_{key}") is None:
             report_data.set_field(f"imm_neg_{key}", "未检出有害变异")
-    for row in _DEFAULT_IMMUNE_HYPERPROGRESSION_ROWS:
+    for row in _DEFAULT_IMMUNE_HYPERPROGRESSION_ROWS if pc.use_crc_defaults else ():
         key = str(row.get("key") or "").strip()
         if key and report_data.get_field(f"imm_hyper_{key}") is None:
             report_data.set_field(f"imm_hyper_{key}", "未检出有害变异")
@@ -2579,10 +2614,18 @@ def _build_nccn_and_immune_fields(
                     "exon": "融合",
                 })
 
+    cnv_observations: Dict[str, Dict[str, Any]] = {}
+
+    def _cnv_review(gene: str) -> str:
+        symbol = gene.strip().upper()
+        if symbol not in cnv_observations:
+            cnv_observations[symbol] = cnv_observation(excel_data, symbol)
+        return cnv_observations[symbol]["review"]
+
     def _format_result(gene_key: str, exon_filter: str = "") -> str:
         """格式化检测结果：检出时返回 cHGVS，pHGVS；未检出时返回标准文本。"""
         if pc.lung_guideline_drug_rows and ("扩增" in exon_filter or "amp" in exon_filter.lower()):
-            review = cnv_review_text(excel_data, gene_key)
+            review = _cnv_review(gene_key)
             if review:
                 return review
         variants = gene_variants.get(gene_key.upper(), [])
@@ -2743,7 +2786,7 @@ def _build_nccn_and_immune_fields(
         if not genes:
             return "未检出有害变异"
         if row.get("cnv_review"):
-            observations = [cnv_review_text(excel_data, gene) for gene in genes]
+            observations = [_cnv_review(gene) for gene in genes]
             observations = [value for value in observations if value]
             if observations:
                 sequence_result = _format_gene_prefixed_variants(_immune_variants_for_genes(genes))
@@ -2863,6 +2906,7 @@ def _build_nccn_and_immune_fields(
             val = "\n".join(detected) if detected else "未检出"
         else:
             val = _first_detected(results, "未检出")
+        val = _derived_screen_result(report_data, val)
         report_data.set_field(f"nccn_{key}", val)
         display_gene = _display_label(row)
         visible_gene = (
@@ -2913,7 +2957,7 @@ def _build_nccn_and_immune_fields(
         missing = str(row.get("undetected_result") or "未见变异").strip()
 
         if mode == "joint_met_amp_egfr_variant":
-            met_review = cnv_review_text(excel_data, "MET")
+            met_review = _cnv_review("MET")
             if met_review:
                 return f"MET：{met_review}；无法确认联合变异"
             met = _matching_variant_text("MET", "扩增")
@@ -2945,6 +2989,8 @@ def _build_nccn_and_immune_fields(
             )
             if value:
                 found.append(f"{gene}：{value}" if len(genes) > 1 else value)
+        if not found and row.get("require_fusion_source") and not fusion_data:
+            return "未提供可核对的融合记录"
         return "；".join(found) if found else missing
 
     lung_guideline_rows: List[Dict[str, str]] = []
@@ -2974,7 +3020,7 @@ def _build_nccn_and_immune_fields(
         key = str(row.get("key") or "").strip()
         if not key:
             continue
-        val = _immune_row_result(row)
+        val = _derived_screen_result(report_data, _immune_row_result(row))
         report_data.set_field(f"imm_pos_{key}", val)
         immune_positive_table_rows.append(
             _table_row(
@@ -2992,7 +3038,7 @@ def _build_nccn_and_immune_fields(
         key = str(row.get("key") or "").strip()
         if not key:
             continue
-        val = _immune_row_result(row)
+        val = _derived_screen_result(report_data, _immune_row_result(row))
         report_data.set_field(f"imm_neg_{key}", val)
         immune_negative_table_rows.append(
             _table_row(
@@ -3010,7 +3056,7 @@ def _build_nccn_and_immune_fields(
         key = str(row.get("key") or "").strip()
         if not key:
             continue
-        val = _immune_row_result(row)
+        val = _derived_screen_result(report_data, _immune_row_result(row))
         report_data.set_field(f"imm_hyper_{key}", val)
         immune_hyper_table_rows.append(
             _table_row(
@@ -3024,16 +3070,17 @@ def _build_nccn_and_immune_fields(
     if pc.lung_guideline_drug_rows:
         review_genes = list(dict.fromkeys(
             gene for row in imm_hyper_rows if row.get("cnv_review")
-            for gene in _genes_from_row(row) if cnv_review_text(excel_data, gene)
+            for gene in _genes_from_row(row) if _cnv_review(gene)
         ))
-        report_data.set_field("cnv_review_required", bool(review_genes))
-        report_data.set_field("cnv_review_genes", review_genes)
+        sources = cnv_source_summary(cnv_observations)
+        report_data.set_field("cnv_sources", sources)
+        report_data.set_field("cnv_review_required", bool(sources["review_genes"]))
+        report_data.set_field("cnv_review_genes", sources["review_genes"])
         if review_genes:
             previous = str(report_data.get_field("immuno_hyperprogression_genes") or "")
-            observation = (
-                "CNV待复核：" + "、".join(review_genes)
-                + "；源表记录不等同于已确认扩增或超进展相关结论。"
-            )
+            observation = "CNV待复核：" + cnv_source_summary({
+                gene: cnv_observations[gene] for gene in review_genes
+            })["message"]
             text = "\n".join([previous, observation]) if previous and previous != "未检出" else observation
             report_data.set_field("immuno_hyperprogression_genes", text)
             report_data.set_field("immune_hyperprogression_result", text)
@@ -3046,7 +3093,7 @@ def _resolve_panel_filter_column(
     """Pick the first panel-declared membership/classification column."""
     variations_data = excel_data.get_table_data("Variations") or []
     if not variations_data:
-        return panel_config.variant_filter_columns[0]
+        return next(iter(panel_config.variant_filter_columns), None)
     first_row_keys = set(variations_data[0].keys()) if variations_data[0] else set()
     for candidate in panel_config.variant_filter_columns:
         if candidate in first_row_keys:
@@ -3996,9 +4043,8 @@ def enhance_report_data(
         config_path=panel_config_path,
         panel_package=panel_package,
         clinical_context=report_data.context,
+        template_id=report_data.metadata.get("resolved_template_id", ""),
     )
-    # Also sync globals for backward compatibility
-    _sync_globals_from_config(pc)
 
     # Optional: leverage FieldMapper's knowledge base (targeted_drug_db) for drug tips
     drug_lookup: Optional[Callable[..., Tuple[str, str]]] = None
@@ -4154,7 +4200,7 @@ def enhance_report_data(
     # Format: "检出（N个）\nGENE1：cHGVS，pHGVS\n..."
     report_data.set_field(
         "immune_positive_result",
-        format_immune_positive_result(immune_variants["positive"]),
+        _derived_screen_result(report_data, format_immune_positive_result(immune_variants["positive"])),
     )
 
     # immune_positive_genes: 仅基因变异列表（不含"检出（N个）"前缀）
@@ -4178,15 +4224,19 @@ def enhance_report_data(
         )
     else:
         report_data.set_field("immune_positive_genes", "")
-        report_data.set_field("immuno_positive_genes", "未检出")
+        report_data.set_field("immuno_positive_genes", _derived_screen_result(report_data, "未检出"))
 
     # immune_negative_result: 负相关基因结果 ("未检出" 或检出列表)
-    neg_text = format_immune_result(immune_variants["negative"], "negative")
+    neg_text = _derived_screen_result(
+        report_data, format_immune_result(immune_variants["negative"], "negative")
+    )
     report_data.set_field("immune_negative_result", neg_text)
     report_data.set_field("immuno_negative_genes", neg_text)
 
     # immune_hyperprogression_result: 超进展相关基因结果 ("未检出" 或检出列表)
-    hyper_text = format_immune_result(immune_variants["hyperprogression"], "hyperprogression")
+    hyper_text = _derived_screen_result(
+        report_data, format_immune_result(immune_variants["hyperprogression"], "hyperprogression")
+    )
     report_data.set_field("immune_hyperprogression_result", hyper_text)
     report_data.set_field("immuno_hyperprogression_genes", hyper_text)
 
@@ -4326,20 +4376,31 @@ def enhance_report_data(
     # 计数和品牌摘要必须来自最终已覆盖、已排序的 2.1 口径。
     variants_2_1_rows = report_data.get_table("variants_2_1") or []
     drug_related_source = variants_2_1_rows if variants_2_1_rows else variants
-    report_data.set_field(
-        "drug_related_count", count_drug_related_variants(drug_related_source)
+    from reportgen.core.case_result import fingerprint
+
+    def record_ids(rows):
+        return list(dict.fromkeys(
+            fingerprint(identity) for row in rows
+            if (identity := _row_variant_identity(row))[0]
+        ))
+
+    # Record identities before formatting suppresses repeated gene labels.
+    # One variant can have multiple drug rows and appear in several immune tables.
+    targeted = record_ids(row for row in drug_related_source if _has_drug_association(row))
+    immune = record_ids(
+        row for group in ("positive", "negative", "hyperprogression")
+        for row in report_data.get_table(f"immune_{group}_variants")
     )
-    report_data.set_field(
-        "targeted_or_immune_related_count",
-        count_targeted_or_immune_related_variants(
-            drug_related_source,
-            [
-                report_data.get_table("immune_positive_variants") or [],
-                report_data.get_table("immune_negative_variants") or [],
-                report_data.get_table("immune_hyperprogression_variants") or [],
-            ],
-        ),
-    )
+    sets = {
+        "detected": record_ids(all_variants),
+        "reportable": record_ids(variants),
+        "detail_2_1": record_ids(drug_related_source),
+        "targeted": targeted,
+        "targeted_or_immune": list(dict.fromkeys(targeted + immune)),
+    }
+    report_data.metadata["variant_sets"] = sets
+    report_data.set_field("drug_related_count", len(sets["targeted"]))
+    report_data.set_field("targeted_or_immune_related_count", len(sets["targeted_or_immune"]))
     targeted_brand_summary, targeted_brand_warnings = (
         _build_targeted_drug_brand_summary_result(
             drug_related_source,

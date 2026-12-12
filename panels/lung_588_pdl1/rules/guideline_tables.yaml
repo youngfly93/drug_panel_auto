@@ -1,8 +1,8 @@
 schema_version: "1.0"
 panel_id: "lung_588_pdl1"
 rule_id: "guideline_tables"
-version: "1.2.1"
-updated: "2026-09-06"
+version: "1.3.0"
+updated: "2026-12-12"
 status: "pilot"
 description: >
   肺癌329/588历史终版共享的固定指南展示与CtDrug化疗结构。固定药物及说明
@@ -15,11 +15,88 @@ guideline_tables:
     output_table: "nccn_results"
     output_field_prefix: "nccn_"
     required_columns: ["检测基因", "检测内容", "检测结果"]
-    rows: []
+    # 仅复现 329/588 评审稿历史 2.3 表的行定义。原逻辑曾以空表触发通用默认值。
+    # 两个项目的基因清单分别验收，不新增病例结论或临床放行。
+    rows:
+      - {"key": "EGFR_EX18", "genes": ["EGFR"], "match": "外显子18"}
+      - {"key": "EGFR_EX19", "genes": ["EGFR"], "match": "外显子19"}
+      - {"key": "EGFR_EX20", "genes": ["EGFR"], "match": "外显子20"}
+      - {"key": "EGFR_EX21", "genes": ["EGFR"], "match": "外显子21"}
+      - {"key": "KRAS_EX2", "genes": ["KRAS"], "match": "外显子2"}
+      - {"key": "KRAS_EX3", "genes": ["KRAS"], "match": "外显子3"}
+      - {"key": "KRAS_EX4", "genes": ["KRAS"], "match": "外显子4"}
+      - {"key": "ALK_FUSION", "genes": ["ALK"], "match": "融合"}
+      - {"key": "ROS1_FUSION", "genes": ["ROS1"], "match": "融合"}
+      - {"key": "RET_FUSION", "genes": ["RET"], "match": "融合"}
+      - {"key": "ERBB2_MUT", "genes": ["ERBB2"], "match": "突变"}
+      - {"key": "ERBB2_AMP", "genes": ["ERBB2"], "match": "扩增"}
+      - {"key": "PIK3CA_EX10", "genes": ["PIK3CA"], "match": "外显子10"}
+      - {"key": "PIK3CA_EX21", "genes": ["PIK3CA"], "match": "外显子21"}
+      - {"key": "MET_EX14SKIP", "genes": ["MET"], "match": "外显子14跳跃"}
+      - {"key": "MET_AMP", "genes": ["MET"], "match": "扩增"}
+      - {"key": "NRAS_EX2", "genes": ["NRAS"], "match": "外显子2"}
+      - {"key": "NRAS_EX3", "genes": ["NRAS"], "match": "外显子3"}
+      - {"key": "NRAS_EX4", "genes": ["NRAS"], "match": "外显子4"}
+      - {"key": "BRAF_V600", "genes": ["BRAF"], "match": "密码子600"}
+      - {"key": "FGFR123_MUT", "genes": ["FGFR1", "FGFR2", "FGFR3"], "match": "突变"}
+      - {"key": "FGFR123_FUSION", "genes": ["FGFR1", "FGFR2", "FGFR3"], "match": "融合"}
+      - {"key": "NTRK123_FUSION", "genes": ["NTRK1", "NTRK2", "NTRK3"], "match": "融合"}
+      - {"key": "KIT_EX9", "genes": ["KIT"], "match": "外显子9"}
+      - {"key": "KIT_EX11", "genes": ["KIT"], "match": "外显子11"}
+      - {"key": "KIT_EX13", "genes": ["KIT"], "match": "外显子13"}
+      - {"key": "KIT_EX17", "genes": ["KIT"], "match": "外显子17"}
+      - {"key": "PDGFRA_EX12", "genes": ["PDGFRA"], "match": "外显子12"}
+      - {"key": "PDGFRA_EX14", "genes": ["PDGFRA"], "match": "外显子14"}
+      - {"key": "PDGFRA_EX18", "genes": ["PDGFRA"], "match": "外显子18"}
+      - {"key": "BRCA12_MUT", "genes": ["BRCA1", "BRCA2"], "match": "突变"}
+      - {"key": "IDH12_MUT", "genes": ["IDH1", "IDH2"], "match": "突变"}
 
   lung_guideline_drug_results:
     output_table: "lung_guideline_drug_results"
     required_columns: ["检测基因", "本癌种相关治疗药物", "临床提示", "检测结果"]
+    # Only the pilot's fixed reference columns. No changes to the treatment engine.
+    template_revisions:
+      lung_588_pdl1_final_v2:
+        panel_id: "lung_588_pdl1"
+        version: "2026-12-12"
+        source: "报告组 12 月 9 日对照图 10、11、12，右侧固定列"
+        review_status: "pilot_reference_only"
+        source_refs:
+          EGFR:
+            - "https://www.avistonebio.com/news_details/112.html"
+            - "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0827/2026082701786_c.pdf"
+          ALK:
+            - "https://m.cnpharm.com/c/2026-06-11/1099138.shtml"
+            - "https://www.fda.gov/drugs/cancer-approvals/fda-grants-accelerated-approval-neladalkib-previously-treated-locally-advanced-or-metastatic-alk"
+          ROS1: ["https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/220185s000lbl.pdf"]
+          KRAS: ["https://www.zhongliujie.com/index.php/news/show/id/1918.shtml"]
+          ERBB2: ["https://www.fda.gov/drugs/cancer-approvals/fda-grants-accelerated-approval-sevabertinib-locally-advanced-or-metastatic-non-squamous-non-small"]
+          MET_EGFR_JOINT: ["https://www.nhsa.gov.cn/attach/Ypsn2025/YPSN202500179/YPSN202500179.pdf"]
+          NRG1: ["https://www.fda.gov/drugs/drug-trials-snapshots/drug-trials-snapshots-bizengri"]
+        fixed_columns:
+          EGFR:
+            append_drugs: ["安达艾替尼", "甲磺酸氟申艾替尼"]
+          ALK:
+            append_drugs: ["康特替尼", "Neladalkib"]
+          ROS1:
+            append_drugs: ["Zidesamtinib"]
+          KRAS:
+            insert_after: "阿达格拉西布"
+            append_drugs: ["索西美雷塞"]
+          ERBB2:
+            append_drugs: ["塞伐艾替尼"]
+          MET_EGFR_JOINT:
+            display: "MET+EGFR"
+            drugs: "赛沃替尼+奥希替尼"
+        additional_rows:
+          - key: "NRG1"
+            genes: ["NRG1"]
+            display: "NRG1"
+            result_mode: "fusion"
+            match: "融合"
+            undetected_result: "未见融合变异"
+            drugs: "泽妥珠单抗"
+            clinical_note: "本项关注NRG1基因融合。相关药物的适用范围与疾病分期、既往系统治疗和疾病进展情况有关，需结合当地说明书核对。"
     rows:
       - key: "EGFR"
         genes: ["EGFR"]

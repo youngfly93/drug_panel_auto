@@ -63,10 +63,15 @@ templates:
 
   - panel_id: "endometrial_29"
     template_id: "endometrial_29_golden_template_v0"
-    status: "draft"
-    default: true
+    status: "deprecated"
+    default: false
     source_baseline: "baselines/template_sources/endometrial_29_golden_template_v0.json"
 
+  - panel_id: "endometrial_29"
+    template_id: "endometrial_29_review_v1"
+    status: "draft"
+    default: true
+    source_baseline: "baselines/template_sources/endometrial_29_review_v1.json"
   - panel_id: "lung_329_pdl1"
     template_id: "lung_329_pdl1_golden_template_v2"
     status: "pilot"
@@ -96,3 +101,98 @@ templates:
     status: "draft"
     default: true
     source_baseline: "baselines/template_sources/lung_methylation_minimal_v1.json"
+  - panel_id: crc_35_msi
+    template_id: crc_35_msi_draft_v1
+    status: draft
+    default: true
+    source_baseline: baselines/template_sources/crc_35_msi_draft_v1.json
+  - panel_id: crc_20_msi
+    template_id: crc_20_msi_draft_v1
+    status: draft
+    default: true
+    source_baseline: baselines/template_sources/crc_20_msi_draft_v1.json
+  - panel_id: ovarian_hrd
+    template_id: ovarian_hrd_draft_v1
+    status: draft
+    default: true
+    source_baseline: baselines/template_sources/ovarian_hrd_draft_v1.json
+  - panel_id: gastric_108_msi
+    template_id: gastric_108_msi_draft_v1
+    status: draft
+    default: true
+    source_baseline: baselines/template_sources/gastric_108_msi_draft_v1.json
+  - panel_id: gastric_358_msi
+    template_id: gastric_358_msi_draft_v1
+    status: draft
+    default: true
+    source_baseline: baselines/template_sources/gastric_358_msi_draft_v1.json
+  - panel_id: crc_166_msi
+    template_id: crc_166_msi_draft_v1
+    status: draft
+    default: true
+    source_baseline: baselines/template_sources/crc_166_msi_draft_v1.json
+  - panel_id: crc_208_msi
+    template_id: crc_208_msi_draft_v1
+    status: draft
+    default: true
+    source_baseline: baselines/template_sources/crc_208_msi_draft_v1.json
+  - panel_id: solid_733_msi
+    template_id: solid_733_msi_draft_v1
+    status: draft
+    default: true
+    source_baseline: baselines/template_sources/solid_733_msi_draft_v1.json
+  - panel_id: solid_733_pdl1_msi
+    template_id: solid_733_pdl1_msi_draft_v1
+    status: draft
+    default: true
+    source_baseline: baselines/template_sources/solid_733_pdl1_msi_draft_v1.json
+  - panel_id: solid_1350
+    template_id: solid_1350_draft_v1
+    status: draft
+    default: true
+    source_baseline: baselines/template_sources/solid_1350_draft_v1.json
+  - panel_id: solid_1350_pdl1_msi
+    template_id: solid_1350_pdl1_msi_draft_v1
+    status: draft
+    default: true
+    source_baseline: baselines/template_sources/solid_1350_pdl1_msi_draft_v1.json
+  - panel_id: solid_588
+    template_id: solid_588_draft_v1
+    status: draft
+    default: true
+    source_baseline: baselines/template_sources/solid_588_draft_v1.json
+  - panel_id: solid_588_pdl1
+    template_id: solid_588_pdl1_draft_v1
+    status: draft
+    default: true
+    source_baseline: baselines/template_sources/solid_588_pdl1_draft_v1.json
+  - panel_id: solid_150
+    template_id: solid_150_draft_v1
+    status: draft
+    default: true
+    source_baseline: baselines/template_sources/solid_150_draft_v1.json
+  - panel_id: lung_158_pdl1
+    template_id: lung_158_pdl1_draft_v1
+    status: draft
+    default: true
+    source_baseline: baselines/template_sources/lung_158_pdl1_draft_v1.json
+  - panel_id: solid_66_pdl1
+    template_id: solid_66_pdl1_draft_v1
+    status: draft
+    default: true
+    source_baseline: baselines/template_sources/solid_66_pdl1_draft_v1.json
+  - panel_id: solid_66
+    template_id: solid_66_draft_v1
+    status: draft
+    default: true
+    source_baseline: baselines/template_sources/solid_66_draft_v1.json
+  - panel_id: lung_20
+    template_id: lung_20_draft_v1
+    status: draft
+    default: true
+    source_baseline: baselines/template_sources/lung_20_draft_v1.json
+  - panel_id: solid_6
+    template_id: solid_6_draft_v1
+    status: draft
+    default: true
+    source_baseline: baselines/template_sources/solid_6_draft_v1.json

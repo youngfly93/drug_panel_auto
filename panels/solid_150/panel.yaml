@@ -1,0 +1,317 @@
+schema_version: '1.0'
+panel_id: solid_150
+display_name: 泛实体瘤150基因
+version: 0.1.0
+status: draft
+description: 报告组评审草稿（非临床交付）：本稿仅用于产品工程验证；尚未完成真实同案历史对照及报告组医学复核。（模板族：pan_solid_big_panel；目标基因规模：n=150）
+aliases:
+- solid_150
+- 150基因
+- 实体瘤150基因
+- 泛实体瘤150基因
+project_detector_rules:
+  priority: 25
+  keywords:
+  - 150基因
+  keyword_groups:
+  - any:
+    - type: regex
+      pattern: (?:^|\D)150\s*基因
+    weight: 1
+release_governance:
+  review_only: true
+batch_generation:
+  enabled: true
+  clinical_info_mode: case_isolated_optional
+  missing_display_defaults:
+    patient_name: 未提供
+  shared_field_exclusions:
+  - pdl1_tps
+  - pdl1_cps
+  - pdl1_result
+  - pdl1_image_path
+  reason: 按病例独立生成评审稿。
+part3_knowledge:
+  enabled: true
+  release_mode: report_group_pilot_draft
+  cross_cancer_residual_scan:
+    enabled: true
+    severity: warn
+    scan_scope: part3
+    runtime_action: suppress_unsafe_fields
+    suppressed_text: 此处历史研究的适用范围尚未核实，相关解读待复核。
+    terms:
+    - 结直肠癌
+    - 结肠癌
+    - 直肠癌
+    - 大肠癌
+    - 胃癌
+    - 肺癌
+    - 肺腺癌
+    - 胰腺癌
+    - 卵巢癌
+    - 乳腺癌
+    - 子宫内膜癌
+    - 胆管癌
+    - 肝癌
+    notice: 第三部分检测到跨癌种历史术语；泛实体瘤150基因当前仅为报告组评审草稿，正式放行前需完成专属医学复核。
+golden_template_source:
+  sha256: fc979f92293331d95792039d0c9fc984f30b22534641639e87c7f32733df8a10
+  family: pan_solid_big_panel
+  builder: scripts/build_expansion_draft_packages.py
+enhancer: reportgen.core.enhancer_registry:CRC358Enhancer
+default_template: solid_150_draft_v1
+templates:
+- id: solid_150_draft_v1
+  file: templates/solid_150_draft_v1.docx
+  version: 0.1.0
+  status: draft
+  description: 泛实体瘤150基因 历史终版蒸馏草稿模板（非临床交付）
+  processors:
+  - part3_formatted_sections
+  - rebuild_references
+  - signature_placeholder
+  - immune_table_notes
+  - bullet_lists
+  - blank_page_cleanup
+  - toc_refresh
+  - final_refresh_cleanup
+  - underlines_and_styles
+mappings:
+  default: config/mapping.yaml
+rules:
+  panel_rules: rules/panel.yaml
+  report_text: rules/report_text.yaml
+  biomarkers: rules/biomarkers.yaml
+  guideline_tables: rules/guideline_tables.yaml
+  drugs: rules/drugs.yaml
+  style: rules/style.yaml
+  filtering: config/filtering.yaml
+  drug_brands: config/drug_brands.yaml
+input_contract:
+  required_tables:
+  - Variations
+  optional_tables:
+  - QC
+  - TMB
+  - Msisensor
+  - Hereditary_tumor
+  - CtDrug
+  - Hotspot
+  - Cnv
+  - Fusion
+  - HLA
+  - Ct1000
+  - Ct15
+  required_single_fields:
+  - patient_name
+  - sample_id
+  - project_name
+  - report_date
+  optional_source_fields:
+    patient_name:
+    - 患者姓名
+    - 姓名
+    sample_id:
+    - 样本编号
+    - 样本条形码
+    report_number:
+    - 报告编号
+    - 报告编码
+    clinical_diagnosis:
+    - 临床诊断
+    - 肿瘤类型
+    qc_extraction_status:
+    - 核酸提取质控结论
+    qc_library_status:
+    - 文库构建质控结论
+    qc_sequencing_status:
+    - 测序质控结论
+    qc_analysis_status:
+    - 分析质控结论
+    ugt1a1_result:
+    - UGT1A1检测结果
+    ugt1a1_safety:
+    - UGT1A1安全性评价
+    chemo_summary:
+    - 化疗药物检测小结
+  required_columns:
+    Variations:
+    - Gene_Symbol
+    - ExistIn552
+    - cHGVS
+    - ExistInsmall150
+  case_result_fields: []
+  missing_source_defaults:
+    sample_type: 未提供
+template_contract:
+  required_variables:
+  - patient_name
+  - sample_id
+  - clinical_diagnosis
+  required_lists:
+  - variants_2_1
+golden_cases:
+- id: solid_150_draft_smoke
+  runner: backend.tests.test_expansion_panels:test_expansion_excel_to_word
+  command: python -m pytest 'backend/tests/test_expansion_panels.py::test_expansion_excel_to_word[solid_150]'
+    -q
+  synthetic: true
+  expected_qa_status: WARN
+derived_input:
+  membership_column: ExistInsmall150
+  genes:
+  - ABCB1
+  - AKT1
+  - ALDH1A1
+  - ALK
+  - APC
+  - AR
+  - AREG
+  - ARID1A
+  - ATM
+  - ATR
+  - ATRX
+  - B2M
+  - BAP1
+  - BARD1
+  - BLM
+  - BRAF
+  - BRCA1
+  - BRCA2
+  - BRIP1
+  - C8orf34
+  - CBR3
+  - CCND1
+  - CCNE1
+  - CD274
+  - CD79B
+  - CDA
+  - CDH1
+  - CDK12
+  - CDK4
+  - CDK6
+  - CDKN2A
+  - CEP72
+  - CHEK1
+  - CHEK2
+  - CREBBP
+  - CTLA4
+  - CTNNB1
+  - CXCL12
+  - CYP19A1
+  - CYP2D6
+  - CYP2E1
+  - DCK
+  - DDR2
+  - DNMT3A
+  - DOK5
+  - DPYD
+  - DYNC2H1
+  - EGFR
+  - EP300
+  - EPCAM
+  - ERBB2
+  - ERCC1
+  - ERCC2
+  - ESR1
+  - ESR2
+  - FANCA
+  - FANCM
+  - FBXW7
+  - FGF19
+  - FGF3
+  - FGF4
+  - FGFR1
+  - FGFR2
+  - FGFR3
+  - FLT3
+  - GALNT14
+  - GATA3
+  - GGH
+  - GNAQ
+  - GNAS
+  - GSTM1
+  - GSTP1
+  - HLA-G
+  - HRAS
+  - IDH1
+  - IDH2
+  - IFNGR1
+  - IFNGR2
+  - JAK1
+  - JAK2
+  - KEAP1
+  - KIT
+  - KRAS
+  - MAP2K1
+  - MDM2
+  - MDM4
+  - MET
+  - MLH1
+  - MLH3
+  - MSH2
+  - MSH3
+  - MSH6
+  - MTHFR
+  - MTOR
+  - MTRR
+  - MYC
+  - MYCN
+  - MYD88
+  - NBN
+  - NF1
+  - NF2
+  - NOTCH1
+  - NQO1
+  - NRAS
+  - NT5C3A
+  - NTRK1
+  - NTRK2
+  - NTRK3
+  - PALB2
+  - PBRM1
+  - PDCD1LG2
+  - PDGFRA
+  - PDGFRB
+  - PIK3CA
+  - PIK3R1
+  - PMS1
+  - PMS2
+  - POLD1
+  - POLE
+  - PTCH1
+  - PTEN
+  - RAD50
+  - RAF1
+  - RET
+  - ROS1
+  - RRM1
+  - SEMA3C
+  - SERPINB3
+  - SERPINB4
+  - SLC19A1
+  - SLC22A12
+  - SLC28A3
+  - SLC29A1
+  - SLCO1B1
+  - SMAD4
+  - SMARCA4
+  - SMO
+  - SOD2
+  - STK11
+  - TP53
+  - TSC1
+  - TSC2
+  - UGT1A1
+  - UMPS
+  - VEGFA
+  - VHL
+  - WRN
+  - XPC
+  - XRCC1
+  - ZFHX3
+  provenance: Extracted from SHA-pinned solid_150 historical exemplar gene-list appendix
+    (n=150).
+naming:
+  output_pattern: '{patient_name}_{sample_id}_{project_name}_{report_date}_评审草稿.docx'

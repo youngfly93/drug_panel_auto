@@ -1,0 +1,158 @@
+schema_version: '1.0'
+panel_id: solid_1350_pdl1_msi
+rule_id: panel
+version: 0.1.0
+updated: '2026-11-30'
+status: draft
+description: 泛实体瘤1350基因+PD-L1+MSI draft variant membership and display contract.
+variant_filter:
+  columns:
+  - ExistIn552
+  allowed_values:
+  - Ⅰ类
+  - Ⅱ类
+  - Ⅲ类
+class_i_genes: []
+class_ii_genes: []
+important_genes:
+- ABCB1
+- ABCB4
+- ABCC1
+- ABCC2
+- ABCC3
+- ABCC4
+- ABCC5
+- ABI1
+- ABL1
+- ABL2
+- ACVR1
+- ACVR1B
+- ACVR1C
+- ACVR2A
+- ACVRL1
+- AFF1
+- AFF3
+- AGO2
+- AK2
+- AK5
+panel_display_genes:
+- name: ABCB1
+  transcript: ''
+  chromosome: ''
+- name: ABCB4
+  transcript: ''
+  chromosome: ''
+- name: ABCC1
+  transcript: ''
+  chromosome: ''
+- name: ABCC2
+  transcript: ''
+  chromosome: ''
+- name: ABCC3
+  transcript: ''
+  chromosome: ''
+- name: ABCC4
+  transcript: ''
+  chromosome: ''
+- name: ABCC5
+  transcript: ''
+  chromosome: ''
+- name: ABI1
+  transcript: ''
+  chromosome: ''
+- name: ABL1
+  transcript: ''
+  chromosome: ''
+- name: ABL2
+  transcript: ''
+  chromosome: ''
+- name: ACVR1
+  transcript: ''
+  chromosome: ''
+- name: ACVR1B
+  transcript: ''
+  chromosome: ''
+- name: ACVR1C
+  transcript: ''
+  chromosome: ''
+- name: ACVR2A
+  transcript: ''
+  chromosome: ''
+- name: ACVRL1
+  transcript: ''
+  chromosome: ''
+- name: AFF1
+  transcript: ''
+  chromosome: ''
+- name: AFF3
+  transcript: ''
+  chromosome: ''
+- name: AGO2
+  transcript: ''
+  chromosome: ''
+- name: AK2
+  transcript: ''
+  chromosome: ''
+- name: AK5
+  transcript: ''
+  chromosome: ''
+- name: AKT1
+  transcript: ''
+  chromosome: ''
+- name: AKT2
+  transcript: ''
+  chromosome: ''
+- name: AKT3
+  transcript: ''
+  chromosome: ''
+- name: ALDH1A1
+  transcript: ''
+  chromosome: ''
+- name: ALDH2
+  transcript: ''
+  chromosome: ''
+- name: ALK
+  transcript: ''
+  chromosome: ''
+- name: ALOX12B
+  transcript: ''
+  chromosome: ''
+- name: AMER1
+  transcript: ''
+  chromosome: ''
+- name: ANKRD11
+  transcript: ''
+  chromosome: ''
+- name: APC
+  transcript: ''
+  chromosome: ''
+- name: AR
+  transcript: ''
+  chromosome: ''
+- name: ARAF
+  transcript: ''
+  chromosome: ''
+- name: AREG
+  transcript: ''
+  chromosome: ''
+- name: ARFRP1
+  transcript: ''
+  chromosome: ''
+- name: ARID1A
+  transcript: ''
+  chromosome: ''
+- name: ARID1B
+  transcript: ''
+  chromosome: ''
+- name: ARID2
+  transcript: ''
+  chromosome: ''
+- name: ARID5B
+  transcript: ''
+  chromosome: ''
+- name: ASTN2
+  transcript: ''
+  chromosome: ''
+- name: ASXL1
+  transcript: ''
+  chromosome: ''

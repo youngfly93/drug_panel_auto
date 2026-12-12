@@ -3087,7 +3087,9 @@ def test_panel_package_registry_validator_accepts_builtin_packages():
     report = validate_panel_registry(project_root=ROOT)
 
     assert report.status == "PASS"
-    assert report.panels_checked == [
+    from scripts.build_expansion_draft_packages import PANEL_SPECS
+
+    original = [
         "crc_301_msi",
         "crc_358_msi",
         "endometrial_29",
@@ -3099,6 +3101,7 @@ def test_panel_package_registry_validator_accepts_builtin_packages():
         "lung_62_pdl1",
         "lung_methylation",
     ]
+    assert report.panels_checked == sorted([*original, *PANEL_SPECS])
     assert report.errors == []
 
 
@@ -9820,7 +9823,9 @@ def test_rebuild_reference_section_preserves_following_report_sections(tmp_path)
 
 def test_reference_bounds_ignore_local_colon_heading_in_endometrial_appendix():
     package = load_panel_package("endometrial_29", project_root=ROOT)
-    document = Document(package.resolve_template_file())
+    # The archived report has both the main references and a local colon heading.
+    # The source-only review template intentionally omits old case citations.
+    document = Document(package.resolve_template_file("endometrial_29_golden_template_v0"))
     texts = [(paragraph.text or "").strip() for paragraph in document.paragraphs]
 
     start, end = find_reference_section_bounds(document.paragraphs)

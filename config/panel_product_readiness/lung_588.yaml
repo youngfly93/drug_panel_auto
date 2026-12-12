@@ -15,11 +15,19 @@ decision: >-
   product. Original narratives and WARN remain visible; this record grants no
   clinical production promotion or inferred IHC result.
 draft_generation_evidence:
+  template_catalog_validation:
+    baseline_revision: ec2a3673bb335742a9c6d303a07051e56bdcf4ae
+    receipt: backend/tests/baselines/knowledge_governance_20261212.json
+    receipt_sha256: f2340b335474815300347230a4c4b8853fa4a37ea3985eebd0082b98821c7216
+    fresh_checks: linux_default_golden_and_document_content_comparison
+    scope: synthetic_engineering_only
+    inherited_gates: original_abc_receipts_unchanged
+    clinical_promotion: false
   scope: report_group_review_only
   user_authorized: true
   authorization_date: "2026-09-06"
   business_source_commit: 1fbb2948410c75321530f93d6936498e07c9f3fd
-  producer_sha256: 794cfb8475c4ad00fbfa01be159269946273850af503aeb9da591b54e48ea187
+  producer_sha256: b851107acc4a6e30d094841a4550e33a29192af56a5547ed6cc1b2ca46d2e457
   web_template_selector_validation:
     baseline_revision: f49f32efca6be806c7a21ba5f67ab67a3f1250cf
     receipt: .work/lung588-web-template-default-20261209/incremental-scope.json
