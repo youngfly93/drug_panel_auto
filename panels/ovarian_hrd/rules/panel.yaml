@@ -1,0 +1,158 @@
+schema_version: '1.0'
+panel_id: ovarian_hrd
+rule_id: panel
+version: 0.1.0
+updated: '2026-11-30'
+status: draft
+description: 卵巢癌HRD基因检测 draft variant membership and display contract.
+variant_filter:
+  columns:
+  - ExistIn552
+  allowed_values:
+  - Ⅰ类
+  - Ⅱ类
+  - Ⅲ类
+class_i_genes: []
+class_ii_genes: []
+important_genes:
+- ABRAXAS1
+- ATM
+- ATR
+- BARD1
+- BLM
+- BRCA1
+- BRCA2
+- BRIP1
+- CDK12
+- CHEK1
+- CHEK2
+- ERCC2
+- ERCC3
+- ERCC4
+- ERCC5
+- FANCA
+- FANCC
+- FANCD2
+- FANCE
+- FANCL
+panel_display_genes:
+- name: ABRAXAS1
+  transcript: ''
+  chromosome: ''
+- name: ATM
+  transcript: ''
+  chromosome: ''
+- name: ATR
+  transcript: ''
+  chromosome: ''
+- name: BARD1
+  transcript: ''
+  chromosome: ''
+- name: BLM
+  transcript: ''
+  chromosome: ''
+- name: BRCA1
+  transcript: ''
+  chromosome: ''
+- name: BRCA2
+  transcript: ''
+  chromosome: ''
+- name: BRIP1
+  transcript: ''
+  chromosome: ''
+- name: CDK12
+  transcript: ''
+  chromosome: ''
+- name: CHEK1
+  transcript: ''
+  chromosome: ''
+- name: CHEK2
+  transcript: ''
+  chromosome: ''
+- name: ERCC2
+  transcript: ''
+  chromosome: ''
+- name: ERCC3
+  transcript: ''
+  chromosome: ''
+- name: ERCC4
+  transcript: ''
+  chromosome: ''
+- name: ERCC5
+  transcript: ''
+  chromosome: ''
+- name: FANCA
+  transcript: ''
+  chromosome: ''
+- name: FANCC
+  transcript: ''
+  chromosome: ''
+- name: FANCD2
+  transcript: ''
+  chromosome: ''
+- name: FANCE
+  transcript: ''
+  chromosome: ''
+- name: FANCL
+  transcript: ''
+  chromosome: ''
+- name: GEN1
+  transcript: ''
+  chromosome: ''
+- name: IDH1
+  transcript: ''
+  chromosome: ''
+- name: MDC1
+  transcript: ''
+  chromosome: ''
+- name: MLH1
+  transcript: ''
+  chromosome: ''
+- name: MLH3
+  transcript: ''
+  chromosome: ''
+- name: MRE11
+  transcript: ''
+  chromosome: ''
+- name: MSH2
+  transcript: ''
+  chromosome: ''
+- name: MSH3
+  transcript: ''
+  chromosome: ''
+- name: MSH6
+  transcript: ''
+  chromosome: ''
+- name: MUTYH
+  transcript: ''
+  chromosome: ''
+- name: NBN
+  transcript: ''
+  chromosome: ''
+- name: NTHL1
+  transcript: ''
+  chromosome: ''
+- name: PALB2
+  transcript: ''
+  chromosome: ''
+- name: PARP1
+  transcript: ''
+  chromosome: ''
+- name: PMS1
+  transcript: ''
+  chromosome: ''
+- name: PMS2
+  transcript: ''
+  chromosome: ''
+- name: POLD1
+  transcript: ''
+  chromosome: ''
+- name: POLE
+  transcript: ''
+  chromosome: ''
+- name: PTEN
+  transcript: ''
+  chromosome: ''
+- name: RAD50
+  transcript: ''
+  chromosome: ''

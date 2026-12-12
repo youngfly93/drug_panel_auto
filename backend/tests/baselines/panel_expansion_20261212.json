@@ -1,0 +1,217 @@
+{
+  "baseline_revision": "ec2a3673bb335742a9c6d303a07051e56bdcf4ae",
+  "body_except_page_fields_and_media_equal": true,
+  "clinical_promotion": false,
+  "comparison": "Original synthetic inputs, isolated Linux runs. Compared text nodes, embedded media, paragraph, table and row counts, QA and golden results. Seven comparisons are exactly equal. The 588 PD-L1 template has three fewer empty page-break paragraphs. Its 12 TOC page references and 4 footer PAGE fields each increased by one. Other text nodes, embedded media, table and row counts and QA result remain identical. Final producer evidence covers the four default draft templates only.",
+  "date": "2026-12-12",
+  "default_draft_checks": {
+    "lung_13": {
+      "baseline": {
+        "golden": true,
+        "media": 21,
+        "media_sha256": "90594f5fb1ba45ee41f568b36a8d602155d34a96046525e1182107dc4159653b",
+        "paragraphs": 690,
+        "qa": "PASS",
+        "rows": 109,
+        "tables": 17,
+        "text_sha256": "b01a05a150b7c22b6630cbd103cead5934c2e0f28406992db985a2dd0ed3fceb"
+      },
+      "candidate": {
+        "golden": true,
+        "media": 21,
+        "media_sha256": "90594f5fb1ba45ee41f568b36a8d602155d34a96046525e1182107dc4159653b",
+        "paragraphs": 690,
+        "qa": "PASS",
+        "rows": 109,
+        "tables": 17,
+        "text_sha256": "b01a05a150b7c22b6630cbd103cead5934c2e0f28406992db985a2dd0ed3fceb"
+      },
+      "same_output_metrics": true
+    },
+    "lung_588": {
+      "baseline": {
+        "golden": true,
+        "media": 26,
+        "media_sha256": "0867f13569202ebfca1f6731a611e545dec975c154d10c1610f91bf594d04d03",
+        "paragraphs": 1686,
+        "qa": "PASS",
+        "rows": 287,
+        "tables": 37,
+        "text_sha256": "910703ac3358aba3f31e7820581d9d604fec0dc63974ab42bee2bb6e492e4040"
+      },
+      "candidate": {
+        "golden": true,
+        "media": 26,
+        "media_sha256": "0867f13569202ebfca1f6731a611e545dec975c154d10c1610f91bf594d04d03",
+        "paragraphs": 1686,
+        "qa": "PASS",
+        "rows": 287,
+        "tables": 37,
+        "text_sha256": "910703ac3358aba3f31e7820581d9d604fec0dc63974ab42bee2bb6e492e4040"
+      },
+      "same_output_metrics": true
+    },
+    "lung_62": {
+      "baseline": {
+        "golden": true,
+        "media": 18,
+        "media_sha256": "61eea6553b1c23406b916728150a605537a6d799acc3cac46c447cb6cdb37590",
+        "paragraphs": 794,
+        "qa": "PASS",
+        "rows": 149,
+        "tables": 22,
+        "text_sha256": "f982032fe1eaab1cd4afd36152a6f1bbd1dba25eca241d0f38ae5650bfd1c3d5"
+      },
+      "candidate": {
+        "golden": true,
+        "media": 18,
+        "media_sha256": "61eea6553b1c23406b916728150a605537a6d799acc3cac46c447cb6cdb37590",
+        "paragraphs": 794,
+        "qa": "PASS",
+        "rows": 149,
+        "tables": 22,
+        "text_sha256": "f982032fe1eaab1cd4afd36152a6f1bbd1dba25eca241d0f38ae5650bfd1c3d5"
+      },
+      "same_output_metrics": true
+    },
+    "lung_62_pdl1": {
+      "baseline": {
+        "golden": true,
+        "media": 15,
+        "media_sha256": "74a6036522f53d0b83f914f129d6670efb8a3909954618d6432ea16bc7272a09",
+        "paragraphs": 804,
+        "qa": "PASS",
+        "rows": 135,
+        "tables": 18,
+        "text_sha256": "4ba677488d7cefbf0de967ea45bd52ac2360157cac12ffb0dcc24015689d33a1"
+      },
+      "candidate": {
+        "golden": true,
+        "media": 15,
+        "media_sha256": "74a6036522f53d0b83f914f129d6670efb8a3909954618d6432ea16bc7272a09",
+        "paragraphs": 804,
+        "qa": "PASS",
+        "rows": 135,
+        "tables": 18,
+        "text_sha256": "4ba677488d7cefbf0de967ea45bd52ac2360157cac12ffb0dcc24015689d33a1"
+      },
+      "same_output_metrics": true
+    }
+  },
+  "default_draft_comparisons_equal": true,
+  "intentional_layout_difference": {
+    "lung_588_pdl1": {
+      "change": "Replace empty manual page-break paragraphs with heading breaks and start the long guidance table on a fresh page",
+      "page_fields": {
+        "PAGE": 4,
+        "PAGEREF": 12,
+        "delta": 1,
+        "toc_check": "PASS"
+      },
+      "paragraphs_after": 2394,
+      "paragraphs_before": 2397,
+      "text_sha256_before": "687e810763bfb8fbaeaf74662731e8c1b8753deb7c4650fd36aa98ea37f3bd35"
+    }
+  },
+  "new_real_case_uat": false,
+  "original_cases": {
+    "crc_301_msi": {
+      "golden": true,
+      "media": 33,
+      "media_sha256": "187c4f4aac494cb0444c35aacb727429d3f51788f4dde92453173ad28a94700a",
+      "paragraphs": 2513,
+      "qa": "PASS",
+      "rows": 393,
+      "tables": 63,
+      "text_sha256": "c7fa59ab89f792cabd8020237fbd8916c1967af9ca97470cb43f84c16b0c45b2"
+    },
+    "crc_358_msi": {
+      "golden": true,
+      "media": 37,
+      "media_sha256": "fb7398bad8dd503cfafbd189464fa443e58f946463c94911d5cd74a30e82984e",
+      "paragraphs": 1613,
+      "qa": "PASS",
+      "rows": 230,
+      "tables": 29,
+      "text_sha256": "8fbd7c6bec274155a9e5d8741ca8065dace15af2842f584e8bddc94f8ac3e6f3"
+    },
+    "lung_13": {
+      "golden": true,
+      "media": 21,
+      "media_sha256": "90594f5fb1ba45ee41f568b36a8d602155d34a96046525e1182107dc4159653b",
+      "paragraphs": 690,
+      "qa": "PASS",
+      "rows": 109,
+      "tables": 17,
+      "text_sha256": "b01a05a150b7c22b6630cbd103cead5934c2e0f28406992db985a2dd0ed3fceb"
+    },
+    "lung_329_pdl1": {
+      "golden": false,
+      "media": 25,
+      "media_sha256": "3b224f241c5430c97e41f33e03aa9bfedd8a7ead626a75abf97873855687bbf9",
+      "paragraphs": 1925,
+      "qa": "WARN",
+      "rows": 336,
+      "tables": 69,
+      "text_sha256": "8f42859f5230edcd3ac63148f19573a2d43c5d2fc2ffb183167e480207ea956d"
+    },
+    "lung_588": {
+      "golden": true,
+      "media": 26,
+      "media_sha256": "0867f13569202ebfca1f6731a611e545dec975c154d10c1610f91bf594d04d03",
+      "paragraphs": 1686,
+      "qa": "PASS",
+      "rows": 287,
+      "tables": 37,
+      "text_sha256": "910703ac3358aba3f31e7820581d9d604fec0dc63974ab42bee2bb6e492e4040"
+    },
+    "lung_588_pdl1": {
+      "golden": false,
+      "media": 31,
+      "media_sha256": "870b2da4496f6130125246faa4b0bc6c5de5ceab898568f6ab5103f0f9c5b68d",
+      "paragraphs": 2394,
+      "qa": "WARN",
+      "rows": 393,
+      "tables": 70,
+      "text_sha256": "cadbb8227159798d43acb6d496a3f8fc0d636af7fab82d2f97388b8ede1eeb4c"
+    },
+    "lung_62": {
+      "golden": true,
+      "media": 18,
+      "media_sha256": "61eea6553b1c23406b916728150a605537a6d799acc3cac46c447cb6cdb37590",
+      "paragraphs": 794,
+      "qa": "PASS",
+      "rows": 149,
+      "tables": 22,
+      "text_sha256": "f982032fe1eaab1cd4afd36152a6f1bbd1dba25eca241d0f38ae5650bfd1c3d5"
+    },
+    "lung_62_pdl1": {
+      "golden": true,
+      "media": 15,
+      "media_sha256": "74a6036522f53d0b83f914f129d6670efb8a3909954618d6432ea16bc7272a09",
+      "paragraphs": 804,
+      "qa": "PASS",
+      "rows": 135,
+      "tables": 18,
+      "text_sha256": "4ba677488d7cefbf0de967ea45bd52ac2360157cac12ffb0dcc24015689d33a1"
+    }
+  },
+  "original_comparisons_equal": false,
+  "pdl1_followup": "The legacy 329/588 PD-L1 runs both returned CNV_SOURCE_REVIEW on baseline and candidate. Only synthetic positive runs with supplied neutral CNV and version-specific score text passed after fixture revision.",
+  "producer_sha256": {
+    "lung_13": "c0837d5d85a6bde3060010fcf60decd8d8b078fde32f5dbe8ab477c39d49b601",
+    "lung_588": "b49a79da1afae5cd535768feb24be4c45c3f563be88d8340fd58ba45972e1785",
+    "lung_62": "3fd48f22f31702bc8f090a64e48dbb5854c581a84db32bc55afe1b56e9552fec",
+    "lung_62_pdl1": "74d56c54ad0554125a33e57289a7c364ce2e2d38312b7eb021bbaf13b8f11c89"
+  },
+  "refreshed_default_drafts": [
+    "lung_13",
+    "lung_62",
+    "lung_62_pdl1",
+    "lung_588"
+  ],
+  "scope": "report_group_review_only",
+  "source_checks": "Default lung draft template bytes match the previously recorded SHA-256. Retained A/B/C evidence was not regenerated.",
+  "text_and_media_comparisons_equal": false,
+  "version": 1
+}

@@ -1,0 +1,18 @@
+template_id: lung_588_pdl1_golden_template_v0
+source_sha256: fc332c13a0e31b8372d984c7e97829d42ace615aa01df7285bee80082afee81f
+required_variables:
+- patient_name
+- sample_id
+- pdl1_tps
+- pdl1_cps
+- pdl1_result
+- pdl1_table_interpretation
+- total_variants_count
+- drug_related_count
+required_lists:
+- variants_2_1
+- targeted_drug_tips
+- nccn_results
+- immune_positive_results
+- immune_negative_results
+- immune_hyperprogression_results

@@ -6,6 +6,9 @@ export interface GenerateRequest {
   project_type?: string | null
   project_name?: string | null
   template_name?: string | null
+  expected_case_id?: string
+  isolate_historical_knowledge?: boolean
+  pdl1_workbook?: File
   strict_mode?: boolean
   template_contract_mode?: string
   reference_gate_mode?: 'available' | 'required'
@@ -185,6 +188,38 @@ export interface VisualRenderResult {
 }
 
 export interface ReportSummary {
+  targeted_evidence_gaps?: Array<{ gene: string; variant_site: string; gene_class: string }>
+  ihc?: {
+    tps?: string
+    cps?: string
+    result?: string
+    clone?: string
+    sheet?: number
+    row?: number
+    source?: 'ihc_workbook' | 'form' | 'missing'
+  }
+  knowledge_review?: {
+    action?: 'warn_only' | 'suppress_unsafe_fields'
+    issue_count?: number
+    rows?: Array<{
+      issue_id: string
+      gene: string
+      field: string
+      reason: 'term' | 'source_scope'
+      matched_terms: string[]
+      sources: { file: string; location: string; match: string }[]
+    }>
+  }
+  cnv_sources?: {
+    state?: string
+    review_genes?: string[]
+    genes?: Record<string, { state: string; records: { row: number | null; field: string | null }[] }>
+  }
+  case_result?: {
+    id: string
+    template_id?: string
+    states?: Record<string, { state: string; source: string }>
+  }
   schema_version?: string
   generation_id?: string | null
   project_type?: string | null
@@ -313,6 +348,9 @@ function buildReportFileForm(file: File, req: Omit<GenerateRequest, 'upload_id'>
   if (req.project_type) form.append('project_type', req.project_type)
   if (req.project_name) form.append('project_name', req.project_name)
   if (req.template_name) form.append('template_name', req.template_name)
+  if (req.pdl1_workbook) form.append('pdl1_workbook', req.pdl1_workbook)
+  if (req.isolate_historical_knowledge) form.append('isolate_historical_knowledge', 'true')
+  if (req.expected_case_id) form.append('expected_case_id', req.expected_case_id)
   if (req.strict_mode !== undefined) form.append('strict_mode', String(req.strict_mode))
   if (req.template_contract_mode) {
     form.append('template_contract_mode', req.template_contract_mode)
@@ -600,12 +638,16 @@ export const reportApi = {
 
   async uploadFeedback(
     taskId: string,
-    file: File,
-    note = '',
+    file: File | null,
+    note: string,
+    context: { section: string; actual: string; expected: string; file_index?: number },
   ): Promise<{ sample_id: string; filename: string; size: number }> {
     const form = new FormData()
-    form.append('file', file)
+    if (file) form.append('file', file)
     form.append('note', note)
+    for (const [key, value] of Object.entries(context)) {
+      if (value !== undefined) form.append(key, String(value))
+    }
     const { data } = await client.post(`/reports/${taskId}/feedback`, form, {
       headers: { 'Content-Type': 'multipart/form-data' },
       timeout: 120000,
@@ -615,6 +657,13 @@ export const reportApi = {
 
   buildFileForm(file: File, req: Omit<GenerateRequest, 'upload_id'>): FormData {
     return buildReportFileForm(file, req)
+  },
+
+  async previewFromFile(file: File, req: Omit<GenerateRequest, 'upload_id'>): Promise<ReportSummary> {
+    const { data } = await client.post('/reports/preview-file', buildReportFileForm(file, req), {
+      timeout: 120000,
+    })
+    return data.data
   },
 
   async generateFromFile(file: File, req: Omit<GenerateRequest, 'upload_id'>): Promise<GenerateResult> {
@@ -701,6 +750,7 @@ export const reportApi = {
       status: 'draft' | 'reviewed' | 'delivered' | 'rejected' | string
       note?: string | null
       override_gate?: boolean
+      evidence_sha256?: string
     },
   ): Promise<ReviewState> {
     const { data } = await client.post(`/reports/${taskId}/review-state`, req)

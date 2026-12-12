@@ -123,7 +123,11 @@ class TemplateRenderer:
             )
 
             # 渲染
-            doc.render(context)
+            if (getattr(report_data, "metadata", None) or {}).get("review_only"):
+                context["_review_pageref"] = True
+                doc.render(context, autoescape=True)
+            else:
+                doc.render(context)
 
             # Render and post-process atomically in the destination directory.
             # A critical processor failure must never leave a half-built report
@@ -476,7 +480,14 @@ class TemplateRenderer:
 
     def build_context(self, report_data: ReportData) -> dict:
         """Build a normalized template context from ReportData."""
-        return self._normalize_template_context(report_data.get_template_context())
+        context = self._normalize_template_context(report_data.get_template_context())
+        # The final template keeps its original loop/field names. The structured
+        # case retains the matched-only set and the specimen wording as received.
+        if "targeted_summary_rows" in context:
+            context["targeted_drug_tips"] = context["targeted_summary_rows"]
+        if context.get("sample_type_display"):
+            context["sample_type"] = context["sample_type_display"]
+        return context
 
     def _remove_template_underlines(self, file_path: str) -> None:
         """Remove explicit run underlines inherited from template placeholders."""
@@ -1499,6 +1510,14 @@ class TemplateRenderer:
                     row.height = Cm(0.5)
                 for col_idx, cell in enumerate(row.cells):
                     style_cell(cell, row_idx, col_idx)
+                if "targeted_summary_rows" in (context or {}):
+                    # python-docx resolves a vertical continuation to the
+                    # first cell. Restore the physical continuation's edges too.
+                    from docx.table import _Cell
+
+                    for tc in row._tr.tc_lst:
+                        if tc.xpath('./w:tcPr/w:vMerge[not(@w:val) or @w:val="continue"]'):
+                            set_cell_borders(_Cell(tc, table))
             changed = True
 
         if changed:
@@ -1866,6 +1885,11 @@ class TemplateRenderer:
             context,
             require_marker=True,
         )
+        if "targeted_summary_rows" in context:
+            from reportgen.core.processors.lung_final import prepare_layout
+
+            prepare_layout(doc, context)
+            changed = True
         if changed:
             doc.save(file_path)
 
@@ -3256,6 +3280,9 @@ class TemplateRenderer:
                 and not paragraph_text(elem)
                 and not any(elem.iter(w_drawing))
                 and not any(elem.iter(w_pict))
+                and not any(elem.iter(f"{{{ns_w}}}sectPr"))
+                and not any(elem.iter(f"{{{ns_w}}}bookmarkStart"))
+                and not any(elem.iter(f"{{{ns_w}}}bookmarkEnd"))
             )
 
         def ensure_keep_next(elem) -> bool:
@@ -3407,7 +3434,16 @@ class TemplateRenderer:
                 .strip()
                 .startswith("本项目肺癌专属知识当前未启用")
             )
-            if collapsed_reference_notice or disabled_part3_notice:
+            empty_caution = bool(
+                heading_text == "3. 阅读说明"
+                and previous_nonempty is not None
+                and (previous_nonempty.text or "").strip() == "无。"
+                and (before := previous_nonempty._p.getprevious()) is not None
+                and before.tag == qn("w:p")
+                and "".join(t.text or "" for t in before.iter(qn("w:t"))).strip()
+                == "潜在负相关靶向/免疫药物解析"
+            )
+            if collapsed_reference_notice or disabled_part3_notice or empty_caution:
                 # The regular report layout starts QC on a new page.  When a
                 # historical case-specific reference list has been reduced to
                 # one review notice, or Part 3 has been reduced to its explicit
@@ -5126,9 +5162,11 @@ class TemplateRenderer:
                     paragraph._p.getparent().remove(paragraph._p)
                 if ref_end_idx < len(paragraphs):
                     following = paragraphs[ref_end_idx]
-                    if (following.text or "").strip() == "本次检测质控结果":
+                    if (following.text or "").strip() in {
+                        "本次检测质控结果", "高通量测序检测方法说明",
+                    }:
                         # Once the historical case-specific reference list has
-                        # collapsed to one notice, let QC use the remainder of
+                        # collapsed to one notice, let QC or methods use the rest of
                         # that page instead of leaving a nearly empty page.
                         remove_page_breaks(following)
                 doc.save(file_path)
@@ -6619,6 +6657,16 @@ class TemplateRenderer:
         """
         import os
         import shutil
+
+        if (context or {}).get("_review_pageref") and not (context or {}).get("_require_deterministic_layout"):
+            # Review templates have their own surviving headings and live fields.
+            self._set_update_fields(file_path)
+            if not any(os.getenv(flag, "").strip().lower() in {"1", "true", "yes", "on", "y"}
+                       for flag in ("REPORTGEN_FAST_TOC", "REPORTGEN_SKIP_STATIC_TOC_PAGE_NUMBERS",
+                                    "REPORTGEN_SKIP_FINAL_LO_REFRESH")):
+                from .review_toc import cache_review_pages
+                cache_review_pages(Path(file_path), self.logger)
+            return
 
         if self._panel_style_config(context, "toc").get("mode") == "native":
             # Historical A/B/C families have their own real headings. Keep

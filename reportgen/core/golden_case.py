@@ -180,8 +180,6 @@ _LUNG_PDL1_REQUIRED_TEXT = [
     "c.1979G>A",
     "p.G660D",
     "德曲妥珠单抗",
-    "【待报告组审】",
-    "TPS 50%，CPS 52",
     "阳性（高表达）",
 ]
 
@@ -196,7 +194,10 @@ LUNG_329_PDL1_EXPECTATIONS: Dict[str, Any] = {
         "msi_status": "MSS",
     },
     "required_qa_checks": list(_LUNG_PDL1_REQUIRED_QA_CHECKS),
-    "required_text": ["肺癌329基因检测", *_LUNG_PDL1_REQUIRED_TEXT],
+    "required_text": [
+        "肺癌329基因检测", *_LUNG_PDL1_REQUIRED_TEXT,
+        "适用性及证据等级待报告组审", "TPS 50%，CPS 52",
+    ],
 }
 
 LUNG_588_PDL1_EXPECTATIONS: Dict[str, Any] = {
@@ -210,7 +211,10 @@ LUNG_588_PDL1_EXPECTATIONS: Dict[str, Any] = {
         "msi_status": "MSS",
     },
     "required_qa_checks": list(_LUNG_PDL1_REQUIRED_QA_CHECKS),
-    "required_text": ["肺癌588基因检测", *_LUNG_PDL1_REQUIRED_TEXT],
+    "required_text": [
+        "肺癌588基因检测", *_LUNG_PDL1_REQUIRED_TEXT,
+        "【待报告组审】", "TPS：50%；CPS：52",
+    ],
 }
 
 
@@ -237,6 +241,18 @@ def run_golden_case(
         excel_file = Path(built_input)
         excel_data = None
     template_file = _resolve_template_file(opts)
+    if panel == "lung_588_pdl1" and opts.template_file:
+        # Reviewed layouts use distinct titles and separate vs. parenthesized scores.
+        package = get_panel_registry().get(panel).package
+        for key, title in (
+            ("lung_588_pdl1_golden_template_v0", "肺癌588基因+PD-L1检测"),
+            ("lung_588_pdl1_historical_golden_v1", "肺癌588基因检测"),
+        ):
+            if template_file.resolve() == package.resolve_template_file(key).resolve():
+                expectations = dict(expectations, required_text=[
+                    title, *_LUNG_PDL1_REQUIRED_TEXT, "【待报告组审】", "TPS 50%，CPS 52",
+                ])
+                break
 
     generator = ReportGenerator(
         config_dir=opts.config_dir,
@@ -653,6 +669,7 @@ def build_lung_329_pdl1_golden_input(path: Path | str) -> GoldenCaseInput:
         panel_id="lung_329_pdl1",
         project_name="肺癌329基因+PD-L1",
         sample_id="SYN-L329-GOLDEN",
+        include_synthetic_neutral_cnv=True,
     )
 
 
@@ -663,6 +680,7 @@ def build_lung_588_pdl1_golden_input(path: Path | str) -> GoldenCaseInput:
         panel_id="lung_588_pdl1",
         project_name="肺癌588基因+PD-L1",
         sample_id="SYN-L588-GOLDEN",
+        include_synthetic_neutral_cnv=True,
     )
 
 
@@ -734,7 +752,7 @@ def _build_lung_pdl1_golden_input(
     # patient workbook or to the real derived-input validator.
     synthetic_cnv = [
         {"Gene": gene, "Status": "neutral"}
-        for gene in ("EGFR", "MDM2", "MDM4", "CCND1", "FGF3", "FGF4", "FGF19")
+        for gene in ("EGFR", "MDM2", "MDM4", "CCND1", "FGF3", "FGF4", "FGF19", "MET", "ERBB2")
     ]
     synthetic_pgx = [{
         "药物": "顺铂（cisplatin）", "Gene": "ERCC1", "Locus": "rsTEST",

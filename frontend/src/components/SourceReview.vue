@@ -1,0 +1,81 @@
+<template>
+  <details v-if="issues.length || records.length || gaps.length || summary.ihc" class="source-review">
+    <summary>
+      核对来源
+      <span v-if="issues.length"> · 历史知识 {{ issues.length }} 项（{{ isolated ? '已隔离' : '保留原文' }}）</span>
+      <span v-if="records.length"> · CNV {{ records.length }} 个基因</span>
+      <span v-if="gaps.length"> · 靶药规则未匹配 {{ gaps.length }} 个位点</span>
+      <span v-if="summary.ihc"> · PD-L1 {{ summary.ihc.result }}</span>
+    </summary>
+    <p v-if="summary.ihc">
+      {{ summary.ihc.row ? '送样表第 ' + summary.ihc.sheet + ' 张表第 ' + summary.ihc.row + ' 行'
+        : summary.ihc.source === 'form' ? '手填结果' : '未提供免疫组化结果' }}
+      · 抗体 {{ summary.ihc.clone }} · TPS {{ summary.ihc.tps }} · CPS {{ summary.ihc.cps }}
+    </p>
+    <ul v-if="gaps.length">
+      <li v-for="gap in gaps" :key="gap.gene + gap.variant_site">
+        <strong>{{ gap.gene }} {{ gap.variant_site }}</strong>
+        {{ gap.gene_class }}位点已检出，未匹配可用靶药规则，药物栏显示“--”。
+      </li>
+    </ul>
+    <ul v-if="issues.length">
+      <li v-for="item in issues" :key="item.issue_id">
+        <strong>{{ item.gene }} · {{ fields[item.field] || item.field }}</strong>
+        <span>{{ item.reason === 'source_scope' ? '来自肠癌专属列' : item.matched_terms.join('、') }}</span>
+        <small v-if="!item.sources.length">未定位到来源，请核对原文</small>
+        <small v-for="source in item.sources" :key="source.file + source.location">
+          {{ source.match === 'selected' ? '来源' : '候选来源' }} {{ source.file }} · {{ source.location }}
+        </small>
+      </li>
+    </ul>
+    <ul v-if="records.length">
+      <li v-for="row in records" :key="row.gene">
+        <strong>{{ row.gene }}</strong> {{ states[row.state || ''] || '来源记录待核对' }}
+        <small v-for="(entry, index) in row.records" :key="index">
+          Cnv {{ entry.row ? '第 ' + entry.row + ' 行' : '未标行号' }} · {{ entry.field || '未提供状态' }}
+        </small>
+      </li>
+    </ul>
+  </details>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+import type { ReportSummary } from '@/api/report'
+
+const props = defineProps<{ summary: ReportSummary }>()
+const fields: Record<string, string> = {
+  intro: '基因简介', mutation_analysis: '变异解析', mutation_narrative: '变异解析',
+  fixed_domain_text: '结构域', relation: '药物关联', clinical: '临床解析',
+}
+const states: Record<string, string> = {
+  missing_sheet: '未提供 Cnv 表', unavailable: '工作表不可用', empty: '仅有表头',
+  no_match: '未列出该基因', conflict: '状态冲突', unknown: '状态待解释',
+}
+const gaps = computed(() => props.summary.targeted_evidence_gaps || [])
+const isolated = computed(() => props.summary.knowledge_review?.action === 'suppress_unsafe_fields')
+const issues = computed(() => {
+  const rows = props.summary.knowledge_review?.rows || []
+  return [...new Map(rows.map(item => [item.issue_id, item])).values()]
+})
+const records = computed(() => {
+  const cnv = props.summary.cnv_sources
+  return (cnv?.review_genes || []).map(gene => ({ gene, ...cnv?.genes?.[gene] }))
+})
+</script>
+
+<style scoped>
+.source-review {
+  margin: 12px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--el-border-color);
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+summary { cursor: pointer; font-weight: 600; }
+li + li { margin-top: 6px; }
+strong { margin-right: 8px; }
+small { display: block; color: var(--el-text-color-regular); font-size: 13px; }
+</style>

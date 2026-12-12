@@ -4,15 +4,16 @@ display_name: "子宫内膜癌分子分型29基因"
 version: "0.0.1"
 status: "draft"
 description: >
-  Endometrial cancer 子宫内膜癌分子分型29基因 panel package. B-track pilot:
-  the golden template is variableized from a reviewed final report (PII scrubbed)
-  with high-confidence scalar fields only (patient identity, age, sample type,
-  diagnosis, MSI result). Per-variant analysis tables, drug tables, the germline
-  (遗传性肿瘤) sections and the per-variant narrative remain as the reviewed
-  report's static content (editable boilerplate). Reuses the CRC report pipeline
-  to prove end-to-end plumbing + PII safety. Endometrial-specific dynamic wiring
-  (MSI-only biomarker, somatic/germline variant split, Lynch sections, 29-gene
-  list) is A-track follow-up. NOT production-ready.
+  子宫内膜癌分子分型29基因评审稿。按终版附录限定范围，分表转录变异与胚系结果。
+  分型、解读、风险及用药结论仅使用显式来源，缺失项显示未提供。
+naming:
+  output_pattern: '{patient_name}_{sample_id}_{project_name}_{report_date}_评审草稿.docx'
+release_governance:
+  review_only: true
+batch_generation:
+  enabled: false
+  clinical_info_mode: per_case_required
+  reason: "分型与遗传风险需逐病例核实。"
 
 aliases:
   - "endometrial_29"
@@ -33,15 +34,24 @@ project_detector_rules:
         - "子宫内膜癌分子分型29基因检测"
       weight: 1
 
-# Reuse the CRC enhancer (panel-parameterized) for the MVP, as lung_329 does.
-enhancer: "reportgen.core.enhancer_registry:CRC358Enhancer"
+enhancer: "reportgen.core.endometrial_review:EndometrialReviewEnhancer"
 
-default_template: "endometrial_29_golden_template_v0"
+default_template: "endometrial_29_review_v1"
 templates:
+  - id: "endometrial_29_review_v1"
+    file: "templates/endometrial_29_review_v1.docx"
+    version: "0.1.0"
+    status: "draft"
+    label: "子宫内膜癌29基因分型评审稿"
+    processors:
+      - "blank_page_cleanup"
+      - "toc_refresh"
+      - "final_refresh_cleanup"
+      - "underlines_and_styles"
   - id: "endometrial_29_golden_template_v0"
     file: "templates/endometrial_29_golden_template_v0.docx"
     version: "0.0.1"
-    status: "draft"
+    status: "deprecated"
     description: "Endometrial 29-gene golden template (variableized from a reviewed final report, scalars only)."
     processors:
       - "part3_formatted_sections"
@@ -58,6 +68,7 @@ mappings:
   default: "config/mapping.yaml"
 
 rules:
+  assayed_genes: "rules/assayed_genes.yaml"
   panel_rules: "rules/crc.yaml"
   report_text: "rules/report_text.yaml"
   biomarkers: "rules/biomarkers.yaml"
@@ -70,7 +81,22 @@ rules:
 input_contract:
   required_tables:
     - "Variations"
+  optional_source_fields:
+    endo_subtype: ["分子分型"]
+    endo_risk: ["遗传风险提示"]
+    endo_msi_note: ["MSI结果解读"]
+    endo_interpretation: ["检测结果解析"]
+    endo_drug_note: ["用药提示"]
+    dna_amount: ["DNA总量"]
+    avg_depth: ["平均深度", "平均测序深度"]
+    mapping_rate: ["比对率"]
+    q30: ["Q30"]
+    qc_overall: ["样本及数据总体质量"]
+  case_result_fields: ["endo_subtype", "endo_risk", "endo_msi_note", "endo_interpretation", "endo_drug_note"]
+  missing_source_defaults:
+    sample_type: "未提供"
   optional_tables:
+    - "Hereditary_tumor"
     - "Msisensor"
     - "QC"
     - "Cnv"
@@ -90,6 +116,7 @@ input_contract:
       allowed_values: ["MSS", "MSI-L", "MSI-H", "未检测"]
 
 template_contract:
+  required_lists: ["endo_variants", "endo_germline"]
   required_variables:
     - "patient_name"
     - "report_number"
@@ -115,6 +142,7 @@ processors:
 
 golden_cases:
   - id: "endometrial_29_smoke_generation"
-    command: "pytest backend/tests/test_endometrial29_smoke.py -q"
+    runner: "backend.tests.test_endometrial29_e2e:test_endometrial29_web_review_template"
+    command: "python -m pytest backend/tests/test_endometrial29_e2e.py -k web_review -q"
     synthetic: true
-    expected_qa_status: "PASS"
+    expected_qa_status: "WARN"

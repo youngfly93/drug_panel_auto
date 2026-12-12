@@ -1,0 +1,158 @@
+schema_version: '1.0'
+panel_id: crc_166_msi
+rule_id: panel
+version: 0.1.0
+updated: '2026-11-30'
+status: draft
+description: 结直肠癌166基因+MSI draft variant membership and display contract.
+variant_filter:
+  columns:
+  - ExistIn552
+  allowed_values:
+  - Ⅰ类
+  - Ⅱ类
+  - Ⅲ类
+class_i_genes: []
+class_ii_genes: []
+important_genes:
+- AKT1
+- ALK
+- APC
+- AR
+- ARID1A
+- ATM
+- ATR
+- ATRX
+- B2M
+- BAP1
+- BARD1
+- BCL2
+- BCL2L11
+- BLM
+- BMPR1A
+- BRAF
+- BRCA1
+- BRCA2
+- BRD4
+- BRIP1
+panel_display_genes:
+- name: AKT1
+  transcript: ''
+  chromosome: ''
+- name: ALK
+  transcript: ''
+  chromosome: ''
+- name: APC
+  transcript: ''
+  chromosome: ''
+- name: AR
+  transcript: ''
+  chromosome: ''
+- name: ARID1A
+  transcript: ''
+  chromosome: ''
+- name: ATM
+  transcript: ''
+  chromosome: ''
+- name: ATR
+  transcript: ''
+  chromosome: ''
+- name: ATRX
+  transcript: ''
+  chromosome: ''
+- name: B2M
+  transcript: ''
+  chromosome: ''
+- name: BAP1
+  transcript: ''
+  chromosome: ''
+- name: BARD1
+  transcript: ''
+  chromosome: ''
+- name: BCL2
+  transcript: ''
+  chromosome: ''
+- name: BCL2L11
+  transcript: ''
+  chromosome: ''
+- name: BLM
+  transcript: ''
+  chromosome: ''
+- name: BMPR1A
+  transcript: ''
+  chromosome: ''
+- name: BRAF
+  transcript: ''
+  chromosome: ''
+- name: BRCA1
+  transcript: ''
+  chromosome: ''
+- name: BRCA2
+  transcript: ''
+  chromosome: ''
+- name: BRD4
+  transcript: ''
+  chromosome: ''
+- name: BRIP1
+  transcript: ''
+  chromosome: ''
+- name: BTK
+  transcript: ''
+  chromosome: ''
+- name: CCND1
+  transcript: ''
+  chromosome: ''
+- name: CCND2
+  transcript: ''
+  chromosome: ''
+- name: CCNE1
+  transcript: ''
+  chromosome: ''
+- name: CD274
+  transcript: ''
+  chromosome: ''
+- name: CD79B
+  transcript: ''
+  chromosome: ''
+- name: CDA
+  transcript: ''
+  chromosome: ''
+- name: CDH1
+  transcript: ''
+  chromosome: ''
+- name: CDK12
+  transcript: ''
+  chromosome: ''
+- name: CDK4
+  transcript: ''
+  chromosome: ''
+- name: CDK6
+  transcript: ''
+  chromosome: ''
+- name: CDKN2A
+  transcript: ''
+  chromosome: ''
+- name: CHEK1
+  transcript: ''
+  chromosome: ''
+- name: CHEK2
+  transcript: ''
+  chromosome: ''
+- name: CREBBP
+  transcript: ''
+  chromosome: ''
+- name: CTNNB1
+  transcript: ''
+  chromosome: ''
+- name: DDR2
+  transcript: ''
+  chromosome: ''
+- name: DNMT3A
+  transcript: ''
+  chromosome: ''
+- name: EGFR
+  transcript: ''
+  chromosome: ''
+- name: EP300
+  transcript: ''
+  chromosome: ''

@@ -92,6 +92,7 @@ candidate_profiles:
     allowed_display_values:
       - "阳性（高表达）"
       - "阳性（低表达）"
+      - "阳性"
       - "阴性"
     report_method_notice: >
       原始记录未提供抗体克隆、染色平台及显色系统；本报告仅转录TPS、CPS和

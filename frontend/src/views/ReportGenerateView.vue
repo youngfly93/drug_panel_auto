@@ -1,12 +1,28 @@
 <template>
-  <div>
-    <h2>生成报告</h2>
+  <div class="generate-page">
+    <header class="generation-head">
+      <div>
+        <h2>生成报告</h2>
+        <p>{{ batchMode ? '逐份识别检测项目，集中查看每份报告的进度。' : '上传检测结果，核对项目信息和报告模板。' }}</p>
+      </div>
+      <div class="mode-switch" role="group" aria-label="生成方式">
+        <button type="button" :aria-pressed="!batchMode" @click="batchMode = false">
+          <el-icon><Document /></el-icon>单份生成
+        </button>
+        <button type="button" :aria-pressed="batchMode" @click="batchMode = true">
+          <el-icon><Files /></el-icon>批量生成
+        </button>
+      </div>
+    </header>
+    <el-alert v-if="catalogError" type="error" show-icon :closable="false" :title="catalogError">
+      <el-button link type="primary" @click="loadCatalog">重新加载目录</el-button>
+    </el-alert>
 
-    <el-card shadow="hover" style="margin-bottom: 20px">
+    <el-card v-show="batchMode" class="batch-card" shadow="never">
       <template #header>
         <div class="batch-head">
-          <strong>生产批量生成</strong>
-          <el-tag size="small" type="warning">多 Excel</el-tag>
+          <strong>上传多个检测文件</strong>
+          <el-tag size="small">.xlsx</el-tag>
         </div>
       </template>
       <div class="batch-controls">
@@ -22,11 +38,11 @@
           <el-icon class="el-icon--upload" :size="34"><UploadFilled /></el-icon>
           <div class="el-upload__text">拖拽多个 Excel 到此处，或<em>点击选择</em></div>
           <template #tip>
-            <div class="el-upload__tip">适合生产批量出报告；临时文件 ._* / ~$ 会被拒绝。</div>
+            <div class="el-upload__tip">每个文件独立识别项目。需逐例填写专项结果的项目请使用单份生成。</div>
           </template>
         </el-upload>
         <div class="batch-options">
-          <el-select v-model="batchProjectType" placeholder="项目类型（可自动识别）" clearable>
+          <el-select v-model="batchProjectType" placeholder="项目类型（可自动识别）" :loading="catalogLoading" filterable clearable>
             <el-option
               v-for="option in batchGenerationProjectOptions"
               :key="option.value"
@@ -56,13 +72,15 @@
           <el-button
             type="primary"
             :loading="batchGenerating"
-            :disabled="!batchFiles.length"
+            :disabled="!batchFiles.length || !batchGenerationProjectOptions.length || (!!batchProjectType && !panelFor(batchProjectType)?.batch_enabled)"
             @click="startBatchGenerate"
           >
             批量生成
           </el-button>
         </div>
       </div>
+      <el-alert v-if="batchReview" type="warning" show-icon :closable="false"
+        title="该项目仅生成逐例评审稿，请核对每份报告的项目与检测结果。" />
       <div v-if="batchTask" class="batch-progress">
         <div class="batch-progress-title">
           <strong>{{ statusLabel(batchTask.status) }}</strong>
@@ -146,398 +164,454 @@
       </div>
     </el-card>
 
-    <!-- Step 1: Upload Excel -->
-    <el-card shadow="hover" style="margin-bottom: 20px">
-      <template #header><strong>1. 上传 Excel 文件</strong></template>
-      <el-upload
-        drag
-        accept=".xlsx"
-        v-loading="excelStore.loading"
-        element-loading-text="正在上传并解析 Excel，请稍候..."
-        :disabled="excelStore.loading"
-        :auto-upload="false"
-        :show-file-list="false"
-        @change="handleFileChange"
-      >
-        <el-icon class="el-icon--upload" :size="40"><UploadFilled /></el-icon>
-        <div class="el-upload__text">
-          <template v-if="excelStore.loading">
-            正在解析 Excel，请稍候...
-          </template>
-          <template v-else>
-            拖拽文件到此处，或<em>点击上传</em>
-          </template>
-        </div>
-        <template #tip>
-          <div class="el-upload__tip">仅支持 .xlsx 格式的基因检测 Excel 文件</div>
-        </template>
-      </el-upload>
-
-      <el-alert
-        v-if="uploadStatusMessage"
-        :title="uploadStatusMessage"
-        :type="uploadStatusType"
-        show-icon
-        :closable="false"
-        style="margin-top: 12px"
-      />
-
-      <div v-if="excelStore.upload" style="margin-top: 16px">
-        <el-descriptions :column="3" border size="small">
-          <el-descriptions-item label="文件名">{{ excelStore.upload.original_filename }}</el-descriptions-item>
-          <el-descriptions-item label="大小">{{ (excelStore.upload.file_size_bytes / 1024).toFixed(1) }} KB</el-descriptions-item>
-          <el-descriptions-item label="Sheet 数量">{{ excelStore.upload.sheet_names.length }}</el-descriptions-item>
-          <el-descriptions-item label="检测项目类型">
-            <el-tag v-if="projectType" :type="isManualProjectSelection ? 'warning' : 'success'">
-              {{ selectedProjectDisplayName }}
-            </el-tag>
-            <el-tag v-else type="warning">未识别</el-tag>
-          </el-descriptions-item>
-          <el-descriptions-item label="识别置信度">
-            {{ detectionConfidenceLabel }}
-          </el-descriptions-item>
-          <el-descriptions-item label="报告模板">
-            {{ selectedTemplateLabel }}
-          </el-descriptions-item>
-        </el-descriptions>
-
-        <div class="production-check">
-          <div class="check-head">
-            <div>
-              <strong>生成前核对</strong>
-              <span>{{ productionCheckSubtitle }}</span>
-            </div>
-            <el-tag :type="productionReadiness.type" size="large">
-              {{ productionReadiness.label }}
-            </el-tag>
+    <div v-show="!batchMode" :class="{ 'upload-start': !excelStore.upload }">
+      <!-- Step 1: Upload Excel -->
+      <el-card class="upload-card" shadow="never" style="margin-bottom: 20px">
+        <template #header><strong><span class="step-number">1</span>上传 Excel 文件</strong></template>
+        <el-upload
+          drag
+          accept=".xlsx"
+          v-loading="excelStore.loading"
+          element-loading-text="正在上传并解析 Excel，请稍候..."
+          :disabled="excelStore.loading"
+          :auto-upload="false"
+          :show-file-list="false"
+          @change="handleFileChange"
+        >
+          <div class="upload-symbol" aria-hidden="true">
+            <el-icon><Document /></el-icon><span><el-icon><Top /></el-icon></span>
           </div>
-
-          <div class="check-grid">
-            <div v-for="item in productionCheckCards" :key="item.label" class="check-card">
-              <span>{{ item.label }}</span>
-              <strong>{{ item.value }}</strong>
-              <em>{{ item.detail }}</em>
-            </div>
+          <div class="el-upload__text">
+            <template v-if="excelStore.loading">
+              正在解析 Excel，请稍候...
+            </template>
+            <template v-else>
+              拖拽文件到此处，或<em>点击上传</em>
+            </template>
           </div>
+          <div class="upload-hint">支持 .xlsx 格式的基因检测结果</div>
+        </el-upload>
 
-          <div v-if="deliveryRiskItems.length" class="risk-panel">
-            <div class="risk-title">
-              <strong>交付风险提示</strong>
-              <span>{{ deliveryRiskItems.length }} 项需确认</span>
+        <el-alert
+          v-if="uploadStatusMessage"
+          :title="uploadStatusMessage"
+          :type="uploadStatusType"
+          show-icon
+          :closable="false"
+          style="margin-top: 12px"
+        />
+
+        <div v-if="excelStore.upload" style="margin-top: 16px">
+          <el-descriptions :column="3" border size="small">
+            <el-descriptions-item label="文件名">{{ excelStore.upload.original_filename }}</el-descriptions-item>
+            <el-descriptions-item label="大小">{{ (excelStore.upload.file_size_bytes / 1024).toFixed(1) }} KB</el-descriptions-item>
+            <el-descriptions-item label="Sheet 数量">{{ excelStore.upload.sheet_names.length }}</el-descriptions-item>
+            <el-descriptions-item label="检测项目类型">
+              <el-tag v-if="projectType" :type="isManualProjectSelection ? 'warning' : 'success'">
+                {{ selectedProjectDisplayName }}
+              </el-tag>
+              <el-tag v-else type="warning">未识别</el-tag>
+            </el-descriptions-item>
+            <el-descriptions-item label="识别置信度">
+              {{ detectionConfidenceLabel }}
+            </el-descriptions-item>
+            <el-descriptions-item label="报告模板">
+              {{ selectedTemplateLabel }}
+            </el-descriptions-item>
+          </el-descriptions>
+
+          <div class="production-check">
+            <div class="check-head">
+              <div>
+                <strong>生成前核对</strong>
+                <span>{{ productionCheckSubtitle }}</span>
+              </div>
+              <el-tag :type="productionReadiness.type" size="large">
+                {{ productionReadiness.label }}
+              </el-tag>
             </div>
-            <div class="risk-list">
-              <div v-for="item in deliveryRiskItems" :key="item.key" class="risk-item">
-                <el-tag size="small" :type="item.type">{{ item.level }}</el-tag>
-                <span>{{ item.message }}</span>
+
+            <div class="check-grid">
+              <div v-for="item in productionCheckCards" :key="item.label" class="check-card">
+                <span>{{ item.label }}</span>
+                <strong>{{ item.value }}</strong>
+                <em>{{ item.detail }}</em>
+              </div>
+            </div>
+
+            <div v-if="deliveryRiskItems.length" class="risk-panel">
+              <div class="risk-title">
+                <strong>交付风险提示</strong>
+                <span>{{ deliveryRiskItems.length }} 项需确认</span>
+              </div>
+              <div class="risk-list">
+                <div v-for="item in deliveryRiskItems" :key="item.key" class="risk-item">
+                  <el-tag size="small" :type="item.type">{{ item.level }}</el-tag>
+                  <span>{{ item.message }}</span>
+                </div>
               </div>
             </div>
           </div>
+
+          <!-- Validation warnings -->
+          <div v-if="excelStore.upload.validation_warnings?.length" style="margin-top: 12px">
+            <el-alert
+              v-for="(w, i) in excelStore.upload.validation_warnings"
+              :key="i"
+              :title="w.message"
+              :type="w.level === 'error' ? 'error' : w.level === 'warning' ? 'warning' : 'info'"
+              show-icon
+              :closable="false"
+              style="margin-bottom: 4px"
+            />
+          </div>
+
+          <el-checkbox
+            v-if="isolateHistory || selectedPreview?.knowledge_review?.action === 'warn_only'"
+            v-model="isolateHistory"
+            :disabled="generating"
+          >
+            生成隔离评审稿，隐藏适用范围待核实的历史段落
+          </el-checkbox>
+          <div v-if="form.ready.value && !selectedPreview" class="upload-preview">
+            <el-button :loading="previewBusy" @click="refreshPreview">刷新结果预览</el-button>
+            <span role="status">{{ previewError || (previewBusy ? '正在按当前输入核对结果' : '输入已更新，请刷新预览') }}</span>
+          </div>
+          <div v-if="selectedPreview" class="upload-preview">
+            <div class="preview-title">
+              <strong>当前结果预览 · {{ selectedPreview.template?.id || selectedTemplateLabel }}</strong>
+              <el-tag size="small" type="info">生成前</el-tag>
+            </div>
+            <SourceReview :summary="selectedPreview" />
+            <div class="preview-metrics">
+              <div v-for="metric in previewMetricCards" :key="metric.label" class="preview-metric">
+                <span>{{ metric.label }}</span>
+                <strong>{{ metric.value }}</strong>
+              </div>
+            </div>
+            <div class="preview-biomarkers">
+              <div v-for="item in previewBiomarkerCards" :key="item.label">
+                <span>{{ item.label }}</span>
+                <strong>{{ item.value }}</strong>
+                <em>{{ item.detail }}</em>
+              </div>
+            </div>
+            <el-alert
+              v-if="previewManualReviewItems.length"
+              :title="previewManualReviewItems.join('；')"
+              type="warning"
+              show-icon
+              :closable="false"
+              class="preview-alert"
+            />
+            <div class="preview-tables">
+              <div>
+                <div class="preview-table-title">
+                  关键变异
+                  <span v-if="previewVariantTotalText">{{ previewVariantTotalText }}</span>
+                </div>
+                <el-table :data="previewVariantRows" size="small" border>
+                  <el-table-column prop="gene" label="基因" width="100" show-overflow-tooltip />
+                  <el-table-column prop="variant_site" label="变异" min-width="190" show-overflow-tooltip />
+                  <el-table-column prop="classification" label="等级" width="90" show-overflow-tooltip />
+                  <el-table-column prop="frequency" label="丰度" width="90" show-overflow-tooltip />
+                  <el-table-column prop="benefit_drugs" label="获益药物" min-width="150" show-overflow-tooltip />
+                  <el-table-column prop="caution_drugs" label="耐药/慎用" min-width="150" show-overflow-tooltip />
+                </el-table>
+              </div>
+              <div>
+                <div class="preview-table-title">
+                  用药提示
+                  <span v-if="previewDrugTotalText">{{ previewDrugTotalText }}</span>
+                </div>
+                <el-table :data="previewDrugRows" size="small" border>
+                  <el-table-column prop="gene" label="基因" width="100" show-overflow-tooltip />
+                  <el-table-column prop="variant_site" label="变异" min-width="180" show-overflow-tooltip />
+                  <el-table-column prop="benefit_drugs" label="潜在获益" min-width="160" show-overflow-tooltip />
+                  <el-table-column prop="caution_drugs" label="耐药/慎用" min-width="160" show-overflow-tooltip />
+                </el-table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sheet tabs preview -->
+          <el-tabs
+            v-if="excelStore.sheets.length > 0 && excelStore.isPersistentUpload"
+            style="margin-top: 12px"
+          >
+            <el-tab-pane
+              v-for="sheet in excelStore.sheets"
+              :key="sheet.name"
+              :label="`${sheet.name} (${sheet.rows}行)`"
+              :name="sheet.name"
+              lazy
+            >
+              <SheetPreview :upload-id="excelStore.upload!.upload_id" :sheet-name="sheet.name" />
+            </el-tab-pane>
+          </el-tabs>
+          <el-alert
+            v-else-if="excelStore.sheets.length > 0"
+            type="info"
+            show-icon
+            :closable="false"
+            style="margin-top: 12px"
+            :title="`已识别 ${excelStore.sheets.length} 个 Sheet。当前使用${generationMode === 'async' ? '后台异步' : '无状态'}生成模式。`"
+          />
+        </div>
+      </el-card>
+
+      <aside v-if="!excelStore.upload" class="surface workflow">
+        <h3>生成流程</h3>
+        <ol>
+          <li><strong>上传检测结果</strong><p>选择一个样本的 Excel 文件，系统会尝试识别项目。</p></li>
+          <li><strong>核对临床信息</strong><p>确认项目和模板，按需补充送样表或免疫组化结果。</p></li>
+          <li><strong>生成与复核</strong><p>在任务详情中查看质控结果，核对后下载 Word 报告。</p></li>
+        </ol>
+        <router-link to="/tasks">查看任务队列 <el-icon><Right /></el-icon></router-link>
+      </aside>
+
+      <!-- Step 2: Clinical Info Form -->
+      <el-card v-if="excelStore.upload" shadow="hover" style="margin-bottom: 20px">
+        <template #header>
+          <div style="display: flex; justify-content: space-between; align-items: center">
+            <strong><span class="step-number">2</span>临床信息</strong>
+            <div style="display: flex; gap: 12px; align-items: center">
+              <el-select
+                v-model="projectType"
+                placeholder="项目类型"
+                style="width: 270px"
+                :loading="catalogLoading"
+                filterable clearable
+              >
+                <el-option
+                  v-for="option in singleGenerationProjectOptions"
+                  :key="option.value"
+                  :label="option.label"
+                  :value="option.value"
+                />
+              </el-select>
+              <el-select
+                v-if="templateOptions.length"
+                v-model="templateName"
+                placeholder="报告模板"
+                style="width: 270px"
+                clearable
+              >
+                <el-option
+                  v-for="option in templateOptions"
+                  :key="option.value"
+                  :label="option.label"
+                  :value="option.value"
+                />
+              </el-select>
+            </div>
+          </div>
+        </template>
+        <el-alert v-if="isReviewProject" type="warning" show-icon :closable="false"
+          :title="selectedProject?.review_only ? '本项目仅生成评审草稿，未经同病例对照与复核，不得临床交付。' : '本项目处于评审阶段，请逐项核对检测结果。'" />
+        <div v-if="canAttachIhc" class="ihc-attachments">
+          <strong>PD-L1 免疫组化</strong>
+          <span>按送检编号匹配一条记录，也可在下方手填结果。</span>
+          <div>
+            <el-button :disabled="generating" @click="ihcPicker?.click()">选择送样表 .xlsx</el-button>
+            <input ref="ihcPicker" hidden type="file" accept=".xlsx" @change="chooseIhcWorkbook" />
+            <span v-if="ihcWorkbook">{{ ihcWorkbook.name }}</span>
+            <el-button v-if="ihcWorkbook" text :disabled="generating" @click="ihcWorkbook = undefined">
+              移除表格
+            </el-button>
+          </div>
+          <el-form v-if="ihcImageField && form.ready.value" label-position="top" :disabled="generating">
+            <FieldRenderer :key="imageInputVersion" :field="ihcImageField"
+              @upload-busy="ihcImageBusy = $event" :model-value="form.formData.pdl1_image_path"
+              :error="form.errors.value.pdl1_image_path"
+              @update:model-value="form.setValue('pdl1_image_path', $event)" />
+          </el-form>
+          <span v-if="ihcImageBusy" role="status">正在校验病例图片</span>
+          <span v-else-if="previewError" role="alert">{{ previewError }}</span>
+          <span v-else-if="selectedPreview?.ihc" role="status">
+            {{ selectedPreview.ihc.row ? '送样表第 ' + selectedPreview.ihc.sheet + ' 张表第 '
+              + selectedPreview.ihc.row + ' 行' : '当前结果' }}
+            · TPS {{ selectedPreview.ihc.tps }} · CPS {{ selectedPreview.ihc.cps }}
+            · {{ selectedPreview.ihc.result }} · 抗体 {{ selectedPreview.ihc.clone }}
+          </span>
+          <span v-else-if="ihcWorkbook" role="status">正在核对送检编号与送样表</span>
+        </div>
+        <DynamicClinicalForm
+          :schema="clinicalSchema"
+          :form-data="form.formData"
+          :errors="form.errors.value"
+          :loading="form.loading.value"
+          @update-field="form.setValue"
+        />
+        <el-alert
+          v-if="(excelStore.upload?.family_choices?.length || 0) > 1"
+          title="Excel 只识别 NGS 家族，不代表已做 PD-L1。请按订单选择项目类型；填写 PD-L1 结果或来源后会选择同族含 PD-L1 产品。"
+          type="info"
+          show-icon
+          :closable="false"
+          style="margin-top: 12px"
+        />
+        <el-alert
+          v-if="enrichmentMessage"
+          :title="enrichmentMessage"
+          :type="excelStore.patientEnrichment?.found ? 'success' : 'warning'"
+          show-icon
+          :closable="false"
+          style="margin-top: 12px"
+        />
+        <el-alert
+          v-for="(warning, i) in excelStore.patientEnrichment?.warnings || []"
+          :key="`enrichment-warning-${i}`"
+          :title="warning"
+          type="warning"
+          show-icon
+          :closable="false"
+          style="margin-top: 8px"
+        />
+      </el-card>
+
+      <!-- Step 3: Generate -->
+      <el-card v-if="excelStore.upload" shadow="hover">
+        <template #header><strong><span class="step-number">3</span>生成报告</strong></template>
+        <el-checkbox
+          v-if="canUseGoldenMode"
+          v-model="singleReferenceGateRequired"
+          style="margin-right: 16px"
+        >
+          金标准验收（未命中基准即阻断）
+        </el-checkbox>
+        <el-button
+          type="primary"
+          size="large"
+          :loading="generating"
+          :disabled="!canGenerate"
+          @click="handleGenerate"
+        >
+          {{ generating ? '提交中' : '生成报告' }}
+        </el-button>
+
+        <div v-if="singleTask && !result" class="single-progress">
+          <div class="single-progress-title">
+            <strong>{{ statusLabel(singleTask.status) }}</strong>
+            <span>
+              任务 {{ shortTaskId(singleTask.id) }}
+              <template v-if="singleTask.duration_seconds">
+                · {{ singleTask.duration_seconds.toFixed(1) }}s
+              </template>
+            </span>
+          </div>
+          <el-progress
+            :percentage="100"
+            :indeterminate="!['failed', 'completed', 'cancelled'].includes(singleTask.status)"
+            :status="singleTask.status === 'failed' ? 'exception' : singleTask.status === 'completed' ? 'success' : undefined"
+            :show-text="false"
+          />
+          <div class="single-stage-label">{{ singleStageLabel }}</div>
+          <div class="single-actions">
+            <el-button @click="$router.push(`/tasks/${singleTask.id}`)">
+              {{ isReviewProject ? '查看草稿与审核状态' : '查看任务详情' }}
+            </el-button>
+            <el-popconfirm
+              v-if="singleTask.status === 'running' || singleTask.status === 'pending'"
+              title="确认取消当前报告生成任务？"
+              @confirm="cancelCurrentSingle"
+            >
+              <template #reference>
+                <el-button type="danger" plain :loading="singleCancelling">取消任务</el-button>
+              </template>
+            </el-popconfirm>
+          </div>
         </div>
 
-        <!-- Validation warnings -->
-        <div v-if="excelStore.upload.validation_warnings?.length" style="margin-top: 12px">
+        <!-- Result -->
+        <div v-if="result" style="margin-top: 16px">
+          <el-result
+            :icon="result.success ? 'success' : 'error'"
+            :title="result.success ? '报告生成成功' : '报告生成失败'"
+            :sub-title="result.duration_seconds ? `耗时 ${result.duration_seconds.toFixed(1)} 秒` : ''"
+          >
+            <template #extra>
+              <el-button
+                v-if="result.success && result.task_id"
+                type="primary"
+                :loading="singleDownloading"
+                @click="downloadGenerated(result)"
+              >
+                {{ singleDownloading
+                  ? '正在下载'
+                  : isReviewProject
+                    ? '下载报告草稿'
+                    : '下载报告' }}
+              </el-button>
+              <el-button
+                v-if="result.task_id"
+                @click="$router.push(`/tasks/${result.task_id}`)"
+              >
+                {{ isReviewProject ? '查看质控与审核状态' : '查看质控详情' }}
+              </el-button>
+            </template>
+          </el-result>
+          <div v-if="singleDownloadStatus" class="download-status">
+            {{ singleDownloadStatus }}
+          </div>
           <el-alert
-            v-for="(w, i) in excelStore.upload.validation_warnings"
+            v-if="result.success && isReviewProject"
+            title="已生成评审草稿，可下载 Word 核对内容并在任务详情记录审核意见。"
+            type="info"
+            show-icon
+            :closable="false"
+            style="margin-bottom: 8px"
+          />
+          <el-alert
+            v-if="result.qa_status"
+            :title="`QA 状态：${result.qa_status}`"
+            :type="result.qa_status === 'PASS' ? 'success' : result.qa_status === 'FAIL' ? 'error' : 'warning'"
+            show-icon
+            :closable="false"
+            style="margin-bottom: 8px"
+          />
+          <el-alert
+            v-if="result.diff_auto_ran"
+            :title="`自动 Diff：${result.diff_status || '-'}，基准：${result.diff_reference_name || result.diff_reference_id || '-'}`"
+            :type="result.diff_gate_passed === false ? 'error' : result.diff_status === 'WARN' ? 'warning' : 'success'"
+            show-icon
+            :closable="false"
+            style="margin-bottom: 8px"
+          />
+          <el-alert
+            v-for="(err, i) in result.errors"
             :key="i"
-            :title="w.message"
-            :type="w.level === 'error' ? 'error' : w.level === 'warning' ? 'warning' : 'info'"
+            :title="err"
+            type="error"
+            show-icon
+            :closable="false"
+            style="margin-bottom: 4px"
+          />
+          <el-alert
+            v-for="(warn, i) in result.warnings"
+            :key="'w' + i"
+            :title="warn"
+            type="warning"
             show-icon
             :closable="false"
             style="margin-bottom: 4px"
           />
         </div>
-
-        <div v-if="excelStore.previewSummary" class="upload-preview">
-          <div class="preview-title">
-            <strong>上传后结果预览</strong>
-            <el-tag size="small" type="info">生成前</el-tag>
-          </div>
-          <div class="preview-metrics">
-            <div v-for="metric in previewMetricCards" :key="metric.label" class="preview-metric">
-              <span>{{ metric.label }}</span>
-              <strong>{{ metric.value }}</strong>
-            </div>
-          </div>
-          <div class="preview-biomarkers">
-            <div v-for="item in previewBiomarkerCards" :key="item.label">
-              <span>{{ item.label }}</span>
-              <strong>{{ item.value }}</strong>
-              <em>{{ item.detail }}</em>
-            </div>
-          </div>
-          <el-alert
-            v-if="previewManualReviewItems.length"
-            :title="previewManualReviewItems.join('；')"
-            type="warning"
-            show-icon
-            :closable="false"
-            class="preview-alert"
-          />
-          <div class="preview-tables">
-            <div>
-              <div class="preview-table-title">
-                关键变异
-                <span v-if="previewVariantTotalText">{{ previewVariantTotalText }}</span>
-              </div>
-              <el-table :data="previewVariantRows" size="small" border>
-                <el-table-column prop="gene" label="基因" width="100" show-overflow-tooltip />
-                <el-table-column prop="variant_site" label="变异" min-width="190" show-overflow-tooltip />
-                <el-table-column prop="classification" label="等级" width="90" show-overflow-tooltip />
-                <el-table-column prop="frequency" label="丰度" width="90" show-overflow-tooltip />
-                <el-table-column prop="benefit_drugs" label="获益药物" min-width="150" show-overflow-tooltip />
-                <el-table-column prop="caution_drugs" label="耐药/慎用" min-width="150" show-overflow-tooltip />
-              </el-table>
-            </div>
-            <div>
-              <div class="preview-table-title">
-                用药提示
-                <span v-if="previewDrugTotalText">{{ previewDrugTotalText }}</span>
-              </div>
-              <el-table :data="previewDrugRows" size="small" border>
-                <el-table-column prop="gene" label="基因" width="100" show-overflow-tooltip />
-                <el-table-column prop="variant_site" label="变异" min-width="180" show-overflow-tooltip />
-                <el-table-column prop="benefit_drugs" label="潜在获益" min-width="160" show-overflow-tooltip />
-                <el-table-column prop="caution_drugs" label="耐药/慎用" min-width="160" show-overflow-tooltip />
-              </el-table>
-            </div>
-          </div>
-        </div>
-
-        <!-- Sheet tabs preview -->
-        <el-tabs
-          v-if="excelStore.sheets.length > 0 && excelStore.isPersistentUpload"
-          style="margin-top: 12px"
-        >
-          <el-tab-pane
-            v-for="sheet in excelStore.sheets"
-            :key="sheet.name"
-            :label="`${sheet.name} (${sheet.rows}行)`"
-            :name="sheet.name"
-            lazy
-          >
-            <SheetPreview :upload-id="excelStore.upload!.upload_id" :sheet-name="sheet.name" />
-          </el-tab-pane>
-        </el-tabs>
-        <el-alert
-          v-else-if="excelStore.sheets.length > 0"
-          type="info"
-          show-icon
-          :closable="false"
-          style="margin-top: 12px"
-          :title="`已识别 ${excelStore.sheets.length} 个 Sheet。当前使用${generationMode === 'async' ? '后台异步' : '无状态'}生成模式。`"
-        />
-      </div>
-    </el-card>
-
-    <!-- Step 2: Clinical Info Form -->
-    <el-card v-if="excelStore.upload" shadow="hover" style="margin-bottom: 20px">
-      <template #header>
-        <div style="display: flex; justify-content: space-between; align-items: center">
-          <strong>2. 临床信息</strong>
-          <div style="display: flex; gap: 12px; align-items: center">
-            <el-select
-              v-model="projectType"
-              placeholder="项目类型"
-              style="width: 250px"
-              clearable
-            >
-              <el-option
-                v-for="option in singleGenerationProjectOptions"
-                :key="option.value"
-                :label="option.label"
-                :value="option.value"
-              />
-            </el-select>
-            <el-select
-              v-if="templateOptions.length"
-              v-model="templateName"
-              placeholder="报告模板"
-              style="width: 270px"
-              clearable
-            >
-              <el-option
-                v-for="option in templateOptions"
-                :key="option.value"
-                :label="option.label"
-                :value="option.value"
-              />
-            </el-select>
-          </div>
-        </div>
-      </template>
-      <DynamicClinicalForm
-        :schema="form.schema.value"
-        :form-data="form.formData"
-        :errors="form.errors.value"
-        :loading="form.loading.value"
-        @update-field="form.setValue"
-      />
-      <el-alert
-        v-if="(excelStore.upload?.family_choices?.length || 0) > 1"
-        title="Excel 只识别 NGS 家族，不代表已做 PD-L1。请按订单选择项目类型；填写 PD-L1 结果或来源后会选择同族含 PD-L1 产品。"
-        type="info"
-        show-icon
-        :closable="false"
-        style="margin-top: 12px"
-      />
-      <el-alert
-        v-if="enrichmentMessage"
-        :title="enrichmentMessage"
-        :type="excelStore.patientEnrichment?.found ? 'success' : 'warning'"
-        show-icon
-        :closable="false"
-        style="margin-top: 12px"
-      />
-      <el-alert
-        v-for="(warning, i) in excelStore.patientEnrichment?.warnings || []"
-        :key="`enrichment-warning-${i}`"
-        :title="warning"
-        type="warning"
-        show-icon
-        :closable="false"
-        style="margin-top: 8px"
-      />
-    </el-card>
-
-    <!-- Step 3: Generate -->
-    <el-card v-if="excelStore.upload" shadow="hover">
-      <template #header><strong>3. 生成报告</strong></template>
-      <el-checkbox
-        v-if="canUseGoldenMode"
-        v-model="singleReferenceGateRequired"
-        style="margin-right: 16px"
-      >
-        金标准验收（未命中基准即阻断）
-      </el-checkbox>
-      <el-button
-        type="primary"
-        size="large"
-        :loading="generating"
-        :disabled="!canGenerate"
-        @click="handleGenerate"
-      >
-        {{ generating ? '提交中' : '生成报告' }}
-      </el-button>
-
-      <div v-if="singleTask && !result" class="single-progress">
-        <div class="single-progress-title">
-          <strong>{{ statusLabel(singleTask.status) }}</strong>
-          <span>
-            任务 {{ shortTaskId(singleTask.id) }}
-            <template v-if="singleTask.duration_seconds">
-              · {{ singleTask.duration_seconds.toFixed(1) }}s
-            </template>
-          </span>
-        </div>
-        <el-progress
-          :percentage="100"
-          :indeterminate="!['failed', 'completed', 'cancelled'].includes(singleTask.status)"
-          :status="singleTask.status === 'failed' ? 'exception' : singleTask.status === 'completed' ? 'success' : undefined"
-          :show-text="false"
-        />
-        <div class="single-stage-label">{{ singleStageLabel }}</div>
-        <div class="single-actions">
-          <el-button @click="$router.push(`/tasks/${singleTask.id}`)">
-            {{ isControlledLungProject ? '查看草稿与审核状态' : '查看任务详情' }}
-          </el-button>
-          <el-popconfirm
-            v-if="singleTask.status === 'running' || singleTask.status === 'pending'"
-            title="确认取消当前报告生成任务？"
-            @confirm="cancelCurrentSingle"
-          >
-            <template #reference>
-              <el-button type="danger" plain :loading="singleCancelling">取消任务</el-button>
-            </template>
-          </el-popconfirm>
-        </div>
-      </div>
-
-      <!-- Result -->
-      <div v-if="result" style="margin-top: 16px">
-        <el-result
-          :icon="result.success ? 'success' : 'error'"
-          :title="result.success ? '报告生成成功' : '报告生成失败'"
-          :sub-title="result.duration_seconds ? `耗时 ${result.duration_seconds.toFixed(1)} 秒` : ''"
-        >
-          <template #extra>
-            <el-button
-              v-if="result.success && result.task_id"
-              type="primary"
-              :loading="singleDownloading"
-              @click="downloadGenerated(result)"
-            >
-              {{ singleDownloading
-                ? '正在下载'
-                : isControlledLungProject
-                  ? '下载报告草稿'
-                  : '下载报告' }}
-            </el-button>
-            <el-button
-              v-if="result.task_id"
-              @click="$router.push(`/tasks/${result.task_id}`)"
-            >
-              {{ isControlledLungProject ? '查看质控与审核状态' : '查看质控详情' }}
-            </el-button>
-          </template>
-        </el-result>
-        <div v-if="singleDownloadStatus" class="download-status">
-          {{ singleDownloadStatus }}
-        </div>
-        <el-alert
-          v-if="result.success && isControlledLungProject"
-          title="肺癌待审草稿已生成，可先下载查看 Word；核对完成后可在任务详情记录审核状态。"
-          type="info"
-          show-icon
-          :closable="false"
-          style="margin-bottom: 8px"
-        />
-        <el-alert
-          v-if="result.qa_status"
-          :title="`QA 状态：${result.qa_status}`"
-          :type="result.qa_status === 'PASS' ? 'success' : result.qa_status === 'FAIL' ? 'error' : 'warning'"
-          show-icon
-          :closable="false"
-          style="margin-bottom: 8px"
-        />
-        <el-alert
-          v-if="result.diff_auto_ran"
-          :title="`自动 Diff：${result.diff_status || '-'}，基准：${result.diff_reference_name || result.diff_reference_id || '-'}`"
-          :type="result.diff_gate_passed === false ? 'error' : result.diff_status === 'WARN' ? 'warning' : 'success'"
-          show-icon
-          :closable="false"
-          style="margin-bottom: 8px"
-        />
-        <el-alert
-          v-for="(err, i) in result.errors"
-          :key="i"
-          :title="err"
-          type="error"
-          show-icon
-          :closable="false"
-          style="margin-bottom: 4px"
-        />
-        <el-alert
-          v-for="(warn, i) in result.warnings"
-          :key="'w' + i"
-          :title="warn"
-          type="warning"
-          show-icon
-          :closable="false"
-          style="margin-bottom: 4px"
-        />
-      </div>
-    </el-card>
+      </el-card>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, watch, onUnmounted } from 'vue'
-import { useRouter } from 'vue-router'
-import { UploadFilled } from '@element-plus/icons-vue'
+import { useRouter, useRoute } from 'vue-router'
+import { UploadFilled, Document, Files, Top, Right } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { useExcelStore } from '@/stores/excel'
 import { useAuthStore } from '@/stores/auth'
-import { projectDisplayName, useDynamicForm } from '@/composables/useDynamicForm'
+import { useGenerationCatalog } from '@/composables/useGenerationCatalog'
+import { isReviewPanel, projectOption, templateChoices } from '@/utils/generationCatalog'
+import { useDynamicForm } from '@/composables/useDynamicForm'
 import { pdl1VariantForForm } from '@/utils/projectIdentity'
 import {
   reportApi,
@@ -545,14 +619,20 @@ import {
   type DownloadProgress,
   type GenerateRequest,
   type GenerateResult,
+  type ReportSummary,
   type TaskStatus,
 } from '@/api/report'
+import FieldRenderer from '@/components/clinical/FieldRenderer.vue'
 import DynamicClinicalForm from '@/components/clinical/DynamicClinicalForm.vue'
+import SourceReview from '@/components/SourceReview.vue'
 import SheetPreview from '@/components/excel/SheetPreview.vue'
 
 const excelStore = useExcelStore()
 const authStore = useAuthStore()
 const router = useRouter()
+const route = useRoute()
+const batchMode = ref(route.query.mode === 'batch')
+watch(() => route.query.mode, mode => { batchMode.value = mode === 'batch' })
 
 const projectType = ref<string | null>(null)
 const templateName = ref<string | null>(null)
@@ -582,68 +662,24 @@ const batchReferenceGateRequired = ref(false)
 const canUseGoldenMode = computed(
   () => authStore.user?.role === 'admin' || authStore.user?.role === 'reviewer',
 )
-const isControlledLungProject = computed(() =>
-  ['lung_329_pdl1', 'lung_588_pdl1', 'lung_588', 'lung_13', 'lung_62', 'lung_62_pdl1'].includes(projectType.value || ''),
+const { panels, available, loading: catalogLoading, error: catalogError, load: loadCatalog } = useGenerationCatalog()
+const panelFor = (id?: string | null) => available.value.find((item) => item.id === id)
+const projectDisplayName = (id?: string | null) => panelFor(id)?.name ?? null
+const selectedProject = computed(() => panelFor(projectType.value))
+const isReviewProject = computed(() => isReviewPanel(selectedProject.value))
+const batchReview = computed(() => isReviewPanel(panelFor(batchProjectType.value)))
+const batchGenerationProjectOptions = computed(() =>
+  available.value.filter((item) => item.batch_enabled).map(projectOption),
 )
-const disabledProjectTypes = new Set(
-  String(import.meta.env.VITE_DISABLED_PROJECT_TYPES || '')
-    .split(/[,;\s]+/)
-    .map((value) => value.trim().toLowerCase())
-    .filter(Boolean),
-)
-const generationProjectOptions = [
-  { label: '结直肠癌301基因+MSI', value: 'crc_301_msi' },
-  { label: '结直肠癌358基因+MSI', value: 'crc_358_msi' },
-  { label: '肺癌329基因+PD-L1（报告组评审）', value: 'lung_329_pdl1' },
-  { label: '肺癌588基因+PD-L1（报告组评审）', value: 'lung_588_pdl1' },
-  { label: '肺癌588基因（draft，无 PD-L1）', value: 'lung_588' },
-  { label: '肺癌13基因（draft）', value: 'lung_13' },
-  { label: '肺癌62基因（draft，无 PD-L1）', value: 'lung_62' },
-  { label: '肺癌62基因+PD-L1（draft）', value: 'lung_62_pdl1' },
-  { label: 'MLF基因检测', value: 'mlf_result' },
-  { label: '肺癌甲基化', value: 'lung_methylation' },
-].filter((option) => !disabledProjectTypes.has(option.value))
-const batchGenerationProjectOptions = generationProjectOptions
 const singleGenerationProjectOptions = computed(() => {
-  const choices = excelStore.upload?.family_choices || []
-  if (!choices.length) return generationProjectOptions
-  const ids = new Set(choices.map((item) => item.id))
-  return generationProjectOptions.filter((option) => ids.has(option.value))
+  const ids = new Set(excelStore.upload?.family_choices?.map((item) => item.id))
+  return available.value.filter((item) => !ids.size || ids.has(item.id)).map(projectOption)
 })
 let batchPollTimer: number | null = null
 let singlePollTimer: number | null = null
 
-function panelTemplateOptions(type?: string | null) {
-  if (type === 'lung_588_pdl1') {
-    // 第一项即默认模板，需与 panels/lung_588_pdl1/panel.yaml 的 default_template 一致。
-    return [
-      {
-        label: '肺癌588终版模板（报告组 12-02 定稿）',
-        value: 'lung_588_pdl1_final_v2',
-      },
-      {
-        label: '肺癌588历史终版金标候选（旧版）',
-        value: 'lung_588_pdl1_historical_golden_v1',
-      },
-    ]
-  }
-  if (type === 'crc_358_msi') {
-    return [
-      {
-        label: '结直肠癌358+MSI Golden 模板（内测）',
-        value: 'crc_358_msi_golden_template_v0',
-      },
-      {
-        label: '结直肠癌358+MSI Legacy 模板',
-        value: 'crc_358_msi_standard_v1',
-      },
-    ]
-  }
-  return []
-}
-
-const templateOptions = computed(() => panelTemplateOptions(projectType.value))
-const batchTemplateOptions = computed(() => panelTemplateOptions(batchProjectType.value))
+const templateOptions = computed(() => templateChoices(selectedProject.value))
+const batchTemplateOptions = computed(() => templateChoices(panelFor(batchProjectType.value)))
 
 const selectedTemplateLabel = computed(() => {
   if (!templateName.value) return templateOptions.value.length ? '未选择' : '默认模板'
@@ -659,9 +695,50 @@ const isManualProjectSelection = computed(() => Boolean(
   && projectType.value !== excelStore.upload?.detected_project_type,
 ))
 
+const ihcWorkbook = ref<File>()
+const ihcImageBusy = ref(false)
+const imageInputVersion = ref(0)
+const ihcPicker = ref<HTMLInputElement | null>(null)
+const canAttachIhc = computed(() => ['lung_588', 'lung_588_pdl1'].includes(projectType.value || ''))
+const ihcImageField = computed(() => form.schema.value?.groups.flatMap(g => g.fields)
+  .find(f => f.key === 'pdl1_image_path'))
+const clinicalSchema = computed(() => {
+  const schema = form.schema.value
+  if (!schema || !canAttachIhc.value) return schema
+  return { ...schema, groups: schema.groups.map(group => ({
+    ...group, fields: group.fields.filter(field => field.key !== 'pdl1_image_path'),
+  })).filter(g => g.fields.length) }
+})
+function chooseIhcWorkbook(event: Event) {
+  const input = event.target as HTMLInputElement
+  const selected = input.files?.[0]
+  input.value = ''
+  if (!selected) return
+  if (!/\.xlsx$/i.test(selected.name)) {
+    ElMessage.warning('请选择 .xlsx 格式的送样表')
+    return
+  }
+  if (projectType.value === 'lung_588') projectType.value = 'lung_588_pdl1'
+  ihcWorkbook.value = selected
+}
+watch(() => excelStore.sourceFile, () => {
+  ihcWorkbook.value = undefined
+  imageInputVersion.value++
+}, { flush: 'sync' })
+watch(projectType, (project) => {
+  if (project !== 'lung_588_pdl1') ihcWorkbook.value = undefined
+}, { flush: 'sync' })
+const selectedPreview = ref<ReportSummary | null>(null)
+const isolateHistory = ref(false)
+watch([projectType, () => excelStore.sourceFile], () => { isolateHistory.value = false }, { flush: 'sync' })
+const previewBusy = ref(false)
+const previewError = ref('')
+let previewTimer: number | undefined
+let previewRequest = 0
+
 const previewSummaryMatchesSelection = computed(() => Boolean(
   projectType.value
-  && projectType.value === excelStore.previewSummary?.project_type,
+  && projectType.value === selectedPreview.value?.project_type,
 ))
 
 const detectionConfidenceLabel = computed(() => {
@@ -756,32 +833,16 @@ const missingRequiredClinicalFields = computed(() => {
   })
 })
 
-const effectiveTmb = computed<Record<string, any>>(() => {
-  const original = excelStore.previewSummary?.biomarkers?.tmb || {}
-  const numericValue = parseTmbNumericValue(original.value, original.summary)
-  if (numericValue === null) return original
+const effectiveTmb = computed(() => selectedPreview.value?.biomarkers?.tmb || {})
 
-  const sampleType = String(
-    form.formData.tmb_sample_type
-    || excelStore.singleValues?.tmb_sample_type
-    || form.formData.sample_type
-    || excelStore.singleValues?.sample_type
-    || excelStore.previewSummary?.patient?.sample_type
-    || '组织',
-  )
-  const threshold = sampleType.includes('血') || sampleType.toLowerCase().includes('blood')
-    ? 16
-    : 10
-  const status = numericValue >= threshold ? 'H' : 'L'
-  const direction = status === 'H' ? '高于' : '低于'
-  const displayValue = numericValue.toFixed(1)
-  return {
-    ...original,
-    value: displayValue,
-    status,
-    summary: `${displayValue} mutations/Mb，TMB-${status}\n(本次检测结果${direction}参考值\n${threshold} mutations/Mb)`,
+function stateLabel(key: string, fallback: unknown) {
+  const state = selectedPreview.value?.case_result?.states?.[key]?.state
+  const labels: Record<string, string> = {
+    missing: '未提供', parse_error: '解析失败', disabled: '未启用',
+    no_match: '规则未命中', negative: '明确阴性', zero: '0',
   }
-})
+  return (state && labels[state]) || stringifyValue(fallback)
+}
 
 const productionCheckSubtitle = computed(() => {
   const patient = form.formData.patient_name || excelStore.singleValues?.patient_name || '患者未填写'
@@ -789,9 +850,9 @@ const productionCheckSubtitle = computed(() => {
 })
 
 const productionCheckCards = computed(() => {
-  const variants = excelStore.previewSummary?.variants || {}
-  const drugs = excelStore.previewSummary?.drugs || {}
-  const biomarkers = excelStore.previewSummary?.biomarkers || {}
+  const variants = selectedPreview.value?.variants || {}
+  const drugs = selectedPreview.value?.drugs || {}
+  const biomarkers = selectedPreview.value?.biomarkers || {}
   const msi = biomarkers.msi || {}
   return [
     {
@@ -834,8 +895,8 @@ const productionCheckCards = computed(() => {
 const deliveryRiskItems = computed(() => {
   const risks: Array<{ key: string; level: string; type: 'danger' | 'warning' | 'info'; message: string }> = []
   const upload = excelStore.upload
-  const panel = excelStore.previewSummary?.panel || {}
-  const qa = excelStore.previewSummary?.qa || {}
+  const panel = selectedPreview.value?.panel || {}
+  const qa = selectedPreview.value?.qa || {}
   const confidence = upload?.detection_confidence
   if (!projectType.value) {
     risks.push({
@@ -933,7 +994,7 @@ const productionReadiness = computed(() => {
 })
 
 const previewMetricCards = computed(() => {
-  const summary = excelStore.previewSummary
+  const summary = selectedPreview.value
   const variants = summary?.variants || {}
   const drugs = summary?.drugs || {}
   return [
@@ -949,19 +1010,19 @@ const previewMetricCards = computed(() => {
       label: '靶向提示',
       value: drugs.targeted_status && drugs.targeted_status !== '已启用'
         ? stringifyValue(drugs.targeted_status)
-        : stringifyValue(drugs.targeted_count),
+        : stateLabel('targeted_drug', drugs.targeted_count),
     },
     {
       label: '化疗提示',
       value: drugs.chemotherapy_status && drugs.chemotherapy_status !== '已启用'
         ? stringifyValue(drugs.chemotherapy_status)
-        : stringifyValue(drugs.chemotherapy_count),
+        : stateLabel('chemotherapy', drugs.chemotherapy_count),
     },
   ]
 })
 
 const previewBiomarkerCards = computed(() => {
-  const biomarkers = excelStore.previewSummary?.biomarkers || {}
+  const biomarkers = selectedPreview.value?.biomarkers || {}
   const tmb = effectiveTmb.value
   const msi = biomarkers.msi || {}
   const immune = biomarkers.immune || {}
@@ -969,12 +1030,12 @@ const previewBiomarkerCards = computed(() => {
   return [
     {
       label: 'TMB',
-      value: stringifyValue(tmb.status || tmb.value),
+      value: stateLabel('tmb_value', tmb.status ?? tmb.value),
       detail: stringifyValue(tmb.summary),
     },
     {
       label: 'MSI',
-      value: stringifyValue(msi.status),
+      value: stateLabel('msi_status', msi.status),
       detail: stringifyValue(msi.summary),
     },
     {
@@ -996,27 +1057,27 @@ const previewBiomarkerCards = computed(() => {
 })
 
 const previewVariantRows = computed(() => {
-  const rows = excelStore.previewSummary?.variants?.key_rows
-    || excelStore.previewSummary?.variants?.summary_rows
+  const rows = selectedPreview.value?.variants?.key_rows
+    || selectedPreview.value?.variants?.summary_rows
     || []
   return rows.map((row) => normalizeSummaryRow(row))
 })
 
 const previewDrugRows = computed(() => {
-  const rows = excelStore.previewSummary?.drugs?.targeted_rows || []
+  const rows = selectedPreview.value?.drugs?.targeted_rows || []
   return rows.map((row) => normalizeSummaryRow(row))
 })
 
-const previewManualReviewItems = computed(() => excelStore.previewSummary?.manual_review || [])
+const previewManualReviewItems = computed(() => selectedPreview.value?.manual_review || [])
 
 const previewVariantTotalText = computed(() => {
-  const total = excelStore.previewSummary?.variants?.total
+  const total = selectedPreview.value?.variants?.total
   if (!total || previewVariantRows.value.length >= total) return ''
   return `显示 ${previewVariantRows.value.length}/${total}`
 })
 
 const previewDrugTotalText = computed(() => {
-  const total = excelStore.previewSummary?.drugs?.targeted_count
+  const total = selectedPreview.value?.drugs?.targeted_count
   if (!total || previewDrugRows.value.length >= total) return ''
   return `显示 ${previewDrugRows.value.length}/${total}`
 })
@@ -1025,19 +1086,6 @@ function stringifyValue(value: unknown) {
   if (value === null || value === undefined || value === '') return '-'
   if (typeof value === 'string') return value || '-'
   return JSON.stringify(value)
-}
-
-function parseTmbNumericValue(value: unknown, summary: unknown): number | null {
-  if (typeof value === 'number' && Number.isFinite(value)) return value
-  const valueText = String(value ?? '').trim()
-  if (valueText) {
-    const direct = Number(valueText)
-    if (Number.isFinite(direct)) return direct
-  }
-  const match = String(summary ?? '').match(/-?\d+(?:\.\d+)?/)
-  if (!match) return null
-  const parsed = Number(match[0])
-  return Number.isFinite(parsed) ? parsed : null
 }
 
 function normalizeSummaryRow(row: Record<string, any>) {
@@ -1053,17 +1101,15 @@ function normalizeSummaryRow(row: Record<string, any>) {
 
 // Initialize projectType from detection
 watch(
-  () => excelStore.upload?.detected_project_type,
-  (type) => {
-    if (type && !disabledProjectTypes.has(type.toLowerCase())) {
-      projectType.value = type
-    } else if (type) {
-      projectType.value = null
-      ElMessage.warning('当前生产版本暂未开放该项目类型，请完成病例级 UAT 后再使用。')
-    } else {
-      projectType.value = null
+  [() => excelStore.upload?.detected_project_type, available],
+  ([type]) => {
+    if (catalogLoading.value || catalogError.value) return
+    projectType.value = type && panelFor(type) ? type : null
+    if (type && !projectType.value) {
+      ElMessage.warning(panels.value.find((panel) => panel.id === type)?.reason || '当前版本未开放该项目。')
     }
   },
+  { immediate: true },
 )
 
 watch(
@@ -1104,23 +1150,80 @@ watch(
 )
 
 // Dynamic form driven by project type
-const form = useDynamicForm(projectType)
+const form = useDynamicForm(projectType, projectDisplayName)
+watch(() => form.formData.sample_id, (current, previous) => {
+  if (!previous || current === previous || !canAttachIhc.value) return
+  imageInputVersion.value++
+  if (form.formData.pdl1_image_path) form.setValue('pdl1_image_path', '')
+}, { flush: 'sync' })
 watch(
   () => [projectType.value, ...Object.entries(form.formData).filter(([key]) => key.startsWith('pdl1_')).flat()],
   () => {
     const variant = pdl1VariantForForm(projectType.value, form.formData)
-    if (variant && !disabledProjectTypes.has(variant)) {
+    if (variant && panelFor(variant)) {
       projectType.value = variant
       ElMessage.info('已填写病例 PD-L1 字段，项目已切换为同基因数的 +PD-L1 评审稿。')
     }
   },
 )
+function reportInputs() {
+  return {
+    clinical_info: form.getCleanValues(),
+    isolate_historical_knowledge: isolateHistory.value,
+    pdl1_workbook: ihcWorkbook.value,
+    project_type: projectType.value,
+    project_name: projectDisplayName(projectType.value),
+    template_name: templateName.value,
+  }
+}
+
+async function refreshPreview() {
+  window.clearTimeout(previewTimer)
+  const file = excelStore.sourceFile
+  if (!file || !selectedProject.value || !form.ready.value) return
+  const request = ++previewRequest
+  previewBusy.value = true
+  previewError.value = ''
+  try {
+    const summary = await reportApi.previewFromFile(file, reportInputs())
+    if (request !== previewRequest) return
+    if (!summary.case_result?.id || summary.project_type !== projectType.value
+        || (templateName.value && summary.template?.id !== templateName.value)) {
+      throw new Error('预览版本与当前项目或模板不一致，请重新预览')
+    }
+    selectedPreview.value = summary
+  } catch (error: any) {
+    if (request === previewRequest) {
+      previewError.value = error.response?.data?.detail || error.message || '预览失败，请重试'
+    }
+  } finally {
+    if (request === previewRequest) previewBusy.value = false
+  }
+}
+
+// A stale in-flight response must never repopulate the new form.
+watch(
+  [() => excelStore.sourceFile, ihcWorkbook, () => form.ready.value, () => JSON.stringify(reportInputs())],
+  () => {
+    previewRequest++
+    window.clearTimeout(previewTimer)
+    selectedPreview.value = null
+    previewError.value = ''
+    previewBusy.value = false
+    if (form.ready.value && excelStore.sourceFile) {
+      previewTimer = window.setTimeout(refreshPreview, 900)
+    }
+  },
+  { immediate: true, flush: 'sync' },
+)
 const canGenerate = computed(
   () => Boolean(
     excelStore.upload
     && excelStore.sourceFile
-    && projectType.value
+    && selectedProject.value
     && form.ready.value
+    && !previewBusy.value
+    && !ihcImageBusy.value
     && !generating.value,
   ),
 )
@@ -1145,6 +1248,8 @@ watch(
 )
 
 onUnmounted(() => {
+  previewRequest++
+  window.clearTimeout(previewTimer)
   stopBatchPolling()
   stopSinglePolling()
 })
@@ -1367,7 +1472,7 @@ async function retryFailedBatch() {
 }
 
 async function handleGenerate() {
-  if (!excelStore.upload) return
+  if (!excelStore.upload || ihcImageBusy.value) return
   if (!form.ready.value) {
     ElMessage.warning('请先选择项目类型，并等待临床信息表单加载完成')
     return
@@ -1377,16 +1482,22 @@ async function handleGenerate() {
     return
   }
 
+  if (!selectedPreview.value?.case_result?.id) {
+    await refreshPreview()
+    if (!selectedPreview.value?.case_result?.id) {
+      ElMessage.warning(previewError.value || '请先核对当前输入')
+      return
+    }
+  }
+  if (ihcImageBusy.value) return
   generating.value = true
   result.value = null
   singleTask.value = null
   stopSinglePolling()
   try {
     const payload: Omit<GenerateRequest, 'upload_id'> = {
-      clinical_info: form.getCleanValues(),
-      project_type: projectType.value,
-      project_name: projectDisplayName(projectType.value),
-      template_name: templateName.value,
+      ...reportInputs(),
+      expected_case_id: selectedPreview.value.case_result.id,
       reference_gate_mode: singleReferenceGateRequired.value ? 'required' : 'available',
     }
     if (excelStore.sourceFile && generationMode === 'async') {
@@ -1606,7 +1717,20 @@ function statusLabel(status: string) {
 }
 </script>
 
+<style scoped src="./generate.css"></style>
 <style scoped>
+.ihc-attachments {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0;
+  padding: 16px;
+  border-radius: 6px;
+  background: var(--el-fill-color-light);
+  font-size: 14px;
+}
+.ihc-attachments > div { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.ihc-attachments :deep(.el-form-item) { margin-bottom: 0; }
+
 .batch-head,
 .batch-progress-title,
 .batch-actions,
@@ -1622,7 +1746,7 @@ function statusLabel(status: string) {
 
 .batch-controls {
   display: grid;
-  grid-template-columns: minmax(420px, 1fr) 320px;
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 32%);
   gap: 16px;
 }
 

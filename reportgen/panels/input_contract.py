@@ -6,6 +6,38 @@ from collections.abc import Mapping
 from typing import Any
 
 
+def _case_sheet_values(excel_data: Any, fields: set[str]) -> dict[str, tuple[Any, str]]:
+    """Read a single case, never choose the first of several specimens."""
+    values: dict[str, tuple[Any, str]] = {}
+    for sheet, prefix in (("HRD", "hrd_"), ("PD-L1", "pdl1_"), ("PDL1", "pdl1_")):
+        if not any(k.startswith(prefix) for k in fields):
+            continue
+        rows = excel_data.table_data.get(sheet) or []
+        if not rows:
+            continue
+        pair = next(((k, v) for k, v in (("Key", "Value"), ("字段", "值"), ("指标", "结果"))
+                     if k in rows[0] and v in rows[0]), None)
+        if pair:
+            cells = [(str(row.get(pair[0]) or "").strip(), row.get(pair[1])) for row in rows]
+        elif len(rows) == 1:
+            cells = list(rows[0].items())
+        else:
+            raise ValueError(f"{sheet} 表含多行病例结果，请按样本拆分或使用字段/值两列。")
+        for key, value in cells:
+            if value is None or not str(value).strip():
+                continue
+            if key in {"sample_id", "样本编号", "样本条形码"}:
+                expected = {str(excel_data.single_values[k]).strip()
+                            for k in ("sample_id", "样本编号", "样本条形码")
+                            if excel_data.single_values.get(k) not in (None, "")}
+                if expected and expected != {str(value).strip()}:
+                    raise ValueError(f"{sheet} 表样本编号与基本信息不一致。")
+            if key in values and str(values[key][0]) != str(value):
+                raise ValueError(f"{sheet} 表有同名字段的冲突结果。")
+            values[key] = (value, sheet)
+    return values
+
+
 def map_optional_panel_fields(report_data: Any, excel_data: Any, panel_package: Any) -> None:
     """Map explicitly declared optional scalars, never infer a clinical value.
 
@@ -16,8 +48,30 @@ def map_optional_panel_fields(report_data: Any, excel_data: Any, panel_package: 
     fields = contract.get("optional_source_fields") or {}
     if not isinstance(fields, Mapping):
         raise ValueError("optional_source_fields must map field names to source keys")
+    case_fields = set(contract.get("case_result_fields") or [])
+    extra = _case_sheet_values(excel_data, case_fields) if case_fields else {}
     provenance = {}
     for field, synonyms in fields.items():
+        if field in case_fields:
+            candidates = []
+            for key in [field, *_string_list(synonyms)]:
+                if key in extra:
+                    val, sheet = extra[key]
+                    candidates.append((val, f"{sheet}.{key}"))
+                val = excel_data.single_values.get(key)
+                if val is not None and str(val).strip():
+                    candidates.append((val, key))
+            if len({str(value).strip() for value, _ in candidates}) > 1:
+                raise ValueError(f"{field} 在输入表或表单中存在冲突，请核对原始记录。")
+            value, source_key = candidates[0] if candidates else ("未提供", None)
+            override = (excel_data.metadata.get("field_source_overrides") or {}).get(field) or {}
+            source = "default"
+            if source_key:
+                source = "excel" if "." in source_key else override.get("source", "excel")
+            report_data.set_field(field, value)
+            provenance[field] = {"source": source, "source_key": source_key,
+                                 "provided": bool(candidates), "inferred": False}
+            continue
         if report_data.get_field(field) not in (None, ""):
             continue
         source_key = next(

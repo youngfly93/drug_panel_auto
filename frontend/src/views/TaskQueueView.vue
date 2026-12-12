@@ -3,7 +3,7 @@
     <div class="queue-head">
       <div>
         <h2>任务队列</h2>
-        <p>按生产处理口径筛选生成任务，优先处理失败、QA 风险和未复核任务。</p>
+        <p>跟踪生成进度，筛选失败、待复核和已交付的任务。</p>
       </div>
       <div class="head-actions">
         <el-tag v-if="autoPolling" type="warning" size="small" effect="plain">
@@ -38,7 +38,7 @@
           <el-radio-button label="delivered">已交付</el-radio-button>
         </el-radio-group>
         <div class="quick-meta">
-          当前显示：{{ quickFilterLabel }}
+          {{ quickFilterLabel }}
         </div>
       </div>
 
@@ -209,13 +209,13 @@
             @click="downloadReport(row.id)"
           >{{ downloadingTasks[row.id] ? '下载中' : '下载' }}</el-button>
           <el-button
-            v-if="row.task_type === 'single'"
+            v-if="row.task_type === 'single' || row.task_type === 'batch'"
             text
             type="warning"
             size="small"
             :icon="Upload"
             :loading="Boolean(feedbackUploading[row.id])"
-            @click="openFeedbackDialog(row.id)"
+            @click="openFeedbackDialog(row.id, row.task_type)"
           >{{ feedbackUploading[row.id] ? '上传中' : '反馈' }}</el-button>
           <el-popconfirm
             v-if="isActiveTaskStatus(row.status)"
@@ -249,6 +249,22 @@
       :close-on-click-modal="false"
       @closed="resetFeedbackDialog"
     >
+      <el-form label-position="top">
+        <el-form-item v-if="feedbackBatch" label="批次文件" required>
+          <el-select v-model="feedbackIndex" placeholder="请选择出现问题的报告">
+            <el-option v-for="item in feedbackRows" :key="item.index"
+              :value="item.index" :label="[item.index, item.excel_filename].join(' · ')" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="章节或表格">
+          <el-select v-model="feedbackSection" filterable allow-create default-first-option placeholder="可输入具体表格和行号">
+            <el-option v-for="item in ['基本信息', '结果摘要', '2.1 变异明细', '第三部分解读', '目录和分页', '签名与图片']"
+              :key="item" :label="item" :value="item" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="实际结果"><el-input v-model="feedbackActual" type="textarea" maxlength="4000" /></el-form-item>
+        <el-form-item label="期望结果"><el-input v-model="feedbackExpected" type="textarea" maxlength="4000" /></el-form-item>
+      </el-form>
       <el-upload
         drag
         :auto-upload="false"
@@ -259,7 +275,7 @@
         accept=".docx,.doc,.pdf,.txt,.md"
       >
         <el-icon class="el-icon--upload"><Upload /></el-icon>
-        <div class="el-upload__text">拖入反馈文件，或<em>点击选择</em></div>
+        <div class="el-upload__text">附件选填，可拖入文件或<em>点击选择</em></div>
         <template #tip>
           <div class="el-upload__tip">支持 DOCX、DOC、PDF、TXT、MD；一次上传一份。</div>
         </template>
@@ -277,7 +293,7 @@
         <el-button @click="feedbackDialogVisible = false">取消</el-button>
         <el-button
           type="primary"
-          :disabled="!feedbackFile"
+          :disabled="!feedbackReady"
           :loading="Boolean(feedbackUploading[feedbackTaskId])"
           @click="submitFeedback"
         >
@@ -289,6 +305,7 @@
 </template>
 
 <script setup lang="ts">
+import { useGenerationCatalog } from '@/composables/useGenerationCatalog'
 import { ref, computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
@@ -330,6 +347,14 @@ const feedbackTaskId = ref('')
 const feedbackFile = ref<File | null>(null)
 const feedbackFileList = ref<any[]>([])
 const feedbackNote = ref('')
+const feedbackBatch = ref(false)
+const feedbackIndex = ref<number>()
+const feedbackRows = ref<{ index: number; excel_filename: string }[]>([])
+const feedbackSection = ref('')
+const feedbackActual = ref('')
+const feedbackExpected = ref('')
+const feedbackReady = computed(() => (!feedbackBatch.value || feedbackIndex.value !== undefined)
+  && Boolean(feedbackFile.value || (feedbackSection.value.trim() && feedbackActual.value.trim() && feedbackExpected.value.trim())))
 const quickFilter = ref<QuickFilter>('all')
 const searchQuery = ref('')
 const appliedSearch = ref('')
@@ -342,15 +367,8 @@ const page = ref(1)
 const pageSize = 20
 const total = ref(0)
 
-const projectOptions = [
-  { label: '结直肠癌301基因+MSI', value: 'crc_301_msi' },
-  { label: '结直肠癌358基因+MSI', value: 'crc_358_msi' },
-  { label: '肺癌588基因+PD-L1', value: 'lung_588_pdl1' },
-  { label: '肺癌329基因+PD-L1', value: 'lung_329_pdl1' },
-  { label: '子宫内膜癌29基因', value: 'endometrial_29' },
-  { label: '肺癌甲基化', value: 'lung_methylation' },
-  { label: 'MLF基因检测', value: 'mlf_result' },
-]
+const { panels } = useGenerationCatalog()
+const projectOptions = computed(() => panels.value.map((panel) => ({ value: panel.id, label: panel.name })))
 
 const quickFilterLabels: Record<QuickFilter, string> = {
   all: '全部任务',
@@ -501,7 +519,7 @@ function attentionReasons(row: TaskItem) {
 
 function projectLabel(value?: string | null) {
   if (!value) return '-'
-  return projectOptions.find((option) => option.value === value)?.label || value
+  return projectOptions.value.find((option) => option.value === value)?.label || value
 }
 
 function shortTaskId(value: string) {
@@ -666,10 +684,19 @@ async function downloadReport(taskId: string) {
   }
 }
 
-function openFeedbackDialog(taskId: string) {
+async function openFeedbackDialog(taskId: string, type: string) {
   resetFeedbackDialog()
   feedbackTaskId.value = taskId
+  feedbackBatch.value = type === 'batch'
   feedbackDialogVisible.value = true
+  if (feedbackBatch.value) {
+    try {
+      const result = await reportApi.getBatchResults(taskId)
+      if (feedbackTaskId.value === taskId) feedbackRows.value = result.items
+    } catch {
+      ElMessage.error('无法获取该批次文件，请重新打开反馈')
+    }
+  }
 }
 
 function handleFeedbackFileChange(file: any) {
@@ -687,18 +714,27 @@ function resetFeedbackDialog() {
   feedbackFile.value = null
   feedbackFileList.value = []
   feedbackNote.value = ''
+  feedbackRows.value = []
+  feedbackBatch.value = false
+  feedbackIndex.value = undefined
+  feedbackSection.value = ''
+  feedbackActual.value = ''
+  feedbackExpected.value = ''
 }
 
 async function submitFeedback() {
   const taskId = feedbackTaskId.value
   const file = feedbackFile.value
-  if (!taskId || !file) {
-    ElMessage.warning('请先选择反馈文件')
+  if (!taskId || !feedbackReady.value) {
+    ElMessage.warning('请填写反馈内容或选择附件')
     return
   }
   feedbackUploading.value[taskId] = true
   try {
-    const res = await reportApi.uploadFeedback(taskId, file, feedbackNote.value)
+    const res = await reportApi.uploadFeedback(taskId, file, feedbackNote.value, {
+      file_index: feedbackIndex.value, section: feedbackSection.value,
+      actual: feedbackActual.value, expected: feedbackExpected.value,
+    })
     ElMessage.success(`反馈已上传（样本 ${res.sample_id}）`)
     feedbackDialogVisible.value = false
   } catch (err: any) {
@@ -729,7 +765,8 @@ onBeforeUnmount(stopQueuePolling)
 <style scoped>
 .task-queue {
   display: grid;
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
 }
 
 .queue-head,
@@ -768,7 +805,8 @@ onBeforeUnmount(stopQueuePolling)
 .stat-card {
   min-height: 92px;
   padding: 14px;
-  border: 1px solid #d9e2ec;
+  border: 1px solid var(--line);
+  border-radius: 14px;
   background: #fff;
   text-align: left;
   cursor: pointer;
@@ -797,8 +835,8 @@ onBeforeUnmount(stopQueuePolling)
 }
 
 .stat-card.active {
-  border-color: #409eff;
-  box-shadow: inset 0 0 0 1px #409eff;
+  border-color: var(--el-color-primary);
+  box-shadow: inset 0 0 0 1px var(--el-color-primary);
 }
 
 .stat-card.working strong,
@@ -815,9 +853,10 @@ onBeforeUnmount(stopQueuePolling)
 }
 
 .filter-panel {
-  border: 1px solid #d9e2ec;
-  background: #fbfcfe;
-  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: white;
+  padding: 18px;
   display: grid;
   gap: 12px;
 }
@@ -829,7 +868,7 @@ onBeforeUnmount(stopQueuePolling)
 
 .filter-grid {
   display: grid;
-  grid-template-columns: minmax(260px, 1.5fr) repeat(5, minmax(130px, 1fr)) 110px;
+  grid-template-columns: minmax(236px, 2fr) repeat(5, minmax(108px, 1fr)) 100px;
   gap: 10px;
 }
 
@@ -891,8 +930,13 @@ onBeforeUnmount(stopQueuePolling)
   font-size: 13px;
 }
 
-@media (max-width: 1180px) {
-  .stat-grid,
+@media (max-width: 1300px) {
+  .filter-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .filter-grid > :first-child { grid-column: span 2; }
+}
+@media (max-width: 980px) {
   .filter-grid {
     grid-template-columns: 1fr 1fr;
   }
@@ -906,9 +950,11 @@ onBeforeUnmount(stopQueuePolling)
     flex-direction: column;
   }
 
-  .stat-grid,
-  .filter-grid {
-    grid-template-columns: 1fr;
-  }
+  .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat-card:first-child { grid-column: 1 / -1; }
+  .filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .quick-meta { display: none; }
+  .quick-row :deep(.el-radio-group) { gap: 4px; }
+  .quick-row :deep(.el-radio-button__inner) { border: 1px solid var(--line); border-radius: 7px; padding: 9px; }
 }
 </style>

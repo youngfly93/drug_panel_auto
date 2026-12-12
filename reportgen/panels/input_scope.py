@@ -14,7 +14,8 @@ from typing import Any
 def scope_panel_excel(excel_data: Any, panel_package: Any) -> Any:
     contract = (getattr(panel_package, "raw", None) or {}).get("derived_input") or {}
     column = str(contract.get("membership_column") or "").strip()
-    if not column:
+    appendix = contract.get("scope") == "appendix_only"
+    if not column and not appendix:
         return excel_data
     genes = {str(gene).strip().upper() for gene in contract.get("genes") or []}
     if not genes:
@@ -34,14 +35,14 @@ def scope_panel_excel(excel_data: Any, panel_package: Any) -> Any:
             if declared_columns is not None
             else {key for row in rows for key in row}
         )
-        if (rows or declared_columns is not None) and column not in columns:
+        if column and (rows or declared_columns is not None) and column not in columns:
             raise ValueError(
                 f"{table}: required product membership column is missing: {column}"
             )
         selected = [
             row
             for row in rows
-            if row.get(column) in (1, "1", True)
+            if (appendix or row.get(column) in (1, "1", True))
             and str(row.get("Gene_Symbol") or "").strip().upper() in genes
         ]
         if table == "Variations":
@@ -54,6 +55,9 @@ def scope_panel_excel(excel_data: Any, panel_package: Any) -> Any:
             ]
         view.table_data[table] = selected
         counts[table] = {"source_rows": len(rows), "member_rows": len(selected)}
+        if (panel_package.raw.get("release_governance") or {}).get("review_only"):
+            flagged = len(rows) if appendix else sum(row.get(column) in (1, "1", True) for row in rows)
+            counts[table]["unverified_rows"] = flagged - len(selected)
     # CNV/fusion have different laboratory flags. Scope their observations by
     # assayed genes without modifying ExistIn137, calls, copy numbers or values.
     for table in ("Cnv", "Fusion", "Hotspot"):

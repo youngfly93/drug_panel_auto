@@ -16,6 +16,7 @@ from typing import Any, Dict, List, Mapping, Optional
 import pandas as pd
 
 from .governance import effective_governance
+from .history import HistoryCatalog
 from .mutation_description import MutationDescriptionGenerator
 
 
@@ -35,6 +36,11 @@ class GeneKnowledgeProvider:
         """
         self.config = config or {}
         self._loaded = False
+        self.history = (
+            HistoryCatalog(self.config.get("gene_knowledge_db") or {})
+            if self.config.get("trace_history") else None
+        )
+        self._crc_column_sources: Dict[str, dict] = {}
 
         raw_domain_policy = str(
             self.config.get("fixed_domain_source_policy")
@@ -279,7 +285,7 @@ class GeneKnowledgeProvider:
             )
             replaced_drug_groups: set[tuple[str, str]] = set()
 
-            for row in data.get("gene_sections") or []:
+            for index, row in enumerate(data.get("gene_sections") or []):
                 if not isinstance(row, dict):
                     continue
                 if not self._reviewed_row_applies_to_panel(row):
@@ -296,6 +302,10 @@ class GeneKnowledgeProvider:
                 }
                 if not section:
                     continue
+                if self.history:
+                    for field, value in section.items():
+                        self.history.add(self._norm_text(row.get("gene")), field, value,
+                                         path.name, f"gene_sections[{index}].{field}")
                 raw_replace_fields = row.get("replace_fields") or []
                 if isinstance(raw_replace_fields, str):
                     raw_replace_fields = [raw_replace_fields]
@@ -399,7 +409,7 @@ class GeneKnowledgeProvider:
                             else:
                                 existing.setdefault(field, value)
 
-            for row in data.get("drug_sections") or []:
+            for index, row in enumerate(data.get("drug_sections") or []):
                 if not isinstance(row, dict):
                     continue
                 if not self._reviewed_row_applies_to_panel(row):
@@ -445,6 +455,11 @@ class GeneKnowledgeProvider:
                                 (gene_key, drug_type)
                             ] = []
                     continue
+                if self.history:
+                    for field in ("relation", "clinical"):
+                        self.history.add(self._norm_text(row.get("gene")), field,
+                                         self._norm_text(row.get(field)), path.name,
+                                         f"drug_sections[{index}].{field}")
                 clean_row = {
                     "gene": self._norm_text(row.get("gene")).upper(),
                     "c_hgvs": self._norm_text(row.get("c_hgvs")),
@@ -793,7 +808,7 @@ class GeneKnowledgeProvider:
         if gene_col not in df.columns:
             return
 
-        for _, row in df.iterrows():
+        for index, row in df.iterrows():
             gene = self._norm_text(row.get(gene_col))
             if not gene:
                 continue
@@ -874,6 +889,21 @@ class GeneKnowledgeProvider:
             if analysis and gene_upper not in self._gene_analysis_cache:
                 self._gene_analysis_cache[gene_upper] = analysis
 
+            if self.history:
+                for field, column in (("intro", intro_col), ("mutation_analysis", analysis_col),
+                                      ("fixed_domain_text", "泛癌" if "泛癌" in df else "Unnamed: 4")):
+                    if column in df:
+                        self.history.cell(gene_upper, field, self._norm_text(row.get(column)),
+                                          df, index, column)
+                # The workbook's second header labels this column 肠癌{运营系统调取}.
+                # Keep this scope even when a paragraph contains no cancer name.
+                if reviewed.get("cancer_text"):
+                    column = ("肠癌{运营系统调取}" if self._norm_text(row.get("肠癌{运营系统调取}"))
+                              else "Unnamed: 6")
+                    meta = self.history.cell(gene_upper, "mutation_analysis", reviewed["cancer_text"],
+                                             df, index, column, scope="colorectal")
+                    if gene_upper not in self._reviewed_gene_analysis_cache:
+                        self._crc_column_sources[gene_upper] = meta
             if reviewed and gene_upper not in self._reviewed_gene_analysis_cache:
                 self._reviewed_gene_analysis_cache[gene_upper] = reviewed
 
@@ -1338,7 +1368,7 @@ class GeneKnowledgeProvider:
         current_c_point = None
         current_p_point = None
 
-        for _, row in df.iterrows():
+        for index, row in df.iterrows():
             # 获取基因信息（可能在多行中只有第一行有基因名）
             gene = self._norm_text(row.get(gene_col))
             if gene and gene != "基因名称":
@@ -1388,6 +1418,15 @@ class GeneKnowledgeProvider:
                 else ""
             )
 
+            if self.history:
+                for drug, relations, clinical in (
+                    (benefit_drug, benefit_relation_cols, benefit_clinical_col),
+                    (negative_drug, negative_relation_cols, negative_clinical_col),
+                ):
+                    if drug:
+                        for col in [*relations, clinical]:
+                            self.history.cell(current_gene, "clinical" if col == clinical else "relation",
+                                              self._norm_text(row.get(col)), df, index, col)
             # 初始化缓存
             if current_gene not in self._drug_analysis_cache:
                 self._drug_analysis_cache[current_gene] = {}
@@ -1399,6 +1438,7 @@ class GeneKnowledgeProvider:
                 self._drug_analysis_cache[current_gene][benefit_drug] = benefit_clinical
                 self._drug_full_cache[current_gene].append(
                     {
+                        **({"_kb_rows": [index + 2]} if self.history else {}),
                         "type": "benefit",
                         "drug": benefit_drug,
                         "level": current_level,
@@ -1416,6 +1456,7 @@ class GeneKnowledgeProvider:
                 ] = negative_clinical
                 self._drug_full_cache[current_gene].append(
                     {
+                        **({"_kb_rows": [index + 2]} if self.history else {}),
                         "type": "caution",
                         "drug": negative_drug,
                         "level": current_level,
@@ -1824,7 +1865,17 @@ class GeneKnowledgeProvider:
             mutation_analysis,
         )
 
+        # Bind the selected workbook source only if neither overlay replaced
+        # it. The policy consumes this private marker before rendering.
+        selected = {}
+        if self.history and not self.config.get("allow_colorectal_column") and not (
+            reviewed_override.get("mutation_analysis") or gene_override.get("mutation_analysis")
+        ):
+            origin = self._first_gene_value(self._crc_column_sources, gene)
+            if origin and mutation_narrative:
+                selected["_legacy_cancer_source"] = origin
         return {
+            **selected,
             "gene": gene,
             "header": header,
             "header_color": header_color,
@@ -2232,6 +2283,7 @@ class GeneKnowledgeProvider:
                                         "c_hgvs": v.get("cHGVS", ""),
                                         "p_hgvs": v.get("pHGVS", ""),
                                         "variant": variant_info,
+                                        **({"_kb_rows": drug_info["_kb_rows"]} if "_kb_rows" in drug_info else {}),
                                         "drug_name": filtered_drug_name,
                                         "drug_type": "benefit",
                                         "drug_type_cn": "潜在获益药物",
@@ -2277,6 +2329,7 @@ class GeneKnowledgeProvider:
                                         "c_hgvs": v.get("cHGVS", ""),
                                         "p_hgvs": v.get("pHGVS", ""),
                                         "variant": variant_info,
+                                        **({"_kb_rows": drug_info["_kb_rows"]} if "_kb_rows" in drug_info else {}),
                                         "drug_name": filtered_drug_name,
                                         "drug_type": "caution",
                                         "drug_type_cn": "慎用药物",
@@ -2401,6 +2454,10 @@ class GeneKnowledgeProvider:
                     rows[target][field] = cls._merge_unique_analysis_text(
                         rows[target].get(field, ""), rows[source].get(field, "")
                     )
+                if rows[source].get("_kb_rows"):
+                    rows[target]["_kb_rows"] = [
+                        *rows[target].get("_kb_rows", []), *rows[source]["_kb_rows"],
+                    ]
                 dropped.add(source)
 
         return [row for index, row in enumerate(rows) if index not in dropped]

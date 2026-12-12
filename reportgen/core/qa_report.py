@@ -25,6 +25,7 @@ from docx.oxml.ns import qn
 from reportgen.core.pipeline.summary import summarize_stage_results
 from reportgen.core.processors import critical_docx_processor_names
 from reportgen.models.report_data import ReportData
+from reportgen.knowledge.history import compact, digest, matched_terms, term_windows
 from reportgen.utils.artifacts import write_json
 from reportgen.utils.docx_render import render_docx_to_pngs, renderer_fingerprint
 
@@ -138,6 +139,28 @@ def build_docx_qa_report(
     def issue(level: str, code: str, message: str) -> None:
         issues.append({"level": level, "code": code, "message": message})
 
+    metadata = getattr(report_data, "metadata", None) or {}
+    for key in metadata.get("parse_failures", {}):
+        issue("warning", "INPUT_PARSE_ERROR", f"{key} 来源表存在但未能解析结果，需核对原始文件。")
+    if gaps := context.get("targeted_evidence_gaps"):
+        checks["targeted_evidence_gaps"] = {"status": "WARN", "sites": gaps}
+        issue("warning", "TARGETED_EVIDENCE_GAP", f"{len(gaps)} 个检出位点未匹配可用靶药规则。")
+    if record := context.get("ihc_record"):
+        checks["ihc_source"] = {"status": "PASS", "record": record}
+    if metadata.get("review_only"):
+        scope = metadata.get("panel_input_scope", {})
+        missing = [key for key, info in metadata.get("optional_source_fields", {}).items()
+                   if key.startswith(("hrd_", "pdl1_", "endo_")) and not info["provided"]]
+        checks["draft_review"] = {
+            "status": "WARN", "clinical_delivery": False,
+            "input_scope": scope, "missing_case_fields": missing,
+        }
+        issue("warning", "DRAFT_REVIEW_ONLY", "评审草稿，尚未完成同病例对照和医学复核。")
+        if missing:
+            issue("warning", "DRAFT_CASE_FIELDS_MISSING", "缺少病例专项字段 " + "、".join(missing))
+        if any(t.get("unverified_rows") for t in scope.get("tables", {}).values()):
+            issue("error", "DRAFT_MEMBERSHIP_CONFLICT", "归属列与模板基因清单或分级冲突，需核对原始记录。")
+
     checks["template_contract"] = _template_contract_check(template_contract)
     if checks["template_contract"]["status"] == "FAIL":
         issue(
@@ -196,7 +219,10 @@ def build_docx_qa_report(
     paragraphs = list(_iter_all_paragraphs(doc))
     text = _read_docx_text(doc)
     compact_text = _compact(text)
-    part3_text = _read_part3_text(doc, context.get("part3_cross_cancer_residual_scan"))
+    scan = context.get("part3_cross_cancer_residual_scan") or {}
+    explanatory = []
+    section = _part3_segments(doc, scan, explanatory=explanatory) if scan.get("enabled") else []
+    part3_text = "\n".join(value for _, value in section) if section else None
     table_metrics = _inspect_tables(doc)
     metrics.update(
         {
@@ -341,14 +367,30 @@ def build_docx_qa_report(
     for style_issue in _style_issues(style_checks):
         issue(**style_issue)
 
+    # The selected template declares which counts must survive rendering.
+    required_counts = {"total_variants_count", "drug_related_count"}.intersection(
+        (template_contract or {}).get("required_paths") or []
+    )
     business_checks = _build_business_checks(
         compact_text,
-        context,
+        {**context, "required_summary_counts": required_counts},
         project_type,
         part3_compact_text=(
             _compact(part3_text) if part3_text is not None else None
         ),
     )
+    residual = business_checks.get("part3_cross_cancer_residuals")
+    if residual and explanatory:
+        # Short templates place fixed product descriptions after the dynamic
+        # reading-guide heading, before their original reference heading.
+        # Surface them separately from patient-specific interpretations.
+        residual["reading_guide_matches"] = [
+            {"location": location, "terms": terms}
+            for location, value in explanatory
+            if (terms := matched_terms(value, scan["terms"]))
+        ]
+    if residual and residual.get("matched_terms"):
+        residual["locations"] = _part3_locations(section, context, residual["matched_terms"])
     checks.update(business_checks)
     for business_issue in _business_issues(business_checks):
         issue(**business_issue)
@@ -1074,33 +1116,71 @@ def _read_docx_text(doc) -> str:
     return "\n".join(parts)
 
 
-def _read_part3_text(doc, section_policy: Optional[Mapping[str, Any]] = None) -> Optional[str]:
-    """Return the body text inside the dynamic Part-3 section, if present."""
-
-    started = False
-    policy = section_policy or {}
-    start_heading = _compact(str(policy.get("start_heading") or ""))
-    end_heading = _compact(str(policy.get("end_heading") or ""))
-    parts: List[str] = []
-    for paragraph in doc.paragraphs:
-        value = str(paragraph.text or "").strip()
-        compact = _compact(value)
-        if not started:
-            if (start_heading and compact == start_heading) or (
-                not start_heading
-                and compact.startswith("第三部分：基因变异及相应靶向/免疫药物解析")
-            ):
-                started = True
-                parts.append(value)
-            continue
-        if (end_heading and compact == end_heading) or (
-            not end_heading
-            and (compact.startswith("3.阅读说明") or compact.startswith("第四部分：附录"))
-        ):
+def _part3_segments(doc, policy, *, explanatory=None):
+    """Preserve body paragraph numbers and include table cells in reading order."""
+    start = _compact(str(policy.get("start_heading") or ""))
+    end = _compact(str(policy.get("end_heading") or ""))
+    parts = []
+    in_guide = False
+    body = doc.element.body
+    body_index = 0
+    for index, p in enumerate(body.iter(qn("w:p")), 1):
+        direct = p.getparent() is body
+        if direct:
+            body_index += 1
+        value = "".join(t.text or "" for t in p.iter(qn("w:t"))).strip()
+        text = _compact(value)
+        if not parts:
+            if not direct or not (text == start if start else
+                                  text.startswith("第三部分：基因变异及相应靶向/免疫药物解析")):
+                continue
+        elif direct and (text == end if end else text.startswith("第四部分：附录")):
             break
+        elif direct and text == "3.阅读说明":
+            if not end or explanatory is None:
+                break
+            in_guide = True
         if value:
-            parts.append(value)
-    return "\n".join(parts) if started else None
+            location = f"paragraph:{body_index}" if direct else f"xml_paragraph:{index}"
+            if in_guide:
+                explanatory.append((location, value))
+            else:
+                parts.append((location, value))
+    return parts
+
+
+def _read_part3_text(doc, section_policy: Optional[Mapping[str, Any]] = None) -> Optional[str]:
+    parts = _part3_segments(doc, section_policy or {})
+    return "\n".join(value for _, value in parts) if parts else None
+
+
+def _part3_locations(segments, context, terms):
+    """Do not serialize patient text or surrounding context in the review queue."""
+    fields = (context.get("part3_knowledge_review") or {}).get("rows", [])
+    locations = []
+    for location, text in segments:
+        hits = matched_terms(text, terms)
+        if not hits:
+            continue
+        fingerprint = digest(compact(text))
+        windows = term_windows(text, hits)
+        matches = []
+        for item in fields:
+            rows = context.get(item["table"]) or []
+            index = item["row_index"]
+            if index >= len(rows):
+                continue
+            value = rows[index].get(item["field"])
+            if fingerprint == item["content_sha256"]:
+                method = "exact"
+            elif windows.intersection(term_windows(value, hits)):
+                method = "context"
+            else:
+                continue
+            matches.append({"issue_id": item["issue_id"], "field": item["field"],
+                            "row_index": index, "match": method})
+        locations.append({"location": location, "terms": hits, "candidates": matches})
+    return locations
 
 
 def _compact(text: str) -> str:
@@ -2081,28 +2161,40 @@ def _build_business_checks(
     part3_compact_text: Optional[str] = None,
 ) -> Dict[str, Any]:
     checks: Dict[str, Any] = {}
-    for name, pattern, expected in (
-        ("case_total_count_consistency", r"检出体细胞变异[：:](\d+)个", _as_int(context.get("total_variants_count"))),
-        ("case_drug_count_consistency", r"与靶向药物(?:用药)?相关的变异(?:有)?[：:](\d+)个", _as_int(context.get("drug_related_count"))),
+    required = set(context.get("required_summary_counts") or [])
+    for name, field, patterns in (
+        ("case_total_count_consistency", "total_variants_count", (
+            r"(?:检出|检测到)体细胞变异[：:]?(\d+)个",
+            r"(?:检出|检测到)(\d+)个体细胞变异",
+        )),
+        ("case_drug_count_consistency", "drug_related_count", (
+            r"与靶向药物(?:用药)?相关的变异(?:有)?[：:]?(\d+)个",
+            r"与靶向药物相关的临床变异共[：:]?(\d+)个",
+        )),
     ):
-        observed = [int(value) for value in re.findall(pattern, compact_text)]
-        if expected is not None and observed:
-            # Every occurrence must agree, not just one correct summary next
-            # to an unchanged historical-case paragraph elsewhere in the Word.
+        expected = _as_int(context.get(field))
+        observed = [int(n) for pattern in patterns for n in re.findall(pattern, compact_text)]
+        if field in required or (expected is not None and observed):
+            matches = bool(observed) and all(n == expected for n in observed)
             checks[name] = {
-                "status": "PASS" if all(value == expected for value in observed) else "FAIL",
+                "status": "PASS" if matches else "FAIL",
                 "expected": expected,
                 "observed": observed,
+                "required": field in required,
             }
-    if context.get("cnv_review_required"):
-        visible = "CNV待复核" in compact_text
+    cnv = context.get("cnv_sources") or {}
+    if context.get("cnv_review_required") or cnv:
+        pending = context.get("cnv_review_required")
+        visible = "CNV待复核" in compact_text or (
+            bool(cnv) and ("CNV未提供" in compact_text or "扩增判定及临床意义待复核" in compact_text)
+        )
         checks["cnv_source_review"] = {
-            "status": "WARN" if visible else "FAIL",
+            "status": ("WARN" if visible else "FAIL") if pending else "PASS",
             "genes": list(context.get("cnv_review_genes") or []),
+            "source": cnv,
             "message": (
-                "CNV source records require review; gain/numeric caller flags are not "
-                "confirmed amplification or immune-response conclusions."
-                if visible else "Required CNV source-review notice is missing from the report."
+                "报告缺少 CNV 来源待复核提示。" if pending and not visible else
+                cnv.get("message") or ("请复核 CNV 原始记录。" if pending else "")
             ),
         }
     residual_scan = context.get("part3_cross_cancer_residual_scan")
@@ -2118,20 +2210,33 @@ def _build_business_checks(
             if scan_scope == "part3" and part3_compact_text is not None
             else compact_text
         )
-        matched_terms = [
-            term for term in configured_terms if _compact(term) in scan_text
-        ]
+        terms_found = matched_terms(scan_text, configured_terms)
+        review = context.get("part3_knowledge_review") or {}
+        strict = residual_scan.get("severity") == "fail" or review.get("enabled")
+        missing_scope = scan_scope == "part3" and part3_compact_text is None
+        status = "PASS"
+        if terms_found or missing_scope:
+            status = "FAIL" if strict else "WARN"
         checks["part3_cross_cancer_residuals"] = {
-            "status": "WARN" if matched_terms else "PASS",
-            "severity": "warning",
-            "scan_scope": scan_scope,
+            "status": status,
+            "severity": "error" if status == "FAIL" else "warning",
+            "scan_scope": scan_scope, "scope_found": not missing_scope,
             "configured_term_count": len(configured_terms),
-            "matched_terms": matched_terms,
-            "message": str(
-                residual_scan.get("notice")
-                or "Part 3 contains cross-cancer historical wording pending review."
-                ).strip(),
+            "matched_terms": terms_found,
+            "message": (
+                "未找到第三部分起始标题，无法确认历史知识隔离范围。" if missing_scope
+                else "隔离稿仍含跨癌种历史用语，须重新复核。" if status == "FAIL"
+                else str(residual_scan.get("notice") or "第三部分历史知识待复核。").strip()
+            ),
         }
+        if review:
+            # A scoped workbook column can contain no explicit cancer name.
+            # A clean keyword scan alone never clears that source restriction.
+            scope_only = review["issue_count"] and not review["enabled"] and status == "PASS"
+            checks["part3_knowledge_review"] = {
+                **review, "status": "WARN" if scope_only else "PASS",
+                "message": "第三部分包含适用范围待核实的历史知识。",
+            }
     suppression = context.get("part3_cross_cancer_suppression")
     if isinstance(suppression, Mapping):
         suppressed_count = _as_int(suppression.get("suppressed_field_count")) or 0
@@ -2144,9 +2249,7 @@ def _build_business_checks(
                     _as_int(suppression.get("suppressed_row_count")) or 0
                 ),
                 "message": (
-                    "Part-3 historical fields outside the lung-specific review "
-                    "scope were hidden; lung-specific replacement wording remains "
-                    "pending report-group review."
+                    "第三部分已隔离适用范围待核实的历史知识。仅供评审，尚需医学复核。"
                 ),
             }
     if not _is_crc(project_type):

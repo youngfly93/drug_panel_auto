@@ -426,3 +426,23 @@ def apply_pdl1_product_display_fields(
         f"{source_record or '待补充'}；记录日期：{source_date or '待补充'}；"
         f"PD-L1标本标识：{specimen_id or '待补充'}。",
     )
+
+
+def apply_ihc_record(report_data: Any, record: Mapping[str, Any] | None) -> None:
+    """Transcribe the actual clone only. A clone alone cannot identify a validated assay."""
+    if not record or record.get("source") != "ihc_workbook":
+        return
+    report_data.set_field("ihc_record", dict(record))
+    clone = _clean(record.get("clone")) or "未提供"
+    report_data.set_field("pdl1_antibody_clone", clone)
+    report_data.set_field("pdl1_use_reviewed_grading", False)
+    report_data.set_field(
+        "pdl1_assay_provenance",
+        f"抗体克隆取自病例送样表第{record['sheet']}张表第{record['row']}行，记录为{clone}。"
+        "染色平台、显色系统及检测方案待核实。",
+    )
+    report_data.set_field(
+        "pdl1_classification_notice",
+        "4、结果判定沿用病例专属来源记录。仅转录送样表中的TPS、CPS及原始判定。"
+        "检测方案尚未核实，不使用通用TPS/CPS阈值重新分级。",
+    )

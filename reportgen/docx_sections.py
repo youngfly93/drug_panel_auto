@@ -6,8 +6,10 @@ import re
 from typing import Any, Optional, Sequence
 
 
+# Some families place the main list before the appendix (3 or 4).
+# Keep the bare label with a trailing colon reserved for inline citations.
 _REFERENCE_HEADING_RE = re.compile(
-    r"(?:5\s*[\.．、]?\s*参考文献\s*[：:]?|参考文献)"
+    r"(?:(?:5\s*[.．、]?|[34]\s*[.．、])\s*参考文献\s*[：:]?|参考文献)"
 )
 
 _REFERENCE_END_RE = tuple(
