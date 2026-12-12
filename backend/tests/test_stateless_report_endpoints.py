@@ -1,3 +1,4 @@
+import hashlib
 import io
 import json
 import multiprocessing
@@ -18,6 +19,8 @@ from openpyxl import Workbook
 from PIL import Image
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
+
+from .synthetic_receipt import synthetic_case
 
 ROOT = Path(__file__).resolve().parents[2]
 BACKEND = ROOT / "backend"
@@ -220,7 +223,9 @@ class FakeBridge:
         qa_file = output_file.with_suffix(".qa.json")
         qa_file.write_text(
             json.dumps(
-                {"status": "PASS", "issues": [], "checks": {}},
+                {"status": "PASS", "issues": [], "checks": {}, "case_result": synthetic_case(),
+                 "metrics": {
+                    "output_sha256": hashlib.sha256(output_file.read_bytes()).hexdigest()}},
                 ensure_ascii=False,
             ),
             encoding="utf-8",
@@ -661,7 +666,7 @@ def test_generate_file_returns_inline_docx_payload(tmp_path, monkeypatch):
     data = response.json()["data"]
     assert data["success"] is True
     assert (
-        data["output_filename"] == "测试患者-癌种未填-结直肠癌358基因+msi-mljy-case001-修改版.docx"
+        data["output_filename"] == "测试患者-癌种未填-结直肠癌358基因+msi-mljy-case001-草稿.docx"
     )
     assert data["output_file_base64"].startswith("UEsD")
     assert data["qa_status"] == "PASS"
@@ -1776,6 +1781,8 @@ def test_task_list_supports_production_filters_and_review_state(tmp_path, monkey
         assert draft_items[0]["review_status_label"] == "待审核"
         assert draft_items[0]["qa_status"] == "PASS"
 
+        assert client.post(f"/api/v1/reports/{task_id}/review-state",
+                           json={"status": "reviewed"}).status_code == 200
         delivered_response = client.post(
             f"/api/v1/reports/{task_id}/review-state",
             json={"status": "delivered", "operator": "qa"},
@@ -1885,6 +1892,8 @@ def test_quality_gate_review_state_and_audit_package(tmp_path, monkeypatch):
 
         gate_response = client.get(f"/api/v1/reports/{task_id}/quality-gate")
         review_response = client.get(f"/api/v1/reports/{task_id}/review-state")
+        assert client.post(f"/api/v1/reports/{task_id}/review-state",
+                           json={"status": "reviewed"}).status_code == 200
         update_response = client.post(
             f"/api/v1/reports/{task_id}/review-state",
             json={"status": "delivered", "operator": "报告组"},
@@ -1894,8 +1903,9 @@ def test_quality_gate_review_state_and_audit_package(tmp_path, monkeypatch):
 
     assert gate_response.status_code == 200
     gate = gate_response.json()["data"]
-    assert gate["passed"] is True
-    assert gate["blockers"] == 0
+    assert gate["passed"] is False
+    assert gate["blockers"] == 1
+    assert any(i["code"] == "REVIEW_REQUIRED" for i in gate["issues"])
     assert any(item["code"] == "DIFF_NOT_RUN" for item in gate["issues"])
     assert review_response.json()["data"]["status"] == "draft"
     assert update_response.status_code == 200
@@ -1915,7 +1925,7 @@ def test_quality_gate_review_state_and_audit_package(tmp_path, monkeypatch):
     assert "case.xlsx" not in audit_log_text
 
 
-def test_controlled_lung_review_is_advisory_and_admin_can_record_decisions(
+def test_controlled_lung_delivery_blocked_and_admin_can_record_decisions(
     tmp_path,
     monkeypatch,
 ):
@@ -1963,8 +1973,8 @@ def test_controlled_lung_review_is_advisory_and_admin_can_record_decisions(
         if item["code"] == "CONTROLLED_PILOT_REVIEW_REQUIRED"
     )
     assert draft_gate.status_code == 200
-    assert gate["blockers"] == 0
-    assert gate["passed"] is True
+    assert any(i["code"] == "DRAFT_REVIEW_ONLY" for i in gate["issues"])
+    assert gate["passed"] is False
     assert review_issue["level"] == "warning"
     assert rejected.status_code == 200
     assert rejected.json()["data"]["status"] == "rejected"
@@ -2050,7 +2060,8 @@ def test_download_blocks_qa_fail_but_not_warn_or_missing(tmp_path, monkeypatch):
     docx.write_text("fake")
     qa = tmp_path / "r.qa.json"
 
-    task = SimpleNamespace(output_path=str(docx), project_type="crc_358_msi", status="completed")
+    task = Task(id="draft", task_type="single", output_path=str(docx),
+                project_type="crc_358_msi", status="completed")
     db = MagicMock()
     db.query.return_value.filter.return_value.first.return_value = task
 
@@ -2099,8 +2110,8 @@ def test_controlled_lung_draft_download_is_available_before_manual_review(tmp_pa
     )
 
     def attempt(project_type, review_status, *, override=False, role="operator"):
-        task = SimpleNamespace(
-            output_path=str(docx),
+        task = Task(
+            id="draft", task_type="single", output_path=str(docx),
             project_type=project_type,
             status="completed",
         )
@@ -2142,22 +2153,22 @@ def test_controlled_lung_draft_download_is_available_before_manual_review(tmp_pa
                 return exc.status_code, None
 
     assert attempt("lung_588_pdl1", "draft") == (200, "草稿")
-    assert attempt("lung_588_pdl1", "reviewed") == (200, None)
-    assert attempt("lung_588_pdl1", "delivered") == (200, None)
+    assert attempt("lung_588_pdl1", "reviewed") == (200, "草稿")
+    assert attempt("lung_588_pdl1", "delivered") == (200, "草稿")
     assert attempt("lung_588_pdl1", "draft", override=True) == (403, None)
     assert attempt("lung_588_pdl1", "draft", override=True, role="reviewer") == (
         200,
         "草稿",
     )
     assert attempt("lung_329_pdl1", "draft") == (200, "草稿")
-    assert attempt("lung_329_pdl1", "reviewed") == (200, None)
-    assert attempt("lung_329_pdl1", "delivered") == (200, None)
+    assert attempt("lung_329_pdl1", "reviewed") == (200, "草稿")
+    assert attempt("lung_329_pdl1", "delivered") == (200, "草稿")
     assert attempt("lung_329_pdl1", "draft", override=True) == (403, None)
     assert attempt("lung_329_pdl1", "draft", override=True, role="reviewer") == (
         200,
         "草稿",
     )
-    assert attempt("crc_358_msi", "draft") == (200, None)
+    assert attempt("crc_358_msi", "draft") == (200, "草稿")
     assert report_api._business_report_filename(
         clinical_info={"patient_name": "SYNTHETIC", "sample_id": "LUNG-DRAFT"},
         project_type="lung_588_pdl1",
@@ -2237,7 +2248,7 @@ def test_batch_item_download_blocks_qa_fail(tmp_path):
             excel_filename="case01.xlsx",
             validation_summary=(json.dumps({"qa_status": qa_status}) if qa_status else "{}"),
         )
-        task = SimpleNamespace(task_type="batch")
+        task = Task(id="batch", task_type="batch", output_path=str(tmp_path))
         db = MagicMock()
         db.query.return_value.filter.return_value.first.side_effect = [task, row]
         with patch.object(report_api, "_observed_file_response", return_value="OK"):
@@ -2260,3 +2271,107 @@ def test_batch_item_download_blocks_qa_fail(tmp_path):
     assert attempt("PASS") == 200
     assert attempt("WARN") == 200
     assert attempt(None) == 200
+
+
+def test_catalog_and_review_only_delivery_gate(tmp_path, monkeypatch):
+    with _client(tmp_path, monkeypatch) as client:
+        response = client.get("/api/v1/reports/catalog")
+        assert response.status_code == 200
+        panels = {p["id"]: p for p in response.json()["data"]}
+        assert panels["ovarian_hrd"]["review_only"]
+        assert not panels["ovarian_hrd"]["batch_enabled"]
+        assert panels["endometrial_29"]["default_template"] == "endometrial_29_review_v1"
+        assert "endometrial_29_golden_template_v0" not in response.text
+        assert str(ROOT) not in response.text
+        with report_api.SessionLocal() as db:
+            db.add(Task(id="draft-only", user_id=1, task_type="single", status="completed",
+                        project_type="ovarian_hrd"))
+            db.commit()
+        result = client.post("/api/v1/reports/draft-only/review-state",
+                             json={"status": "delivered", "override_gate": True})
+        assert result.status_code == 409
+        assert "评审草稿" in result.text
+        name = report_api._business_report_filename(
+            clinical_info={}, project_type="ovarian_hrd", project_name=None
+        )
+        assert name.endswith("评审草稿.docx")
+
+
+def test_preview_file_and_feedback_evidence_for_batch(tmp_path, monkeypatch):
+    with _client(tmp_path, monkeypatch) as client:
+        preview = client.post("/api/v1/reports/preview-file",
+                              files={"file": ("case.xlsx", b"placeholder")},
+                              data={"project_type": "crc_358_msi",
+                                    "template_name": "crc_358_msi_standard_v1"})
+        assert preview.status_code == 200
+        assert preview.json()["data"]["preview"]
+        document = tmp_path / "synthetic.docx"
+        document.write_bytes(b"synthetic")
+        sha = hashlib.sha256(document.read_bytes()).hexdigest()
+        document.with_suffix(".qa.json").write_text(json.dumps({
+            "metrics": {"output_sha256": sha}, "status": "PASS", "issues": [],
+            "case_result": {"id": "test-version", "template_id": "crc_358_msi_standard_v1"},
+        }))
+        db = report_api.SessionLocal()
+        try:
+            db.add(Task(id="feedback-batch", task_type="batch", user_id=1,
+                        project_type="crc_358_msi", status="completed"))
+            db.add(report_api.TaskResult(task_id="feedback-batch", file_index=1,
+                                         excel_filename="synthetic.xlsx",
+                                         output_path=str(document), status="completed"))
+            db.commit()
+        finally:
+            db.close()
+        url = "/api/v1/reports/feedback-batch/feedback"
+        data = {"section": "2.1", "actual": "A", "expected": "B"}
+        assert client.post(url, data=data).status_code == 400
+        assert client.post(url, data=dict(data, file_index=2)).status_code == 404
+        res = client.post(url, data=dict(data, file_index=1))
+        assert res.status_code == 200
+        meta = next((tmp_path / "feedback" / "feedback-batch").glob("*.meta.json"))
+        context = json.loads(meta.read_text())["context"]
+        assert context["feedback_id"] == res.json()["data"]["feedback_id"]
+        assert context["actual"] == "A" and context["expected"] == "B"
+        assert context["artifact"]["output_sha256"] == sha
+        assert context["artifact"]["file_index"] == 1
+        assert context["artifact"]["case_result"]["id"] == "test-version"
+
+
+def test_isolation_requires_explicit_option_and_survives_async_queue(tmp_path, monkeypatch):
+    bridge = FakeBridge()
+    bridge.detect_result = {
+        "project_type": "lung_588_pdl1", "project_name": "肺癌588基因+PD-L1",
+        "confidence": 1.0, "detected": True,
+    }
+    previews = []
+    monkeypatch.setattr(
+        bridge, "build_preview_summary",
+        lambda **kwargs: previews.append(kwargs["clinical_info"]) or {"preview": True},
+    )
+    monkeypatch.setattr(report_api, "submit_generation_job", lambda *a, **kw: None)
+    form = {
+        "clinical_info": json.dumps({"patient_name": "合成验证", "sample_id": "SYN-LUNG",
+                                     "_isolate_historical_knowledge": True}),
+        "project_type": "lung_588_pdl1", "project_name": "肺癌588基因+PD-L1",
+    }
+    with _client(tmp_path, monkeypatch, bridge=bridge) as client:
+        def post(route):
+            return client.post("/api/v1/reports/" + route, data=form,
+                               files={"file": ("SYN-LUNG.xlsx", b"placeholder")})
+
+        assert post("preview-file").status_code == 200
+        assert "_isolate_historical_knowledge" not in previews[-1]
+        form["isolate_historical_knowledge"] = "true"
+        assert post("preview-file").status_code == 200
+        assert previews[-1]["_isolate_historical_knowledge"] is True
+        form["expected_case_id"] = "a" * 64
+        queued = post("generate-file-async")
+        assert queued.status_code == 200
+        with report_api.SessionLocal() as db:
+            job = db.query(Task).filter_by(id=queued.json()["data"]["task_id"]).one()
+            request = json.loads(Path(job.context_json_path).read_text())
+            assert request["clinical_payload"]["_isolate_historical_knowledge"] is True
+            assert request["clinical_payload"]["_expected_case_id"] == form["expected_case_id"]
+        immediate = post("generate-file")
+        assert immediate.status_code == 200
+        assert bridge.last_generate_kwargs["clinical_info"]["_isolate_historical_knowledge"] is True

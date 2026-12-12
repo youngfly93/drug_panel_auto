@@ -419,3 +419,17 @@ Do not deploy if any of these are true:
 - a required historical-Golden candidate lacks Linux full-page visual QA,
   source-revision provenance, or an attested manifest;
 - production smoke test cannot generate the synthetic CRC 358 golden report.
+
+### Shared historical knowledge
+
+Run the [workbook scope and rendered-source checks](analysis-decisions/historical-knowledge-scope.md)
+when adding a template, changing a Part-3 overlay, or replacing the shared workbook.
+Compare new source/panel pairs with the recorded inventory. Keep review-only originals
+and isolated drafts separate. A passed isolation check does not clear the CNV source
+warning or authorize clinical delivery.
+
+For the lung 588 + PD-L1 pilot, follow the [single-case upload and fixed-table
+checks](analysis-decisions/lung588-ihc-and-reference-20261212.md). Verify the
+served UI, both upload controls and the downloadable Word document. Compare
+displayed sites and drug-linked rows separately, including cases with zero
+linked rows.

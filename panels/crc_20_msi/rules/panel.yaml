@@ -1,0 +1,98 @@
+schema_version: '1.0'
+panel_id: crc_20_msi
+rule_id: panel
+version: 0.1.0
+updated: '2026-11-30'
+status: draft
+description: 结直肠癌靶向20基因+MSI draft variant membership and display contract.
+variant_filter:
+  columns:
+  - ExistIn552
+  allowed_values:
+  - Ⅰ类
+  - Ⅱ类
+  - Ⅲ类
+class_i_genes: []
+class_ii_genes: []
+important_genes:
+- APC
+- ATM
+- BRAF
+- CTNNB1
+- EGFR
+- FBXW7
+- ERBB2
+- KRAS
+- MLH1
+- MSH2
+- MSH6
+- NRAS
+- NTRK1
+- NTRK2
+- NTRK3
+- PIK3CA
+- PMS2
+- PTEN
+- SMAD4
+- TP53
+panel_display_genes:
+- name: APC
+  transcript: ''
+  chromosome: ''
+- name: ATM
+  transcript: ''
+  chromosome: ''
+- name: BRAF
+  transcript: ''
+  chromosome: ''
+- name: CTNNB1
+  transcript: ''
+  chromosome: ''
+- name: EGFR
+  transcript: ''
+  chromosome: ''
+- name: FBXW7
+  transcript: ''
+  chromosome: ''
+- name: ERBB2
+  transcript: ''
+  chromosome: ''
+- name: KRAS
+  transcript: ''
+  chromosome: ''
+- name: MLH1
+  transcript: ''
+  chromosome: ''
+- name: MSH2
+  transcript: ''
+  chromosome: ''
+- name: MSH6
+  transcript: ''
+  chromosome: ''
+- name: NRAS
+  transcript: ''
+  chromosome: ''
+- name: NTRK1
+  transcript: ''
+  chromosome: ''
+- name: NTRK2
+  transcript: ''
+  chromosome: ''
+- name: NTRK3
+  transcript: ''
+  chromosome: ''
+- name: PIK3CA
+  transcript: ''
+  chromosome: ''
+- name: PMS2
+  transcript: ''
+  chromosome: ''
+- name: PTEN
+  transcript: ''
+  chromosome: ''
+- name: SMAD4
+  transcript: ''
+  chromosome: ''
+- name: TP53
+  transcript: ''
+  chromosome: ''

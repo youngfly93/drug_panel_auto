@@ -23,7 +23,6 @@ if str(_upstream) not in sys.path:
 
 from reportgen.core.data_cleaner import DataCleaner  # noqa: E402
 from reportgen.core.enhancer_registry import (  # noqa: E402
-    get_enhancer,
     get_panel_registry,
     normalize_project_type,
 )
@@ -31,14 +30,11 @@ from reportgen.core.excel_reader import ExcelReader  # noqa: E402
 from reportgen.core.field_mapper import FieldMapper  # noqa: E402
 from reportgen.core.project_detector import ProjectDetector  # noqa: E402
 from reportgen.core.report_generator import ReportGenerator  # noqa: E402
-from reportgen.core.report_summary import build_report_summary  # noqa: E402
 from reportgen.core.validation import validate_excel_data_common  # noqa: E402
 from reportgen.models.excel_data import ExcelDataSource  # noqa: E402
 from reportgen.panels.release_scope import (  # noqa: E402
     ensure_project_type_enabled as ensure_release_project_type_enabled,
 )
-from reportgen.rules.evaluators import apply_report_text_rules  # noqa: E402
-from reportgen.rules.part3 import apply_part3_cross_cancer_policy  # noqa: E402
 
 DERIVED_REPORT_FIELDS = {
     "TMB",
@@ -149,12 +145,19 @@ class ReportGenBridge:
             missing_defaults = (getattr(package, "input_contract", None) or {}).get(
                 "missing_source_defaults"
             ) or {}
+            case_fields = (getattr(package, "input_contract", None) or {}).get(
+                "case_result_fields"
+            ) or []
             report_data = self.field_mapper.map(
-                excel_data, **({"panel_package": package} if missing_defaults else {}),
+                excel_data,
+                **({"panel_package": package} if missing_defaults or case_fields else {}),
             )
             absent_fields = report_data.metadata.get("panel_missing_source_defaults") or {}
             result = {}
+            optional = report_data.metadata.get("optional_source_fields", {})
             for k, v in report_data.context.items():
+                if k in case_fields and not optional.get(k, {}).get("provided"):
+                    continue
                 if k in absent_fields:
                     continue  # A neutral display default is not an Excel/form source fact.
                 # Skip table data (lists/dicts), keep only scalar clinical fields
@@ -200,6 +203,7 @@ class ReportGenBridge:
         clinical_info: Optional[dict[str, Any]] = None,
         project_type: Optional[str] = None,
         project_name: Optional[str] = None,
+        template_name: Optional[str] = None,
     ) -> dict[str, Any]:
         """Build a pre-generation result summary from the uploaded Excel.
 
@@ -214,6 +218,8 @@ class ReportGenBridge:
             sheet_names=list(excel_data.sheet_names or []),
             metadata=copy.deepcopy(excel_data.metadata or {}),
         )
+        clinical_info = dict(clinical_info or {})
+        isolate = clinical_info.pop("_isolate_historical_knowledge", False) is True
         if clinical_info:
             self._inject_clinical_info_into_excel(working, clinical_info)
 
@@ -223,77 +229,14 @@ class ReportGenBridge:
                 project_type = inferred.get("project_type")
                 project_name = project_name or inferred.get("project_name")
 
-        canonical_project_type = None
-        panel_package = None
-        if project_type:
-            try:
-                canonical_project_type = normalize_project_type(project_type)
-                registration = get_panel_registry().get(canonical_project_type)
-                panel_package = registration.package if registration else None
-            except Exception:
-                canonical_project_type = project_type
-
-        if canonical_project_type and not project_name:
-            project_name = self._project_name_for_type(canonical_project_type)
-        self.ensure_project_type_enabled(canonical_project_type)
-
-        report_data = self.field_mapper.map(
-            working,
-            panel_package=panel_package,
+        self.ensure_project_type_enabled(project_type)
+        return self.generator.preview(
+            isolate_historical_knowledge=isolate,
+            excel_data=working,
+            template_file=self._resolve_template_path(template_name, project_type),
+            project_type=project_type,
+            project_name=project_name or self._project_name_for_type(project_type),
         )
-        if not str(report_data.get_field("report_date") or "").strip():
-            self.generator._fill_missing_report_date(report_data)
-        report_data = self.data_cleaner.validate_and_clean(report_data)
-        if project_name and canonical_project_type:
-            current = report_data.get_field("project_name")
-            if current != project_name:
-                report_data.set_field("project_name", project_name)
-
-        report_content = self.generator.config_loader.get_setting("report_content", {}) or {}
-        if isinstance(report_content, dict) and report_content:
-            report_data.set_field("report_content", report_content)
-        panel_style = self.generator._load_panel_style_config(panel_package)
-        if panel_style:
-            report_data.set_field("panel_style", panel_style)
-        report_text_rules = self.generator._load_report_text_rules(panel_package)
-        apply_report_text_rules(report_data, report_text_rules)
-
-        enhancer = get_enhancer(canonical_project_type)
-        report_data = enhancer.enhance(
-            report_data,
-            working,
-            field_mapper=self.field_mapper,
-            gene_knowledge_provider=self._build_gene_knowledge_provider(panel_package),
-            base_path=str(Path(self.config_dir).parent),
-            project_type=canonical_project_type,
-            panel_package=panel_package,
-        )
-        part3_policy = (
-            (getattr(panel_package, "raw", None) or {}).get("part3_knowledge")
-            if panel_package is not None
-            else {}
-        ) or {}
-        apply_part3_cross_cancer_policy(report_data, part3_policy)
-        self.generator._apply_clinical_diagnosis_for_display(report_data)
-        self.generator._set_patient_salutation(report_data)
-        summary = build_report_summary(
-            report_data=report_data,
-            project_type=canonical_project_type,
-            project_name=project_name,
-            panel_status=self.generator._panel_status(panel_package),
-            template_status=self.generator._template_status(panel_package, None),
-            template_identity=self.generator._template_identity(
-                panel_package,
-                str(panel_package.resolve_template_file()) if panel_package is not None else None,
-            ),
-            generation_id=Path(working.file_path).stem,
-            output_file=None,
-            qa_report=None,
-            warnings=report_data.validation_errors,
-        )
-        summary["preview"] = True
-        summary["source"] = "excel_inspect"
-        return summary
 
     def get_table_data(
         self,
@@ -451,6 +394,12 @@ class ReportGenBridge:
                 "detected": False,
             }
 
+        registry = get_panel_registry()
+        if registry.is_registered(text):
+            entry = registry.get(text)
+            if entry.package:
+                return {"project_type": entry.panel_id, "project_name": entry.package.display_name,
+                        "detected": True, "confidence": 1.0, "source": "registered_alias"}
         best_match = None
         best_score = 0.0
         best_priority = float("-inf")
@@ -572,6 +521,9 @@ class ReportGenBridge:
         # FieldMapper iterates mapping.yaml fields and searches
         # excel_data.single_values for matching SYNONYMS (not var_names).
         # So we must inject values using the FIRST SYNONYM as key.
+        clinical_info = dict(clinical_info or {})
+        expected_case_id = clinical_info.pop("_expected_case_id", None)
+        isolate = clinical_info.pop("_isolate_historical_knowledge", False) is True
         if clinical_info:
             self._inject_clinical_info_into_excel(excel_data, clinical_info)
 
@@ -595,6 +547,8 @@ class ReportGenBridge:
             excel_data=excel_data,
             strict_mode=strict_mode,
             return_context=False,
+            expected_case_id=expected_case_id,
+            isolate_historical_knowledge=isolate,
             template_contract_mode=template_contract_mode,
             project_type=project_type,
             project_name=project_name,
@@ -604,17 +558,7 @@ class ReportGenBridge:
             qa_visual_render_timeout_seconds=qa_visual_render_timeout_seconds,
         )
 
-        # Post-process: inject signature image if provided
-        if result.get("success") and result.get("output_file") and clinical_info:
-            sig_path = clinical_info.get("signature_image_path")
-            if sig_path and Path(sig_path).exists():
-                try:
-                    self._insert_signature_image(result["output_file"], sig_path)
-                except Exception as e:
-                    if "warnings" not in result:
-                        result["warnings"] = []
-                    result["warnings"].append(f"签名图片插入失败: {e}")
-
+        # All Word writes, including signatures, must precede the core QA stage.
         return result
 
     def _inject_clinical_info_into_excel(
@@ -631,7 +575,12 @@ class ReportGenBridge:
         single_values_cfg = mapping_cfg.get("single_values", {})
         source_overrides = excel_data.metadata.setdefault("field_source_overrides", {})
 
+        receipt = clinical_info.get("_ihc_record") or {}
+        if receipt:
+            excel_data.metadata["ihc_record"] = copy.deepcopy(receipt)
         for var_name, value in clinical_info.items():
+            if var_name == "_ihc_record":
+                continue
             if value is None or value == "":
                 continue
             if var_name in DERIVED_REPORT_FIELDS:
@@ -657,57 +606,14 @@ class ReportGenBridge:
             source_overrides[var_name] = {
                 "source": "form",
                 "source_key": injected_key,
-                "source_detail": "web_clinical_form",
+                "source_detail": (
+                    f"ihc_workbook:sheet{receipt['sheet']}:row{receipt['row']}:{receipt['sha256']}"
+                    if var_name in receipt.get("fields", []) else "web_clinical_form"
+                ),
             }
 
         if "sample_id" in clinical_info and clinical_info["sample_id"]:
             excel_data.metadata["sample_id_from_filename"] = clinical_info["sample_id"]
-
-    def _build_gene_knowledge_provider(self, panel_package=None):
-        try:
-            kb_enabled = bool(
-                self.generator.config_loader.get_setting(
-                    "knowledge_bases.gene_knowledge_db.enabled", False
-                )
-            ) or bool(
-                self.generator.config_loader.get_setting(
-                    "knowledge_bases.gene_transcript_db.enabled", False
-                )
-            )
-            if not kb_enabled:
-                return None
-            from reportgen.knowledge import (
-                GeneKnowledgeProvider,
-                load_panel_knowledge_redactions,
-            )
-
-            kb_cfg = self.generator.config_loader.get_setting("knowledge_bases", {}) or {}
-            gene_config = dict(kb_cfg.get("gene_knowledge_db", {}) or {})
-            panel_raw = getattr(panel_package, "raw", None) or {}
-            if panel_package is not None:
-                gene_config["reviewed_part3_overlay_path"] = ""
-                gene_config["reviewed_part3_overlay_paths"] = (
-                    self.generator._resolve_panel_reviewed_part3_overlays(panel_package)
-                )
-            return GeneKnowledgeProvider(
-                {
-                    "enabled": True,
-                    "panel_id": getattr(panel_package, "panel_id", ""),
-                    "fixed_domain_source_policy": panel_raw.get(
-                        "fixed_domain_source_policy", ""
-                    ),
-                    "gene_symbol_aliases": panel_raw.get("gene_symbol_aliases", {}),
-                    "gene_knowledge_db": gene_config,
-                    "gene_transcript_db": kb_cfg.get("gene_transcript_db", {}),
-                    "knowledge_redactions": (
-                        load_panel_knowledge_redactions(panel_package)
-                        if panel_package is not None
-                        else []
-                    ),
-                }
-            )
-        except Exception:
-            return None
 
     def _project_name_for_type(self, project_type: Optional[str]) -> Optional[str]:
         if not project_type:
@@ -726,56 +632,6 @@ class ReportGenBridge:
         template_name: Optional[str],
         project_type: Optional[str],
     ) -> str:
-        """Resolve a template filename or panel template id to a DOCX path."""
-        panel_package = None
-        if project_type:
-            try:
-                canonical = normalize_project_type(project_type)
-                registration = get_panel_registry().get(canonical)
-                panel_package = registration.package if registration else None
-            except Exception:
-                panel_package = None
+        from app.services.generation_catalog import resolve_generation_template
 
-        if panel_package is not None:
-            if template_name and template_name in panel_package.templates:
-                return str(panel_package.resolve_template_file(template_name))
-            if not template_name:
-                try:
-                    return str(panel_package.resolve_template_file())
-                except Exception:
-                    pass
-
-        if template_name:
-            return str(Path(self.template_dir) / template_name)
-
-        return str(Path(self.template_dir) / "aligned_template_with_cnv_fusion_hla_FIXED.docx")
-
-    def _insert_signature_image(self, docx_path: str, signature_path: str) -> None:
-        """Replace __SIG_IMG__ marker in the generated docx with an inline image."""
-        from docx import Document as DocxDocument
-        from docx.shared import Cm
-
-        doc = DocxDocument(docx_path)
-        MARKER = "__SIG_IMG__"
-
-        for p in doc.paragraphs:
-            if MARKER not in p.text:
-                continue
-            # Find run containing marker and split/replace
-            for run in p.runs:
-                if MARKER in run.text:
-                    # Remove marker text, keep any prefix/suffix
-                    parts = run.text.split(MARKER, 1)
-                    run.text = parts[0]
-                    # Insert image inline in the same run
-                    run.add_picture(signature_path, width=Cm(2.5))
-                    # Append suffix as new run if any
-                    if len(parts) > 1 and parts[1]:
-                        new_run = p.add_run(parts[1])
-                        # Copy font from original run
-                        if run.font.name:
-                            new_run.font.name = run.font.name
-                    break
-            break
-
-        doc.save(docx_path)
+        return str(resolve_generation_template(project_type, template_name, self.template_dir))

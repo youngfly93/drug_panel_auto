@@ -58,6 +58,7 @@ from app.services.file_manager import (
     safe_client_filename,
     save_upload_with_digest,
 )
+from app.services.generation_catalog import resolve_generation_template
 from app.services.generation_preflight import (
     is_missing_value,
     required_inputs_error_message,
@@ -123,15 +124,23 @@ def _isolate_batch_case_fields(payload: dict, project_type: Optional[str]) -> di
     aliases are removed after mapping/enrichment so no shared value can leak.
     """
 
+    payload = dict(payload or {})
+    payload.pop("_ihc_record", None)
     policy = _batch_generation_policy(project_type)
-    if policy.get("clinical_info_mode") != "case_isolated_optional":
+    if policy.get("clinical_info_mode") not in {"case_isolated_optional", "per_case_required"}:
         return dict(payload or {})
     canonical = {
         str(value).strip()
         for value in policy.get("shared_field_exclusions") or []
         if str(value).strip()
     }
+    package = get_panel_registry().get(project_type).package
+    contract = package.input_contract if package else {}
+    case_fields = set(contract.get("case_result_fields") or [])
+    canonical.update(case_fields)
     excluded = set(canonical)
+    for key in case_fields:
+        excluded.update((contract.get("optional_source_fields") or {}).get(key, []))
     for key in canonical:
         excluded.update(_BATCH_CASE_FIELD_ALIASES.get(key, set()))
     return {
@@ -468,6 +477,7 @@ def _prepare_item_clinical_payload(
     detected_project_type = identity.project_type
     detected_project_name = identity.project_name
     _raise_if_project_type_disabled(bridge, detected_project_type)
+    resolve_generation_template(detected_project_type, None, settings.upstream_template_dir)
     batch_policy_error = _batch_generation_policy_error(detected_project_type)
     if batch_policy_error:
         raise ValueError(batch_policy_error)
@@ -1110,6 +1120,11 @@ def batch_generate_from_files(
     batch_policy_error = _batch_generation_policy_error(project_type)
     if batch_policy_error:
         raise HTTPException(status_code=409, detail=batch_policy_error)
+    if template_name or project_type:
+        try:
+            resolve_generation_template(project_type, template_name, settings.upstream_template_dir)
+        except PanelReleaseDisabledError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
     accept_started = time.perf_counter()
     reference_gate_mode = _validated_reference_gate_mode(
         reference_gate_mode,

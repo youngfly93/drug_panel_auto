@@ -653,6 +653,9 @@ knowledge_bases:
   # 包含基因简介、基因变异解析、药物疗效临床解析等
   gene_knowledge_db:
     enabled: true
+    # 仅这些产品可继承工作簿“肠癌{运营系统调取}”列的适用范围。
+    # 不代表该列中的条目已经医学审核。
+    colorectal_column_panels: [crc_20_msi, crc_35_msi, crc_166_msi, crc_208_msi, crc_301_msi, crc_358_msi]
     path: "data/knowledge_bases/processed/gene_knowledge_db.xlsx"
     # 结构化 PMID 标题注册表。它只补齐旧 Excel 中缺失的文献题名，
     # 不覆盖 panel overlay 或工作簿中已经绑定的引用文本。

@@ -1,0 +1,163 @@
+"""Word-only corrections for the lung final layout. No edits to the signed template."""
+
+from __future__ import annotations
+
+import hashlib
+import re
+from copy import deepcopy
+from io import BytesIO
+from pathlib import Path
+
+from docx import Document
+from docx.enum.text import WD_TAB_ALIGNMENT
+from docx.oxml.ns import qn
+from docx.shared import Pt
+from docx.table import Table
+from docx.text.paragraph import Paragraph
+
+_BRANDS = "上表涉及的已上市的药物名称及对应的商品名称"
+
+
+def _section_22(doc):
+    inside = False
+    for element in doc.element.body:
+        if element.tag == qn("w:p"):
+            text = Paragraph(element, doc).text.strip()
+            if inside and re.match(r"2[.．]\d+", text):
+                break
+            if re.match(r"2[.．]2\s*其它潜在获益上市药物", text):
+                inside = True
+        elif inside and element.tag == qn("w:tbl"):
+            table = Table(element, doc)
+            if [c.text.strip() for c in table.rows[0].cells] == ["药物名称", "相关基因", "药物介绍"]:
+                return table
+    raise ValueError("未定位到 2.2 潜在获益药物表，无法核对重复行。")
+
+
+def _drug_tokens(text):
+    # Match complete names, never substrings of a different antibody/conjugate.
+    tokens = re.findall(r"[\u4e00-\u9fff]+|[A-Za-z][A-Za-z0-9-]*", text)
+    return {word.casefold().removeprefix("盐酸") for word in tokens if len(word) > 1}
+
+
+def remove_repeated_drugs(doc, context):
+    table = _section_22(doc)
+    displayed = set()
+    for row in context.get("targeted_summary_rows") or []:
+        for field in ("benefit_drugs", "caution_drugs"):
+            displayed.update(_drug_tokens(str(row.get(field + "_full") or row.get(field) or "")))
+    # Only the immune hint column is relevant. Guideline text and the later
+    # PD-L1 drug reference table cannot remove a row from 2.2.
+    for earlier in doc.tables:
+        if earlier._tbl is table._tbl:
+            break
+        if earlier.rows and earlier.rows[0].cells[-1].text.strip() == "用药提示":
+            for row in earlier.rows[1:]:
+                text = row.cells[-1].text.replace("：", "\n").split("\n")
+                for line in text:
+                    displayed.update(_drug_tokens(line))
+    removed = []
+    for row in list(table.rows)[1:]:
+        name = row.cells[0].text
+        aliases = _drug_tokens(name.split("[")[0]) - {"hydrochloride"}
+        if displayed & aliases:
+            removed.append(name.splitlines()[0])
+            table._tbl.remove(row._tr)
+    if len(table.rows) == 1:
+        cells = table.add_row().cells
+        cells[0].merge(cells[-1]).text = "本节所列药物已在前文展示。"
+    return removed
+
+
+def _cover_fields(doc):
+    for p in doc.paragraphs[:32]:
+        label, _, value = p.text.partition("：")
+        if re.sub(r"\s", "", label) in {"姓名", "报告编号", "送检日期", "报告日期"}:
+            yield p, label + "：", value.strip()
+
+
+def prepare_layout(doc, context):
+    remove_repeated_drugs(doc, context)
+    # Fixed tab stops, rather than spaces proportional to the length of a name.
+    for p, label, value in _cover_fields(doc):
+        fmt = p.paragraph_format
+        fmt.tab_stops.clear_all()
+        fmt.tab_stops.add_tab_stop(Pt(130))
+        fmt.tab_stops.add_tab_stop(Pt(240), WD_TAB_ALIGNMENT.CENTER)
+        fmt.tab_stops.add_tab_stop(Pt(350), WD_TAB_ALIGNMENT.RIGHT)
+        fmt.keep_together = True
+        fmt.keep_with_next = not label.startswith("报告日期")
+        p.clear()
+        for fragment in (label, "\t", "\t" + value + "\t"):
+            run = p.add_run(fragment)
+            run.bold = fragment == label
+            run.font.size = Pt(12)
+            run.font.name = "微软雅黑"
+            run._r.get_or_add_rPr().rFonts.set(qn("w:eastAsia"), "微软雅黑")
+
+
+def _body_watermark(doc, template_path):
+    """Reuse the single vetted monochrome mark from the same panel's layout."""
+    source = Path(template_path).with_name("lung_588_pdl1_golden_template_v0.docx")
+    raw = source.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != (
+        "fc332c13a0e31b8372d984c7e97829d42ace615aa01df7285bee80082afee81f"
+    ):
+        raise ValueError("588 水印来源模板已变更，请核对图样。")
+    original = Document(BytesIO(raw))
+    for section in original.sections:
+        header = section.header
+        drawings = header._element.xpath(
+            './/w:drawing[.//wp:docPr[starts-with(@name,"WordPictureWatermark")]]'
+        )
+        if drawings:
+            drawing = deepcopy(drawings[0])
+            blip = drawing.xpath(".//a:blip")[0]
+            image = header.part.related_parts[blip.get(qn("r:embed"))].blob
+            break
+    else:
+        raise ValueError("未找到 588 模板的单色水印。")
+    anchor = drawing.xpath(".//wp:anchor")[0]
+    anchor.set("behindDoc", "1")
+    anchor.set("relativeHeight", "0")
+    for section in doc.sections:
+        header = section.header
+        if header.is_linked_to_previous:
+            continue
+        if "科技服务人类健康" not in "".join(header._element.xpath(".//w:t/text()")):
+            continue
+        if header._element.xpath('.//wp:docPr[starts-with(@name,"WordPictureWatermark")]'):
+            continue
+        rid, _ = header.part.get_or_add_image(BytesIO(image))
+        blip.set(qn("r:embed"), rid)
+        drawing.xpath(".//wp:docPr")[0].set("id", str(header.part.next_id))
+        header.paragraphs[0].add_run()._r.append(deepcopy(drawing))
+
+
+def finish_layout(path, renderer, template_path):
+    doc = Document(path)
+    _body_watermark(doc, template_path)
+    for p, label, value in _cover_fields(doc):
+        # LibreOffice splits tabs and Chinese names into separate runs.
+        p.clear()
+        for fragment, underline in ((label, False), ("\t", False), ("\t" + value + "\t", True)):
+            run = p.add_run(fragment)
+            run.bold = fragment == label
+            run.font.size = Pt(12)
+            renderer._set_run_font_name(run, "微软雅黑")
+            if underline:
+                run.underline = True
+    for p in doc.paragraphs:
+        if _BRANDS not in p.text or "：" not in p.text:
+            continue
+        label, _, drugs = p.text.partition("：")
+        if not drugs:
+            continue
+        size = next((r.font.size for r in p.runs if r.font.size), Pt(9))
+        p.clear()
+        for text, bold in ((label + "：", False), (drugs, True)):
+            run = p.add_run(text)
+            run.bold = bold
+            run.font.size = size
+            renderer._set_run_font_name(run, "微软雅黑")
+    doc.save(path)

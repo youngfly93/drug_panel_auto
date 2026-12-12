@@ -257,6 +257,17 @@ def _run_toc_refresh(ctx: ProcessorContext) -> None:
             pass
 
 
+def _template_break_headings(ctx: ProcessorContext) -> tuple[str, ...]:
+    from pathlib import Path
+
+    panel_style = ctx.template_context.get("panel_style") or {}
+    by_template = panel_style.get("page_breaks_by_template") or {}
+    stem = Path(str(getattr(ctx, "template_path", "") or "")).stem
+    if not isinstance(by_template, dict):
+        return ()
+    return tuple(str(v).strip() for v in by_template.get(stem) or () if str(v).strip())
+
+
 def _forced_page_break_headings(ctx: ProcessorContext) -> tuple[str, ...]:
     """Global forced-break headings plus the selected template's own list.
 
@@ -264,15 +275,9 @@ def _forced_page_break_headings(ctx: ProcessorContext) -> tuple[str, ...]:
     template file stem, so a reviewed template can restore the hard page
     breaks its source document carries without affecting sibling templates.
     """
-    from pathlib import Path
-
     report_content = ctx.template_context.get("report_content") or {}
     headings = list(report_content.get("force_page_break_before_headings") or ())
-    panel_style = ctx.template_context.get("panel_style") or {}
-    by_template = panel_style.get("page_breaks_by_template") or {}
-    stem = Path(str(getattr(ctx, "template_path", "") or "")).stem
-    if isinstance(by_template, dict):
-        headings.extend(by_template.get(stem) or ())
+    headings.extend(_template_break_headings(ctx))
     return tuple(dict.fromkeys(str(item) for item in headings if str(item).strip()))
 
 
@@ -292,6 +297,9 @@ def _run_final_refresh_cleanup(ctx: ProcessorContext) -> None:
         "4. 基因检测列表",
         "5. 参考文献",
         "本次检测质控结果",
+        # A separate break paragraph after a full table can occupy a whole
+        # page. For template-owned breaks only the heading should paginate.
+        *_template_break_headings(ctx),
     )
     forced_page_break_headings = _forced_page_break_headings(ctx)
 
@@ -392,6 +400,10 @@ def _run_underlines_and_styles(ctx: ProcessorContext) -> None:
     bold_brands = getattr(ctx.renderer, "_bold_drug_brand_brackets", None)
     if callable(bold_brands):
         bold_brands(ctx.output_path)
+    if "targeted_summary_rows" in ctx.template_context:
+        from reportgen.core.processors.lung_final import finish_layout
+
+        finish_layout(ctx.output_path, ctx.renderer, ctx.template_path)
     # LibreOffice/Word field refresh can rewrite image relationships. Render the
     # detector/reviewer signatures as inline images at the very end so they sit
     # cleanly on the label baseline and uploaded signatures remain effective.

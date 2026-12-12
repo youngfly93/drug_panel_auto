@@ -113,6 +113,8 @@
             </div>
           </div>
           <div class="gate-actions">
+            <el-input v-if="canReview" v-model="reviewNote" type="textarea" :rows="2"
+              placeholder="审核意见（有可确认的版式提示时请说明核对结果）" maxlength="1000" />
             <el-button :icon="Refresh" @click="refreshGate">刷新门禁</el-button>
             <el-button
               v-if="canReview"
@@ -151,7 +153,7 @@
           </div>
           <el-alert
             v-if="qualityGate && !qualityGate.passed"
-            title="质控门禁存在阻断项，建议不要进入交付。"
+            title="当前版本不能正式交付。可查看草稿并登记审核意见。"
             type="error"
             show-icon
             :closable="false"
@@ -447,6 +449,7 @@
             :closable="false"
             class="summary-alert"
           />
+          <SourceReview v-if="reportSummary" :summary="reportSummary" />
           <div class="summary-tables">
             <div>
               <div class="table-subtitle">关键变异</div>
@@ -830,6 +833,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
+import SourceReview from '@/components/SourceReview.vue'
 import { ArrowLeft, Close, Download, Refresh, Search, UploadFilled } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { useAuthStore } from '@/stores/auth'
@@ -861,6 +865,7 @@ const autoDiffing = ref(false)
 const batchRetrying = ref(false)
 const batchCancelling = ref(false)
 const reviewUpdating = ref(false)
+const reviewNote = ref('')
 const reportDownloading = ref(false)
 const auditDownloading = ref(false)
 const batchDownloading = ref(false)
@@ -1857,8 +1862,10 @@ async function markReviewState(status: 'reviewed' | 'delivered' | 'rejected') {
   reviewUpdating.value = true
   try {
     reviewState.value = await reportApi.updateReviewState(taskId, {
-      status,
+      status, note: reviewNote.value.trim(),
+      evidence_sha256: qualityGate.value?.metrics?.evidence_sha256,
     })
+    reviewNote.value = ''
     qualityGate.value = await reportApi.getQualityGate(taskId)
     await fetchAuditTrail()
     const message = status === 'delivered'

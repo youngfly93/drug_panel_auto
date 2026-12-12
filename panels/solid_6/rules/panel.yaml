@@ -1,0 +1,42 @@
+schema_version: '1.0'
+panel_id: solid_6
+rule_id: panel
+version: 0.1.0
+updated: '2026-11-30'
+status: draft
+description: 泛实体瘤6基因 draft variant membership and display contract.
+variant_filter:
+  columns:
+  - ExistIn552
+  allowed_values:
+  - Ⅰ类
+  - Ⅱ类
+  - Ⅲ类
+class_i_genes: []
+class_ii_genes: []
+important_genes:
+- BRAF
+- EGFR
+- ERBB2
+- KRAS
+- NRAS
+- PIK3CA
+panel_display_genes:
+- name: BRAF
+  transcript: ''
+  chromosome: ''
+- name: EGFR
+  transcript: ''
+  chromosome: ''
+- name: ERBB2
+  transcript: ''
+  chromosome: ''
+- name: KRAS
+  transcript: ''
+  chromosome: ''
+- name: NRAS
+  transcript: ''
+  chromosome: ''
+- name: PIK3CA
+  transcript: ''
+  chromosome: ''

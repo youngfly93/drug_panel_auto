@@ -103,7 +103,10 @@ def test_production_knowledge_release_gate_is_self_contained_and_passes(tmp_path
         "rendered_item_count": 121,
         "issues": [],
     }
+    from scripts.build_expansion_draft_packages import PANEL_SPECS
+
     assert {row["panel_id"] for row in result["non_blocking_panel_readiness"]} == {
+        *PANEL_SPECS,
         "endometrial_29",
         "lung_13",
         "lung_329_pdl1",
@@ -114,7 +117,7 @@ def test_production_knowledge_release_gate_is_self_contained_and_passes(tmp_path
         "lung_methylation",
     }
     for row in result["non_blocking_panel_readiness"]:
-        if row["panel_id"] in {"lung_13", "lung_62", "lung_62_pdl1", "lung_588"}:
+        if row["panel_id"] in {"lung_13", "lung_62", "lung_62_pdl1", "lung_588", *PANEL_SPECS}:
             assert row["status"] == "draft"
             assert row["readiness"] == "NOT_PRODUCTION_ACTIVE"
     lung588 = next(

@@ -260,6 +260,27 @@ candidate_rules:
         id: "PMID:40020696"
         url: "https://pubmed.ncbi.nlm.nih.gov/40020696/"
 
+# Offline literature queue only. No patient-level drug, grade or approval is inferred.
+literature_review_queue:
+  - selector:
+      gene: "EGFR"
+      transcript: "NM_005228.5"
+      c_hgvs: "c.2582T>A"
+      p_hgvs: "p.L861Q"
+    runtime_eligible: false
+    secondary_review_status: "pending"
+    evidence_level: "not_assigned"
+    candidate: "afatinib"
+    source_refs:
+      - type: "regulatory_label"
+        id: "US-DailyMed-GILOTRIF-2022-04"
+        section: "1.1 and 14.1, Table 6"
+        url: "https://www.dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=fd638e5e-8032-e7ca-0179-95e96ab5d387"
+    boundary: >
+      The US label reports a pooled subgroup including L861Q. Check histology,
+      metastatic disease, treatment line, assay, current local indications and
+      secondary review before considering a scoped rule. No gene-wide fallback.
+
 explicit_non_promotions:
   - selector:
       gene: "BRAF"

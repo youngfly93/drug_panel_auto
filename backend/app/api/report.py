@@ -1,6 +1,8 @@
 """Report generation and download endpoints."""
 
 import base64
+import fcntl
+import io
 import json
 import os
 import re
@@ -9,6 +11,7 @@ import uuid
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Optional
 
 import yaml
@@ -64,6 +67,12 @@ from app.services.batch_lifecycle import (
     pending_file_count,
     working_file_count,
 )
+from app.services.delivery_integrity import (
+    ACKNOWLEDGEABLE,
+    digest,
+    inspect_artifact,
+    manifest_digest,
+)
 from app.services.file_manager import (
     UploadLimitExceeded,
     ensure_report_dir,
@@ -72,12 +81,19 @@ from app.services.file_manager import (
     save_upload,
     write_upload_stream,
 )
+from app.services.generation_catalog import (
+    GenerationPanel,
+    generation_catalog,
+    resolve_generation_template,
+    review_only,
+)
 from app.services.generation_preflight import (
     required_inputs_error_message,
     validate_required_inputs,
 )
 from app.services.generation_process import run_generate_report_with_timeout
 from app.services.generation_queue import submit_generation_job
+from app.services.ihc_workbook import import_ihc_workbook
 from app.services.project_identity import (
     ProjectIdentityConflictError,
     resolve_project_identity,
@@ -91,11 +107,27 @@ download_logger = get_logger("reportgen-web.download")
 feedback_logger = get_logger("reportgen-web.feedback")
 
 
+@router.get("/catalog", response_model=ApiResponse[list[GenerationPanel]])
+def get_generation_catalog():
+    return ApiResponse(data=generation_catalog())
+
+
+def _check_template(project_type: Optional[str], template_name: Optional[str]) -> None:
+    try:
+        resolve_generation_template(project_type, template_name, settings.upstream_template_dir)
+    except PanelReleaseDisabledError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
 @router.post("/{task_id}/feedback", response_model=ApiResponse[dict])
 def upload_report_feedback(
     task_id: str,
-    file: UploadFile = File(...),
+    file: Optional[UploadFile] = File(None),
     note: str = Form(""),
+    file_index: Optional[int] = Form(None),
+    section: str = Form("", max_length=160),
+    actual: str = Form("", max_length=4000),
+    expected: str = Form("", max_length=4000),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_user),
 ):
@@ -103,6 +135,11 @@ def upload_report_feedback(
 
     从任务的报告 summary 推导样本号；无法推导时回退用 task_id 作为目录。
     """
+    if file is None:
+        if not all(text.strip() for text in (section, actual, expected)):
+            raise HTTPException(status_code=400, detail="无附件时请填写章节、实际结果和期望结果。")
+        body = f"{section}\n{actual}\n{expected}".encode()
+        file = UploadFile(io.BytesIO(body), filename="feedback.txt")
     filename = (file.filename or "").lower()
     if not filename.endswith((".docx", ".doc", ".pdf", ".txt", ".md")):
         raise HTTPException(status_code=400, detail="反馈文件仅支持 DOCX/DOC/PDF/TXT/MD 格式")
@@ -113,6 +150,20 @@ def upload_report_feedback(
 
     sample_id = task_id
     output_path = task.output_path
+    project = task.project_type
+    if task.task_type == "batch":
+        if file_index is None:
+            raise HTTPException(status_code=400, detail="请指定批次文件序号。")
+        row = db.query(TaskResult).filter(
+            TaskResult.task_id == task.id, TaskResult.file_index == file_index,
+        ).first()
+        if not row:
+            raise HTTPException(status_code=404, detail="未找到对应的批次文件。")
+        output_path = row.output_path
+        project = _load_json_dict(row.validation_summary).get("project_type") or project
+    elif file_index is not None:
+        raise HTTPException(status_code=400, detail="单份任务无需提供批次序号。")
+    evidence, findings = inspect_artifact(output_path, project, file_index)
     if output_path:
         summary_path = Path(output_path).with_suffix(".summary.json")
         try:
@@ -125,21 +176,28 @@ def upload_report_feedback(
             pass
 
     try:
-        stored_path, size = save_feedback_upload(file, sample_id, note=note, task_id=task_id)
+        feedback_id = uuid.uuid4().hex
+        stored_path, size = save_feedback_upload(
+            file, sample_id, note=note, task_id=task_id, context={
+                "feedback_id": feedback_id, "section": section, "actual": actual,
+                "expected": expected, "artifact": evidence,
+                "issues": [i["code"] for i in findings], "regression_case": None,
+            },
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     feedback_logger.info(
         "feedback uploaded",
         task_id=task_id,
-        sample_id=sample_id,
-        file=stored_path.name,
+        feedback_id=feedback_id,
         size=size,
     )
     return ApiResponse(
         success=True,
         data={
             "sample_id": sample_id,
+            "feedback_id": feedback_id,
             "filename": stored_path.name,
             "size": size,
         },
@@ -452,7 +510,10 @@ def _load_qa_summary(
         payload = json.loads(qa_path.read_text(encoding="utf-8"))
     except Exception:
         return str(qa_path), None, []
-    return str(qa_path), payload.get("status"), payload.get("issues") or []
+    if not isinstance(payload, dict):
+        return str(qa_path), None, []
+    items = payload.get("issues")
+    return str(qa_path), payload.get("status"), items if isinstance(items, list) else []
 
 
 def _load_stage_results(
@@ -609,7 +670,7 @@ def _load_review_state(task: Task) -> dict:
         payload = json.loads(path.read_text(encoding="utf-8"))
     except Exception:
         return _default_review_state(task)
-    if not isinstance(payload, dict):
+    if not isinstance(payload, dict) or payload.get("task_id") != task.id:
         return _default_review_state(task)
     status = payload.get("status") or "draft"
     payload["status_label"] = REVIEW_STATUSES.get(status, status)
@@ -621,7 +682,12 @@ def _write_review_state(task: Task, payload: dict) -> dict:
     path = _review_state_path(task)
     path.parent.mkdir(parents=True, exist_ok=True)
     payload["status_label"] = REVIEW_STATUSES.get(payload.get("status"), payload.get("status"))
-    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        tmp.replace(path)
+    finally:
+        tmp.unlink(missing_ok=True)
     return payload
 
 
@@ -713,6 +779,8 @@ def _quality_gate_payload(task: Task, db: Session) -> dict:
             )
         )
     review_state = _load_review_state(task)
+    evidence = []
+    versions = {}
     if _controlled_pilot_review_required(
         task.project_type,
         review_state.get("status"),
@@ -732,6 +800,13 @@ def _quality_gate_payload(task: Task, db: Session) -> dict:
             .order_by(TaskResult.file_index.asc())
             .all()
         )
+        if (len(rows) != task.total_files or len({row.file_index for row in rows}) != len(rows)
+                or len({row.output_path for row in rows}) != len(rows)
+                or task.status != "completed" or task.failed_files
+                or task.completed_files != task.total_files):
+            issues.append(_gate_issue(
+                "blocker", "BATCH_INCOMPLETE", "批次行、文件或完成数不一致。"
+            ))
         counts = empty_batch_status_counts()
         for row in rows:
             counts[row.status or "pending"] = counts.get(row.status or "pending", 0) + 1
@@ -779,43 +854,14 @@ def _quality_gate_payload(task: Task, db: Session) -> dict:
                     )
                 )
                 continue
-            if not row.output_path or not Path(row.output_path).exists():
-                issues.append(
-                    _gate_issue(
-                        "blocker",
-                        "OUTPUT_MISSING",
-                        f"{row.excel_filename} 报告文件不存在。",
-                        scope,
-                    )
-                )
-            qa_status = validation.get("qa_status")
-            if qa_status == "FAIL":
-                issues.append(
-                    _gate_issue(
-                        "blocker",
-                        "QA_FAIL",
-                        f"{row.excel_filename} QA 状态为 FAIL。",
-                        scope,
-                    )
-                )
-            elif qa_status == "WARN":
-                issues.append(
-                    _gate_issue(
-                        "warning",
-                        "QA_WARN",
-                        f"{row.excel_filename} QA 状态为 WARN。",
-                        scope,
-                    )
-                )
-            elif not qa_status:
-                issues.append(
-                    _gate_issue(
-                        "warning",
-                        "QA_MISSING",
-                        f"{row.excel_filename} 未记录 QA 状态。",
-                        scope,
-                    )
-                )
+            receipt, findings = inspect_artifact(
+                row.output_path, validation.get("project_type") or task.project_type,
+                row.file_index, validation.get("qa_status"), versions,
+            )
+            evidence.append(receipt)
+            issues.extend(findings)
+            if _load_json_list(row.errors):
+                issues.append(_gate_issue("blocker", "ROW_ERRORS", "该文件有未处理的错误。", scope))
             for warning in row_warnings:
                 if _is_required_field_warning(warning):
                     issues.append(
@@ -834,27 +880,13 @@ def _quality_gate_payload(task: Task, db: Session) -> dict:
             issues.append(
                 _gate_issue("blocker", "TASK_NOT_COMPLETED", f"单份报告任务状态为 {task.status}。")
             )
-        if not task.output_path or not Path(task.output_path).exists():
-            issues.append(_gate_issue("blocker", "OUTPUT_MISSING", "报告文件不存在。"))
-        qa_file, qa_status, qa_issues = _load_qa_summary(task.output_path)
-        if qa_status == "FAIL":
-            issues.append(_gate_issue("blocker", "QA_FAIL", "QA 状态为 FAIL。"))
-        elif qa_status == "WARN":
-            issues.append(_gate_issue("warning", "QA_WARN", "QA 状态为 WARN。"))
-        elif not qa_status:
-            issues.append(_gate_issue("warning", "QA_MISSING", "未找到 QA 状态。"))
-        for issue in qa_issues[:20]:
-            level = "blocker" if issue.get("level") == "error" else "warning"
-            issues.append(
-                _gate_issue(
-                    level,
-                    issue.get("code") or "QA_ISSUE",
-                    issue.get("message") or str(issue),
-                )
-            )
+        receipt, findings = inspect_artifact(task.output_path, task.project_type)
+        evidence.append(receipt)
+        issues.extend(findings)
+        qa_path = _qa_sidecar_path(task.output_path)
         metrics = {
-            "qa_status": qa_status,
-            "qa_report_file": qa_file,
+            "qa_status": receipt.get("qa_status"),
+            "qa_report_file": str(qa_path) if qa_path and qa_path.is_file() else None,
         }
 
     if diff_summary.get("diff_gate_passed") is False:
@@ -871,8 +903,7 @@ def _quality_gate_payload(task: Task, db: Session) -> dict:
             for row in rows:
                 if row.status != "completed":
                     continue
-                validation = _load_json_dict(row.validation_summary)
-                if not _qa_has_full_visual_pass(validation.get("qa_report_file")):
+                if not _qa_has_full_visual_pass(_qa_sidecar_path(row.output_path)):
                     issues.append(
                         _gate_issue(
                             "blocker",
@@ -896,6 +927,29 @@ def _quality_gate_payload(task: Task, db: Session) -> dict:
         else:
             issues.append(_gate_issue("warning", "TASK_WARNING", str(warning)))
 
+    if diff_summary.get("diff_require_reference") and not diff_summary.get("diff_gate_passed"):
+        issues.append(_gate_issue("blocker", "REFERENCE_REQUIRED", "缺少有效的基准对照。"))
+    diff_path = diff_summary.get("diff_report_file")
+    try:
+        diff_digest = digest(Path(diff_path)) if diff_path else None
+    except OSError:
+        diff_digest = None
+        issues.append(_gate_issue("blocker", "DIFF_MISSING", "基准对照文件无法读取。"))
+    fingerprint = manifest_digest({
+        "task": task.id, "type": task.task_type, "project": task.project_type,
+        "template": task.template_path, "form": task.clinical_info_snapshot,
+        "artifacts": evidence, "diff": diff_summary, "diff_sha256": diff_digest,
+    })
+    metrics["evidence"] = evidence
+    metrics["evidence_sha256"] = fingerprint
+    if review_state.get("status") not in {"reviewed", "delivered"}:
+        issues.append(_gate_issue("blocker", "REVIEW_REQUIRED", "请先核对草稿，登记已审核。"))
+    elif review_state.get("evidence_sha256") != fingerprint:
+        issues.append(_gate_issue("blocker", "REVIEW_STALE", "版本或质控证据已变化，需重新审核。"))
+    elif any(i["code"] in ACKNOWLEDGEABLE for i in issues) and not review_state.get("review_note"):
+        issues.append(_gate_issue(
+            "blocker", "REVIEW_NOTE_REQUIRED", "请在审核意见中确认版式提示。"
+        ))
     blocker_count = sum(1 for issue in issues if issue["level"] == "blocker")
     warning_count = sum(1 for issue in issues if issue["level"] == "warning")
     return {
@@ -1025,6 +1079,7 @@ def _apply_pdl1_upload_receipt(
     owner_user_id: int,
 ) -> dict:
     """Normalize trusted PD-L1 image provenance before input preflight."""
+    clinical_payload.pop("_ihc_record", None)
 
     try:
         return clinical_svc.apply_pdl1_image_metadata(
@@ -1113,7 +1168,8 @@ def _business_report_filename(
     org_part = _compact_filename_part(settings.report_filename_org_code, "mljy")
     sample_part = _compact_filename_part(sample_id, "编号未填").lower()
     revision_part = _compact_filename_part(
-        revision_label or settings.report_filename_revision_label,
+        "评审草稿" if review_only(project_type)
+        else revision_label or settings.report_filename_revision_label,
         "修改版",
     )
     return (
@@ -1173,13 +1229,15 @@ def _generate_response_from_result(
     output_filename = None
     output_file_base64 = None
     controlled_pilot = str(project_type or "").strip().lower() in CONTROLLED_PILOT_PROJECT_TYPES
-    if include_inline_file and not controlled_pilot and result.get("success", False):
+    if (include_inline_file and not controlled_pilot and not review_only(project_type)
+            and result.get("success", False)):
         _physical_filename, output_file_base64 = _inline_docx_payload(result.get("output_file"))
         output_filename = _business_report_filename(
             clinical_info=clinical_info,
             project_type=project_type,
             project_name=project_name,
             output_path=result.get("output_file"),
+            revision_label="草稿",
         )
 
     return GenerateResponse(
@@ -1254,6 +1312,7 @@ def generate_report(
     effective_project_type = identity.project_type
     effective_project_name = identity.project_name
     _raise_if_project_type_disabled(bridge, effective_project_type)
+    _check_template(effective_project_type, req.template_name)
     clinical_payload = _enrich_clinical_payload(
         req.clinical_info,
         effective_project_type,
@@ -1377,6 +1436,105 @@ def generate_report(
         )
 
 
+def _prepare_file_input(
+    file, clinical_info, project_type, project_name, template_name, bridge, current_user,
+    *, preview_dir=None, pdl1_workbook=None,
+):
+    """Use identical identity, enrichment and signed attachment resolution for every route."""
+    if not file.filename:
+        raise HTTPException(status_code=400, detail="缺少 Excel 文件名")
+    original_filename = safe_client_filename(file.filename, "upload.xlsx")
+    if not original_filename.lower().endswith(".xlsx"):
+        raise HTTPException(status_code=400, detail="仅支持 .xlsx 格式文件")
+
+    try:
+        clinical_payload = json.loads(clinical_info or "{}")
+    except json.JSONDecodeError as exc:
+        raise HTTPException(status_code=400, detail=f"临床信息不是合法 JSON: {exc}") from exc
+    if not isinstance(clinical_payload, dict):
+        raise HTTPException(status_code=400, detail="临床信息必须是 JSON 对象")
+    _raise_if_project_type_disabled(bridge, project_type)
+
+    clinical_payload.pop("_expected_case_id", None)
+    clinical_payload.pop("_isolate_historical_knowledge", None)
+    if preview_dir:
+        upload_id = None
+        stored_path = Path(preview_dir) / original_filename
+        write_upload_stream(file.file, stored_path)
+    else:
+        upload_id, stored_path, _file_size = save_upload(file)
+    excel_data = bridge.read_excel(str(stored_path))
+    try:
+        identity = resolve_project_identity(
+            bridge,
+            excel_path=str(Path(stored_path).parent / original_filename),
+            excel_data=excel_data,
+            requested_project_type=project_type,
+            requested_project_name=project_name,
+            clinical_project_name=(
+                clinical_payload.get("project_name")
+                or clinical_payload.get("项目名称")
+                or clinical_payload.get("检测项目")
+            ),
+        )
+    except ProjectIdentityConflictError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    detected_project_type = identity.project_type
+    detected_project_name = identity.project_name
+    _raise_if_project_type_disabled(bridge, detected_project_type)
+    _check_template(detected_project_type, template_name)
+    clinical_payload = _enrich_clinical_payload(
+        clinical_payload,
+        detected_project_type,
+        lookup_sample_id=clinical_svc.project_code_from_filename(original_filename),
+    )
+    clinical_payload = _apply_pdl1_upload_receipt(
+        clinical_payload,
+        detected_project_type,
+        owner_user_id=current_user.id,
+    )
+    if pdl1_workbook is not None:
+        try:
+            clinical_payload = import_ihc_workbook(
+                pdl1_workbook, filename=original_filename, project_type=detected_project_type,
+                form=clinical_payload, ngs_values=excel_data.single_values,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+    clinical_payload.pop("项目名称", None)
+    clinical_payload.pop("检测项目", None)
+    if detected_project_name:
+        clinical_payload["project_name"] = detected_project_name
+    return (upload_id, stored_path, excel_data, clinical_payload,
+            detected_project_type, detected_project_name)
+
+
+@router.post("/preview-file", response_model=ApiResponse[dict])
+def preview_report_from_file(
+    isolate_historical_knowledge: bool = Form(False),
+    pdl1_workbook: Optional[UploadFile] = File(None),
+    file: UploadFile = File(...), clinical_info: str = Form("{}"),
+    project_type: Optional[str] = Form(None), project_name: Optional[str] = Form(None),
+    template_name: Optional[str] = Form(None), bridge: ReportGenBridge = Depends(get_bridge),
+    current_user: User = Depends(require_user),
+):
+    with TemporaryDirectory(prefix="report-preview-") as temp:
+        _, _, excel, form, project, name = _prepare_file_input(
+            file, clinical_info, project_type, project_name, template_name,
+            bridge, current_user, preview_dir=temp, pdl1_workbook=pdl1_workbook,
+        )
+        if isolate_historical_knowledge:
+            form["_isolate_historical_knowledge"] = True
+        try:
+            summary = bridge.build_preview_summary(
+                excel_data=excel, clinical_info=form, project_type=project,
+                project_name=name, template_name=template_name,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        return ApiResponse(data=summary)
+
+
 @router.post("/generate-file", response_model=ApiResponse[GenerateResponse])
 def generate_report_from_file(
     request: Request,
@@ -1385,6 +1543,9 @@ def generate_report_from_file(
     project_type: Optional[str] = Form(None),
     project_name: Optional[str] = Form(None),
     template_name: Optional[str] = Form(None),
+    isolate_historical_knowledge: bool = Form(False),
+    pdl1_workbook: Optional[UploadFile] = File(None),
+    expected_case_id: Optional[str] = Form(None, pattern=r"^[a-f0-9]{64}$"),
     strict_mode: bool = Form(False),
     template_contract_mode: str = Form("warn"),
     reference_gate_mode: str = Form("available"),
@@ -1406,54 +1567,15 @@ def generate_report_from_file(
         qa_visual_render,
         qa_visual_render_required,
     )
-    if not file.filename:
-        raise HTTPException(status_code=400, detail="缺少 Excel 文件名")
-    original_filename = safe_client_filename(file.filename, "upload.xlsx")
-    if not original_filename.lower().endswith(".xlsx"):
-        raise HTTPException(status_code=400, detail="仅支持 .xlsx 格式文件")
-
-    try:
-        clinical_payload = json.loads(clinical_info or "{}")
-    except json.JSONDecodeError as exc:
-        raise HTTPException(status_code=400, detail=f"临床信息不是合法 JSON: {exc}") from exc
-    if not isinstance(clinical_payload, dict):
-        raise HTTPException(status_code=400, detail="临床信息必须是 JSON 对象")
-    _raise_if_project_type_disabled(bridge, project_type)
-
-    _upload_id, stored_path, _file_size = save_upload(file)
-    excel_data = bridge.read_excel(str(stored_path))
-    try:
-        identity = resolve_project_identity(
-            bridge,
-            excel_path=str(Path(stored_path).parent / original_filename),
-            excel_data=excel_data,
-            requested_project_type=project_type,
-            requested_project_name=project_name,
-            clinical_project_name=(
-                clinical_payload.get("project_name")
-                or clinical_payload.get("项目名称")
-                or clinical_payload.get("检测项目")
-            ),
-        )
-    except ProjectIdentityConflictError as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from exc
-    detected_project_type = identity.project_type
-    detected_project_name = identity.project_name
-    _raise_if_project_type_disabled(bridge, detected_project_type)
-    clinical_payload = _enrich_clinical_payload(
-        clinical_payload,
-        detected_project_type,
-        lookup_sample_id=clinical_svc.project_code_from_filename(original_filename),
+    (upload_id, stored_path, excel_data, clinical_payload,
+     detected_project_type, detected_project_name) = _prepare_file_input(
+        file, clinical_info, project_type, project_name, template_name, bridge, current_user,
+        pdl1_workbook=pdl1_workbook,
     )
-    clinical_payload = _apply_pdl1_upload_receipt(
-        clinical_payload,
-        detected_project_type,
-        owner_user_id=current_user.id,
-    )
-    clinical_payload.pop("项目名称", None)
-    clinical_payload.pop("检测项目", None)
-    if detected_project_name:
-        clinical_payload["project_name"] = detected_project_name
+    if isolate_historical_knowledge:
+        clinical_payload["_isolate_historical_knowledge"] = True
+    if expected_case_id:
+        clinical_payload["_expected_case_id"] = expected_case_id
     _raise_required_inputs_if_missing(
         bridge,
         excel_path=str(stored_path),
@@ -1572,6 +1694,9 @@ def generate_report_from_file_async(
     project_type: Optional[str] = Form(None),
     project_name: Optional[str] = Form(None),
     template_name: Optional[str] = Form(None),
+    isolate_historical_knowledge: bool = Form(False),
+    pdl1_workbook: Optional[UploadFile] = File(None),
+    expected_case_id: Optional[str] = Form(None, pattern=r"^[a-f0-9]{64}$"),
     strict_mode: bool = Form(False),
     template_contract_mode: str = Form("warn"),
     reference_gate_mode: str = Form("available"),
@@ -1593,54 +1718,15 @@ def generate_report_from_file_async(
         qa_visual_render,
         qa_visual_render_required,
     )
-    if not file.filename:
-        raise HTTPException(status_code=400, detail="缺少 Excel 文件名")
-    original_filename = safe_client_filename(file.filename, "upload.xlsx")
-    if not original_filename.lower().endswith(".xlsx"):
-        raise HTTPException(status_code=400, detail="仅支持 .xlsx 格式文件")
-
-    try:
-        clinical_payload = json.loads(clinical_info or "{}")
-    except json.JSONDecodeError as exc:
-        raise HTTPException(status_code=400, detail=f"临床信息不是合法 JSON: {exc}") from exc
-    if not isinstance(clinical_payload, dict):
-        raise HTTPException(status_code=400, detail="临床信息必须是 JSON 对象")
-    _raise_if_project_type_disabled(bridge, project_type)
-
-    upload_id, stored_path, _file_size = save_upload(file)
-    excel_data = bridge.read_excel(str(stored_path))
-    try:
-        identity = resolve_project_identity(
-            bridge,
-            excel_path=str(Path(stored_path).parent / original_filename),
-            excel_data=excel_data,
-            requested_project_type=project_type,
-            requested_project_name=project_name,
-            clinical_project_name=(
-                clinical_payload.get("project_name")
-                or clinical_payload.get("项目名称")
-                or clinical_payload.get("检测项目")
-            ),
-        )
-    except ProjectIdentityConflictError as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from exc
-    detected_project_type = identity.project_type
-    detected_project_name = identity.project_name
-    _raise_if_project_type_disabled(bridge, detected_project_type)
-    clinical_payload = _enrich_clinical_payload(
-        clinical_payload,
-        detected_project_type,
-        lookup_sample_id=clinical_svc.project_code_from_filename(original_filename),
+    (upload_id, stored_path, excel_data, clinical_payload,
+     detected_project_type, detected_project_name) = _prepare_file_input(
+        file, clinical_info, project_type, project_name, template_name, bridge, current_user,
+        pdl1_workbook=pdl1_workbook,
     )
-    clinical_payload = _apply_pdl1_upload_receipt(
-        clinical_payload,
-        detected_project_type,
-        owner_user_id=current_user.id,
-    )
-    clinical_payload.pop("项目名称", None)
-    clinical_payload.pop("检测项目", None)
-    if detected_project_name:
-        clinical_payload["project_name"] = detected_project_name
+    if isolate_historical_knowledge:
+        clinical_payload["_isolate_historical_knowledge"] = True
+    if expected_case_id:
+        clinical_payload["_expected_case_id"] = expected_case_id
     _raise_required_inputs_if_missing(
         bridge,
         excel_path=str(stored_path),
@@ -1995,8 +2081,23 @@ def update_review_state(
             detail=f"审核状态仅支持: {', '.join(REVIEW_STATUSES)}",
         )
 
+    lock = _review_state_path(task).with_suffix(".lock")
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    with lock.open("a") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        return _apply_review_state(task, req, request, db)
+
+
+def _apply_review_state(task: Task, req: ReviewStateUpdate, request: Request, db: Session):
     gate = _quality_gate_payload(task, db)
-    if req.status == "delivered" and not gate["passed"] and not req.override_gate:
+    if (req.status in {"reviewed", "delivered"} and req.evidence_sha256
+            and req.evidence_sha256 != gate["metrics"]["evidence_sha256"]):
+        raise HTTPException(status_code=409, detail="文件或证据有变化，请刷新后核对。")
+    if req.status == "delivered" and any(
+        item["code"] == "DRAFT_REVIEW_ONLY" for item in gate.get("issues", [])
+    ):
+        raise HTTPException(status_code=409, detail="评审草稿不能标记为已交付。")
+    if req.status == "delivered" and not gate["passed"]:
         raise HTTPException(
             status_code=409,
             detail="质控门禁未通过，不能标记已交付；请先处理阻断项。",
@@ -2015,11 +2116,19 @@ def update_review_state(
         "gate_status": gate["status"],
         "gate_blockers": gate["blockers"],
     }
+    if req.status == "reviewed":
+        state["review_note"] = (req.note or "").strip()
+        state["evidence"] = gate["metrics"]["evidence"]
+        state["evidence_sha256"] = gate["metrics"]["evidence_sha256"]
+    elif req.status != "delivered":
+        for key in ("evidence", "evidence_sha256", "review_note"):
+            state.pop(key, None)
+    event["evidence_sha256"] = state.get("evidence_sha256")
     history = state.get("history") or []
     history.append(event)
     state.update(event)
     state["task_id"] = task.id
-    state["schema_version"] = "1.0"
+    state["schema_version"] = "1.1"
     state["history"] = history
     updated_state = _write_review_state(task, state)
     record_audit_event(
@@ -2030,6 +2139,7 @@ def update_review_state(
         request=request,
         details={
             "gate_blockers": gate["blockers"],
+            "evidence_sha256": state.get("evidence_sha256"),
             "gate_status": gate["status"],
             "operator": actor,
             "override_gate": bool(req.override_gate),
@@ -2043,13 +2153,27 @@ def update_review_state(
     return ApiResponse(data=updated_state)
 
 
+def _download_is_draft(task: Task, db: Session) -> bool:
+    if _load_review_state(task).get("status") != "delivered":
+        return True
+    return not _quality_gate_payload(task, db)["passed"]
+
+
+def _row_qa_status(row: TaskResult):
+    cached = _load_json_dict(row.validation_summary).get("qa_status")
+    _, actual, _ = _load_qa_summary(row.output_path)
+    if "FAIL" in (cached, actual):
+        return "FAIL"
+    return actual or cached
+
+
 @router.get("/{task_id}/batch-results/{file_index}/download")
 def download_batch_item_report(
     task_id: str,
     file_index: int,
     request: Request,
     db: Session = Depends(get_db),
-    override_gate: bool = Query(False, description="复核人显式放行：QA FAIL 时仍允许下载交付"),
+    override_gate: bool = Query(False, description="复核人显式放行：QA FAIL 时仅下载排查草稿"),
     current_user: User = Depends(require_user),
 ):
     _require_override_permission(override_gate, current_user)
@@ -2071,17 +2195,17 @@ def download_batch_item_report(
 
     # 交付门禁（第3步）：与单份下载一致——QA=FAIL 的批量逐文件报告不允许直接
     # 下载交付，需复核人显式 override。只拦 FAIL 这一硬失败，不误伤 WARN/无记录。
-    if _load_json_dict(row.validation_summary).get("qa_status") == "FAIL" and not override_gate:
+    if _row_qa_status(row) == "FAIL" and not override_gate:
         raise HTTPException(
             status_code=409,
             detail=(
                 f"{row.excel_filename or '该报告'} QA 状态为 FAIL，已阻止下载交付。"
-                "请先核查修复；确需交付可由复核人显式 override（加 override_gate=1）。"
+                "请先核查修复；复核人仅可下载排查草稿（加 override_gate=1）。"
             ),
         )
     return _observed_file_response(
         path=path,
-        download_filename=path.name,
+        download_filename=("草稿-" if _download_is_draft(task, db) else "") + path.name,
         media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         download_kind="batch_item_docx",
         task=task,
@@ -2110,9 +2234,11 @@ def download_batch_reports_zip(
         raise HTTPException(status_code=400, detail="仅批量任务支持打包下载")
     output_root = Path(task.output_path) if task.output_path else settings.report_dir / task_id
     output_root.mkdir(parents=True, exist_ok=True)
+    draft_prefix = "草稿-" if _download_is_draft(task, db) else ""
     qa_pass_only = qa == "pass"
     zip_path = output_root / (
-        f"{task_id}_qa_pass_reports.zip" if qa_pass_only else f"{task_id}_reports.zip"
+        f"{draft_prefix}{task_id}_qa_pass_reports.zip" if qa_pass_only else
+        f"{draft_prefix}{task_id}_{'all_' if override_gate and qa == 'all' else ''}reports.zip"
     )
     rows = (
         db.query(TaskResult)
@@ -2130,13 +2256,13 @@ def download_batch_reports_zip(
         rows = [
             row
             for row in rows
-            if _load_json_dict(row.validation_summary).get("qa_status") == "PASS"
+            if _row_qa_status(row) == "PASS"
         ]
     elif not force_all:
         rows = [
             row
             for row in rows
-            if _load_json_dict(row.validation_summary).get("qa_status") != "FAIL"
+            if _row_qa_status(row) != "FAIL"
         ]
     if not rows:
         if qa_pass_only:
@@ -2167,7 +2293,7 @@ def download_batch_reports_zip(
                 if docx_path.exists():
                     zf.write(
                         docx_path,
-                        f"reports/{row.file_index:03d}_{docx_path.name}",
+                        f"reports/{draft_prefix}{row.file_index:03d}_{docx_path.name}",
                     )
                 summary_path = _report_summary_sidecar_path(row.output_path)
                 if summary_path and summary_path.exists():
@@ -2675,7 +2801,7 @@ def _download_report_response(
             status_code=409,
             detail=(
                 "报告 QA 状态为 FAIL，已阻止下载交付。请先在质控门禁中核查并修复问题；"
-                "确需交付可由复核人显式 override（下载时加 override_gate=1）。"
+                "复核人仅可下载排查草稿（下载时加 override_gate=1）。"
             ),
         )
     # A reviewer must be able to see the generated Word file before deciding
@@ -2683,12 +2809,7 @@ def _download_report_response(
     # status, not access to the authenticated draft artifact itself.
 
     clinical_info = _clinical_snapshot(task)
-    project_type = str(task.project_type or "").strip().lower()
-    revision_label = None
-    if project_type in CONTROLLED_PILOT_PROJECT_TYPES:
-        review_status = str(_load_review_state(task).get("status") or "").strip().lower()
-        if review_status not in {"reviewed", "delivered"}:
-            revision_label = "草稿"
+    revision_label = "草稿" if _download_is_draft(task, db) else None
     download_filename = _business_report_filename(
         clinical_info=clinical_info,
         project_type=task.project_type,
@@ -2723,7 +2844,7 @@ def download_report(
     task_id: str,
     request: Request,
     db: Session = Depends(get_db),
-    override_gate: bool = Query(False, description="复核人显式放行：QA FAIL 时仍允许下载交付"),
+    override_gate: bool = Query(False, description="复核人显式放行：QA FAIL 时仅下载排查草稿"),
     current_user: User = Depends(require_user),
 ):
     return _download_report_response(

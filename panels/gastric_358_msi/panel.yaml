@@ -1,0 +1,509 @@
+schema_version: '1.0'
+panel_id: gastric_358_msi
+display_name: 胃癌358基因+MSI
+version: 0.1.0
+status: draft
+description: 报告组评审草稿（非临床交付）：本稿仅用于产品工程验证；尚未完成真实同案历史对照及报告组医学复核。（模板族：pan_solid_big_panel；目标基因规模：n=358）
+aliases:
+- gastric_358_msi
+- 胃癌358基因+MSI
+- 胃癌358基因
+project_detector_rules:
+  priority: 28
+  keywords:
+  - 胃癌358基因
+  keyword_groups:
+  - any:
+    - type: regex
+      pattern: 胃癌.*358\s*基因
+    weight: 1
+release_governance:
+  review_only: true
+batch_generation:
+  enabled: true
+  clinical_info_mode: case_isolated_optional
+  missing_display_defaults:
+    patient_name: 未提供
+  shared_field_exclusions:
+  - pdl1_tps
+  - pdl1_cps
+  - pdl1_result
+  - pdl1_image_path
+  reason: 按病例独立生成评审稿。
+part3_knowledge:
+  enabled: true
+  release_mode: report_group_pilot_draft
+  cross_cancer_residual_scan:
+    enabled: true
+    severity: warn
+    scan_scope: part3
+    runtime_action: suppress_unsafe_fields
+    suppressed_text: 此处历史研究的适用范围尚未核实，相关解读待复核。
+    terms:
+    - 结直肠癌
+    - 结肠癌
+    - 直肠癌
+    - 非小细胞肺癌
+    notice: 第三部分检测到跨癌种历史术语；胃癌358基因+MSI当前仅为报告组评审草稿，正式放行前需完成专属医学复核。
+golden_template_source:
+  sha256: 8d4a03b3f37c3c5fe1032bfa94b267be534c31e047811a7a5c8f3cc856cd97a5
+  family: pan_solid_big_panel
+  builder: scripts/build_expansion_draft_packages.py
+enhancer: reportgen.core.enhancer_registry:CRC358Enhancer
+default_template: gastric_358_msi_draft_v1
+templates:
+- id: gastric_358_msi_draft_v1
+  file: templates/gastric_358_msi_draft_v1.docx
+  version: 0.1.0
+  status: draft
+  description: 胃癌358基因+MSI 历史终版蒸馏草稿模板（非临床交付）
+  processors:
+  - part3_formatted_sections
+  - rebuild_references
+  - signature_placeholder
+  - immune_table_notes
+  - bullet_lists
+  - blank_page_cleanup
+  - toc_refresh
+  - final_refresh_cleanup
+  - underlines_and_styles
+mappings:
+  default: config/mapping.yaml
+rules:
+  panel_rules: rules/panel.yaml
+  report_text: rules/report_text.yaml
+  biomarkers: rules/biomarkers.yaml
+  guideline_tables: rules/guideline_tables.yaml
+  drugs: rules/drugs.yaml
+  style: rules/style.yaml
+  filtering: config/filtering.yaml
+  drug_brands: config/drug_brands.yaml
+input_contract:
+  required_tables:
+  - Variations
+  optional_tables:
+  - QC
+  - TMB
+  - Msisensor
+  - Hereditary_tumor
+  - CtDrug
+  - Hotspot
+  - Cnv
+  - Fusion
+  - HLA
+  - Ct1000
+  - Ct15
+  required_single_fields:
+  - patient_name
+  - sample_id
+  - project_name
+  - report_date
+  optional_source_fields:
+    patient_name:
+    - 患者姓名
+    - 姓名
+    sample_id:
+    - 样本编号
+    - 样本条形码
+    report_number:
+    - 报告编号
+    - 报告编码
+    clinical_diagnosis:
+    - 临床诊断
+    - 肿瘤类型
+    qc_extraction_status:
+    - 核酸提取质控结论
+    qc_library_status:
+    - 文库构建质控结论
+    qc_sequencing_status:
+    - 测序质控结论
+    qc_analysis_status:
+    - 分析质控结论
+  required_columns:
+    Variations:
+    - Gene_Symbol
+    - ExistIn552
+    - cHGVS
+    - ExistInsmall358
+  case_result_fields: []
+  missing_source_defaults:
+    sample_type: 未提供
+template_contract:
+  required_variables:
+  - patient_name
+  - sample_id
+  - clinical_diagnosis
+  required_lists:
+  - variants_2_1
+golden_cases:
+- id: gastric_358_msi_draft_smoke
+  runner: backend.tests.test_expansion_panels:test_expansion_excel_to_word
+  command: python -m pytest 'backend/tests/test_expansion_panels.py::test_expansion_excel_to_word[gastric_358_msi]'
+    -q
+  synthetic: true
+  expected_qa_status: WARN
+derived_input:
+  membership_column: ExistInsmall358
+  genes:
+  - ABL1
+  - ABL2
+  - ACVR1B
+  - ACVR2A
+  - AKT1
+  - AKT3
+  - ALK
+  - AMER1
+  - APC
+  - AR
+  - ARAF
+  - ARID1A
+  - ARID1B
+  - ARID2
+  - ARID4A
+  - ASXL1
+  - ASXL2
+  - ATM
+  - ATR
+  - ATRX
+  - ATXN2
+  - AXIN1
+  - AXL
+  - B2M
+  - BACH2
+  - BAP1
+  - BARD1
+  - BCL11A
+  - BCL2
+  - BCL2L11
+  - BCOR
+  - BCORL1
+  - BLM
+  - BMPR1A
+  - BRAF
+  - BRCA1
+  - BRCA2
+  - BRD4
+  - BRIP1
+  - BTK
+  - CARD11
+  - CBL
+  - CCND1
+  - CCND2
+  - CCNE1
+  - CD274
+  - CD79B
+  - CDH1
+  - CDH11
+  - CDK12
+  - CDK4
+  - CDK6
+  - CDKN2A
+  - CHD2
+  - CHD4
+  - CHEK1
+  - CHEK2
+  - CIC
+  - CLTCL1
+  - CREBBP
+  - CRKL
+  - CSF1R
+  - CSF3R
+  - CTNNB1
+  - CUX1
+  - DDR1
+  - DDR2
+  - DEK
+  - DNM2
+  - DNMT1
+  - DNMT3A
+  - DNMT3B
+  - EGFR
+  - EP300
+  - EP400
+  - EPAS1
+  - EPCAM
+  - EPHA2
+  - EPHA3
+  - EPHB1
+  - ERBB2
+  - ERBB3
+  - ERBB4
+  - ERRFI1
+  - ETV1
+  - EZH2
+  - FAM175A
+  - FANCA
+  - FANCC
+  - FANCD2
+  - FANCE
+  - FANCF
+  - FANCG
+  - FANCI
+  - FANCL
+  - FANCM
+  - FAT1
+  - FAT3
+  - FAT4
+  - FBXW7
+  - FGF19
+  - FGF3
+  - FGF4
+  - FGFR1
+  - FGFR2
+  - FGFR3
+  - FH
+  - FLCN
+  - FLI1
+  - FLT1
+  - FLT3
+  - FLT4
+  - FOXL2
+  - FOXP1
+  - FUBP1
+  - GALNT12
+  - GNA11
+  - GNAQ
+  - GNAS
+  - H3F3A
+  - HDAC4
+  - HDAC7
+  - HDAC9
+  - HIF1A
+  - HIRA
+  - HIST1H1B
+  - HIST1H1C
+  - HIST1H1D
+  - HIST1H1E
+  - HIST1H2AL
+  - HIST1H2AM
+  - HIST1H2BC
+  - HIST1H2BD
+  - HIST1H2BG
+  - HIST1H2BJ
+  - HIST1H2BK
+  - HIST1H2BO
+  - HIST1H3A
+  - HIST1H3B
+  - HIST1H3C
+  - HIST1H3D
+  - HIST1H3E
+  - HIST1H3F
+  - HIST1H3G
+  - HIST1H3H
+  - HIST1H3I
+  - HIST1H3J
+  - HIST1H4I
+  - HIST3H3
+  - HLA-A
+  - HLA-B
+  - HLA-C
+  - HLA-DPA1
+  - HLA-DPB1
+  - HLA-DQA1
+  - HLA-DQB1
+  - HLA-DRB1
+  - HLA-DRB5
+  - HLA-G
+  - HNF1A
+  - HOXB13
+  - HRAS
+  - IDH1
+  - IDH2
+  - IFNGR1
+  - IFNGR2
+  - IGF1R
+  - INPP4A
+  - INPPL1
+  - INSR
+  - IRS1
+  - JAK1
+  - JAK2
+  - JAK3
+  - JUN
+  - KAT6A
+  - KDM2B
+  - KDM4C
+  - KDM5A
+  - KDM6A
+  - KDR
+  - KEAP1
+  - KEL
+  - KIT
+  - KMT2A
+  - KMT2B
+  - KMT2C
+  - KMT2D
+  - KRAS
+  - LATS1
+  - LATS2
+  - LBP1B
+  - LRP1B
+  - MAGI2
+  - MAP2K1
+  - MAP2K2
+  - MAP2K7
+  - MAP3K13
+  - MAP3K4
+  - MAP3K6
+  - MAPK1
+  - MAPK3
+  - MAX
+  - MDM2
+  - MDM4
+  - MED12
+  - MET
+  - MGA
+  - MGAM
+  - MLH1
+  - MLH3
+  - MPL
+  - MRE11A
+  - MSH2
+  - MSH3
+  - MSH6
+  - MTOR
+  - MUC1
+  - MUTYH
+  - MYB
+  - MYC
+  - MYCN
+  - MYD88
+  - MYH11
+  - NBN
+  - NCOA4
+  - NCOR1
+  - NCOR2
+  - NF1
+  - NF2
+  - NOTCH1
+  - NOTCH2
+  - NPM1
+  - NRAS
+  - NRG1
+  - NSD1
+  - NSD2
+  - NTRK1
+  - NTRK2
+  - NTRK3
+  - PALB2
+  - PASK
+  - PAX5
+  - PBRM1
+  - PCLO
+  - PDCD1LG2
+  - PDE4DIP
+  - PDGFB
+  - PDGFRA
+  - PDGFRB
+  - PIK3C2G
+  - PIK3CA
+  - PIK3CD
+  - PIK3CG
+  - PIK3R1
+  - PIM1
+  - PMS1
+  - PMS2
+  - POLD1
+  - POLE
+  - PPP2R2A
+  - PREX2
+  - PRSS1
+  - PTCH1
+  - PTCH2
+  - PTEN
+  - PTPN11
+  - PTPRB
+  - PTPRC
+  - PTPRD
+  - PTPRK
+  - PTPRS
+  - PTPRT
+  - RAD21
+  - RAD50
+  - RAD51
+  - RAD51B
+  - RAD51C
+  - RAD51D
+  - RAD52
+  - RAD54B
+  - RAD54L
+  - RAF1
+  - RARA
+  - RB1
+  - RBM10
+  - RECQL4
+  - RET
+  - RICTOR
+  - RNF43
+  - ROS1
+  - RPTOR
+  - RUNX1
+  - RUNX1T1
+  - RUNX2
+  - SDHB
+  - SDHC
+  - SERPINB3
+  - SERPINB4
+  - SETD2
+  - SETD5
+  - SF3B1
+  - SHH
+  - SLIT2
+  - SMAD3
+  - SMAD4
+  - SMARCA1
+  - SMARCA2
+  - SMARCA4
+  - SMARCB1
+  - SMO
+  - SOS1
+  - SOX9
+  - SRC
+  - STAG1
+  - STAG2
+  - STK11
+  - SYK
+  - TCF12
+  - TCF3
+  - TCF4
+  - TCF7L2
+  - TEK
+  - TERC
+  - TERT
+  - TET1
+  - TET2
+  - TGFBR1
+  - TLE3
+  - TLE4
+  - TMEM127
+  - TNFAIP3
+  - TOP2A
+  - TP53
+  - TP53BP1
+  - TP63
+  - TRRAP
+  - TSC1
+  - TSC2
+  - TSHR
+  - U2AF1
+  - VAV1
+  - VAV2
+  - VEGFA
+  - VHL
+  - WDR90
+  - WHSC1
+  - WHSC1L1
+  - WRN
+  - XRCC2
+  - YAP1
+  - YES1
+  - ZFHX3
+  - ZNF217
+  - ZNF278
+  - ZNF521
+  - ZNF703
+  - ZRSR2
+  provenance: Extracted from SHA-pinned gastric_358_msi historical exemplar gene-list
+    appendix (n=358).
+naming:
+  output_pattern: '{patient_name}_{sample_id}_{project_name}_{report_date}_评审草稿.docx'

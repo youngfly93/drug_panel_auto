@@ -13,10 +13,7 @@
       <el-form class="upload-form" label-width="92px">
         <el-form-item label="Panel ID" required>
           <el-select v-model="form.panel_id" filterable allow-create placeholder="选择或输入 panel">
-            <el-option label="crc_358_msi" value="crc_358_msi" />
-            <el-option label="crc_301_msi" value="crc_301_msi" />
-            <el-option label="mlf_result" value="mlf_result" />
-            <el-option label="lung_methylation" value="lung_methylation" />
+            <el-option v-for="panel in panels" :key="panel.id" :label="panel.name" :value="panel.id" />
           </el-select>
         </el-form-item>
         <el-form-item label="Case ID" required>
@@ -120,6 +117,7 @@
 </template>
 
 <script setup lang="ts">
+import { useGenerationCatalog } from '@/composables/useGenerationCatalog'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { Refresh, UploadFilled } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
@@ -141,6 +139,7 @@ const filters = reactive({
   case_id: '',
 })
 
+const { panels } = useGenerationCatalog()
 const form = reactive({
   panel_id: 'crc_358_msi',
   case_id: '',

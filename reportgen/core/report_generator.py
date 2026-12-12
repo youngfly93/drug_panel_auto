@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from reportgen.config.loader import ConfigLoader
+from reportgen.core.case_result import CaseResult
 from reportgen.core.data_cleaner import DataCleaner
 from reportgen.core.enhancer_registry import (
     get_enhancer,
@@ -58,7 +59,7 @@ from reportgen.rules import (
     validate_pdl1_product_contract,
 )
 from reportgen.rules.evaluators import apply_report_text_rules, collect_report_texts
-from reportgen.rules.part3 import apply_part3_cross_cancer_policy
+from reportgen.rules.part3 import apply_part3_cross_cancer_policy, resolve_part3_policy
 from reportgen.utils.file_utils import (
     ensure_directory_exists,
     get_unique_filename,
@@ -305,7 +306,9 @@ def _hla_two_field(locus: str, allele: Any) -> str:
     return f"{locus}*{two}" if locus else two
 
 
-def apply_final_report_display_fields(report_data: ReportData) -> None:
+def apply_final_report_display_fields(
+    report_data: ReportData, *, treatment_inference_allowed: bool = False,
+) -> None:
     """Presentation fields used by the report group's final-report template.
 
     Values are reformatted only; no PD-L1 or HLA value is inferred.
@@ -340,11 +343,18 @@ def apply_final_report_display_fields(report_data: ReportData) -> None:
             "pdl1_summary_display",
             f"{result or '结果未填写'}\n{detail}" if detail else (result or "结果未填写"),
         )
-        if "阴性" in result:
+        if not treatment_inference_allowed:
+            analysis = (
+                f"本次PD-L1免疫组化结果为{result or '判定未提供'}。"
+                "下表为药物介绍。仅凭本次转录结果无法判定个体用药匹配度。"
+            )
+        elif "阴性" in result:
             analysis = (
                 "根据该样本PD-L1表达检测结果，可供患者选择的抗PD-1/PD-L1肿瘤药物中，"
                 f"匹配度可能较低的药物：{_PDL1_COMPREHENSIVE_DRUGS}。"
             )
+        elif result in {"阳性（低表达）", "阳性（高表达）"}:
+            analysis = f"根据该样本PD-L1表达检测结果，匹配度可能较高的药物：{_PDL1_COMPREHENSIVE_DRUGS}。"
         else:
             analysis = (
                 f"根据该样本PD-L1表达检测结果（{result or '结果未填写'}），"
@@ -354,7 +364,9 @@ def apply_final_report_display_fields(report_data: ReportData) -> None:
     profile_id = str(report_data.get_field("pdl1_assay_profile_id") or "").strip()
     clone = str(report_data.get_field("pdl1_antibody_clone") or "").strip()
     report_data.set_field(
-        "pdl1_antibody_display", clone if profile_id and clone else "未提供"
+        "pdl1_antibody_display", clone if clone and (
+            report_data.get_field("ihc_record") or (profile_id and clone != "待补充")
+        ) else "未提供"
     )
 
     zygosity_cn = {"HET": "杂合", "HOM": "纯合"}
@@ -379,10 +391,14 @@ def apply_final_report_display_fields(report_data: ReportData) -> None:
             }
         )
     report_data.set_table("hla_display_rows", rows)
+    loci = {row["locus"].upper().removeprefix("HLA-") for row in rows}
+    states = {row["raw_zygosity"] for row in rows}
     if not rows:
         overall = "未提供"
-    elif all(row["raw_zygosity"] == "HET" for row in rows):
-        overall = "杂合"
+    elif len(rows) != 3 or loci != {"A", "B", "C"} or not states <= zygosity_cn.keys():
+        overall = "待核对"
+    elif len(states) == 1:
+        overall = zygosity_cn[rows[0]["raw_zygosity"]]
     else:
         overall = "部分纯合"
     report_data.set_field("hla_overall_zygosity", overall)
@@ -409,6 +425,9 @@ class _GenerationState:
     panel_package_validation: Optional[dict[str, Any]] = None
     input_contract_validation: Optional[dict[str, Any]] = None
     report_data: Optional[ReportData] = None
+    case_result: Optional[CaseResult] = None
+    expected_case_id: Optional[str] = None
+    isolate_historical_knowledge: bool = False
     report_content: dict[str, Any] = dc_field(default_factory=dict)
     output_path: Optional[str] = None
     final_output: Optional[str] = None
@@ -500,6 +519,8 @@ class ReportGenerator:
         qa_visual_render_timeout_seconds: Optional[int] = None,
         qa_visual_render_output_dir: Optional[str] = None,
         qa_visual_render_tmp_dir: Optional[str] = None,
+        expected_case_id: Optional[str] = None,
+        isolate_historical_knowledge: bool = False,
     ) -> dict:
         """
         生成单个报告
@@ -536,6 +557,8 @@ class ReportGenerator:
             qa_visual_render_timeout_seconds=qa_visual_render_timeout_seconds,
             qa_visual_render_output_dir=qa_visual_render_output_dir,
             qa_visual_render_tmp_dir=qa_visual_render_tmp_dir,
+            expected_case_id=expected_case_id,
+            isolate_historical_knowledge=isolate_historical_knowledge,
         )
         pipeline = GenerationPipeline(
             GenerationContext(
@@ -562,31 +585,7 @@ class ReportGenerator:
         )
 
         try:
-            pipeline.run_step(
-                "PanelResolutionStage", self._stage_panel_resolution, state
-            )
-            failure = pipeline.run_step(
-                "PanelPackageValidationStage",
-                self._stage_panel_package_validation,
-                state,
-                start_time,
-            )
-            if failure is not None:
-                return self._finish_generation(state, pipeline, failure)
-
-            pipeline.run_step("ExcelReadStage", self._stage_excel_read, state)
-            pipeline.run_step(
-                "FieldResolutionStage", self._stage_field_resolution, state
-            )
-            pipeline.run_step(
-                "PanelRuleExecutionStage", self._stage_panel_rule_execution, state
-            )
-            failure = pipeline.run_step(
-                "InputContractValidationStage",
-                self._stage_input_contract_validation,
-                state,
-                start_time,
-            )
+            failure = self._prepare_case(state, pipeline, start_time)
             if failure is not None:
                 return self._finish_generation(state, pipeline, failure)
 
@@ -639,6 +638,63 @@ class ReportGenerator:
                 },
             )
 
+    def _prepare_case(self, state, pipeline, start_time):
+        """Common input and rule stages. No rendering or artifact writes here."""
+        pipeline.run_step("PanelResolutionStage", self._stage_panel_resolution, state)
+        failure = pipeline.run_step(
+            "PanelPackageValidationStage", self._stage_panel_package_validation, state, start_time
+        )
+        if failure is not None:
+            return failure
+        pipeline.run_step("ExcelReadStage", self._stage_excel_read, state)
+        contract = state.panel_package.input_contract if state.panel_package else {}
+        structural = validate_excel_input_contract(state.excel_data, contract)
+        if not structural:
+            pipeline.run_step("FieldResolutionStage", self._stage_field_resolution, state)
+            pipeline.run_step("PanelRuleExecutionStage", self._stage_panel_rule_execution, state)
+        else:
+            # The established validation stage writes the failure and metrics.
+            state.report_data = ReportData()
+        failure = pipeline.run_step(
+            "InputContractValidationStage", self._stage_input_contract_validation,
+            state, start_time, structural,
+        )
+        if failure is not None:
+            return failure
+        state.case_result = CaseResult.freeze(state, self.config_dir)
+        state.report_data = state.case_result.project()
+        if state.expected_case_id and state.expected_case_id != state.case_result.receipt["id"]:
+            raise ValueError("输入、模板或规则已变化，请重新预览后生成。")
+        return None
+
+    def preview(self, *, excel_data, template_file, project_type, project_name,
+                isolate_historical_knowledge: bool = False):
+        state = _GenerationState(
+            excel_data=excel_data, excel_file=excel_data.file_path, output_dir="",
+            isolate_historical_knowledge=isolate_historical_knowledge,
+            template_file=template_file, project_type=project_type, project_name=project_name,
+        )
+        failure = self._prepare_case(state, GenerationPipeline(), time.time())
+        if failure:
+            raise ValueError("、".join(failure["errors"]))
+        summary = self._case_summary(state)
+        summary.update(preview=True, source="excel_inspect")
+        return summary
+
+    def _case_summary(self, state):
+        data = state.case_result.project()
+        summary = build_report_summary(
+            report_data=data, project_type=state.canonical_project_type,
+            project_name=state.project_name, panel_status=self._panel_status(state.panel_package),
+            template_status=self._template_status(state.panel_package, state.template_file),
+            template_identity=state.template_identity,
+            generation_id=state.generation_id or Path(state.excel_file).stem,
+            output_file=state.final_output, qa_report=state.qa_report,
+            warnings=data.validation_errors,
+        )
+        summary["case_result"] = state.case_result.receipt
+        return summary
+
     def _finish_generation(
         self,
         state: _GenerationState,
@@ -648,6 +704,8 @@ class ReportGenerator:
         """Attach common pipeline metadata and persist a stage sidecar if possible."""
         stage_results = pipeline.to_list()
         payload["stage_results"] = stage_results
+        if state.case_result:
+            payload["case_result"] = state.case_result.receipt
 
         output_file = payload.get("output_file") or state.final_output
         generation_id = payload.get("generation_id") or state.generation_id
@@ -1009,7 +1067,10 @@ class ReportGenerator:
 
         gene_knowledge_provider = None
         panel_raw = getattr(state.panel_package, "raw", None) or {}
-        part3_policy = panel_raw.get("part3_knowledge") or {}
+        part3_policy = resolve_part3_policy(
+            panel_raw.get("part3_knowledge"), isolate=state.isolate_historical_knowledge,
+        )
+        scan = part3_policy.get("cross_cancer_residual_scan") or {}
         part3_enabled = bool(part3_policy.get("enabled", True))
         if not part3_enabled:
             disabled_notice = str(
@@ -1057,6 +1118,10 @@ class ReportGenerator:
                             panel_raw.get("gene_symbol_aliases") or {}
                         ),
                         "gene_knowledge_db": gene_kb_cfg,
+                        "trace_history": bool(scan.get("enabled")),
+                        "allow_colorectal_column": state.canonical_project_type in (
+                            gene_kb_cfg.get("colorectal_column_panels") or []
+                        ),
                         "gene_transcript_db": kb_cfg.get("gene_transcript_db", {}),
                         "knowledge_redactions": (
                             load_panel_knowledge_redactions(state.panel_package)
@@ -1073,6 +1138,9 @@ class ReportGenerator:
             project_type=state.canonical_project_type,
         )
         enhancer = get_enhancer(state.canonical_project_type)
+        state.report_data.metadata["resolved_template_id"] = (
+            (state.template_identity or {}).get("template_id") or ""
+        )
         state.report_data = enhancer.enhance(
             state.report_data,
             state.excel_data,
@@ -1085,27 +1153,23 @@ class ReportGenerator:
         suppression = apply_part3_cross_cancer_policy(
             state.report_data,
             part3_policy,
+            history=getattr(gene_knowledge_provider, "history", None),
         )
         if suppression.get("suppressed_field_count"):
             stage.warn(
                 "PART3_CROSS_CANCER_FIELDS_SUPPRESSED",
-                "Part-3 historical fields outside the lung-specific review scope "
+                "Part-3 historical fields outside the panel-specific review scope "
                 "were hidden from the report-group draft.",
                 details=suppression,
             )
             stage.metrics["part3_cross_cancer_suppressed_fields"] = suppression[
                 "suppressed_field_count"
             ]
-        residual_scan = part3_policy.get("cross_cancer_residual_scan") or {}
-        if part3_enabled and isinstance(residual_scan, dict) and residual_scan.get(
-            "enabled"
-        ):
-            # QA scans the final rendered DOCX, not the pre-render source rows.
-            # This policy is deliberately advisory for report-group pilot
-            # drafts and never changes a medical value or blocks generation.
+        if part3_enabled and scan.get("enabled"):
+            # Independently check the final Word text after all processors.
             state.report_data.set_field(
                 "part3_cross_cancer_residual_scan",
-                dict(residual_scan),
+                dict(scan),
             )
             stage.metrics["part3_cross_cancer_residual_scan_enabled"] = True
         pdl1_product_contract = load_pdl1_product_contract(state.panel_package)
@@ -1117,7 +1181,23 @@ class ReportGenerator:
             state.report_data,
             state.report_text_rules,
         )
-        apply_final_report_display_fields(state.report_data)
+        from reportgen.rules.pdl1 import apply_ihc_record
+
+        if state.canonical_project_type == "lung_588_pdl1":
+            apply_ihc_record(state.report_data, state.excel_data.metadata.get("ihc_record"))
+        governance = (pdl1_product_contract or {}).get("governance") or {}
+        apply_final_report_display_fields(
+            state.report_data,
+            treatment_inference_allowed=(
+                governance.get("treatment_inference_allowed") is True
+                and governance.get("promotion_blocked") is False
+                and state.report_data.get_field("pdl1_use_reviewed_grading") is True
+            ),
+        )
+        if (state.template_identity or {}).get("template_id") == "lung_588_pdl1_final_v2":
+            from reportgen.rules.lung_final import apply_lung_final_layout
+
+            apply_lung_final_layout(state.report_data, base_path=str(Path(self.config_dir).parent))
         self._apply_clinical_diagnosis_for_display(state.report_data)
         self.logger.log_event(
             "template_enhancement_completed",
@@ -1168,6 +1248,7 @@ class ReportGenerator:
         stage: StageHandle,
         state: _GenerationState,
         start_time: float,
+        structural_failures: Optional[list] = None,
     ) -> Optional[dict]:
         if state.report_data is None:
             raise RuntimeError("Report data is unavailable before input validation.")
@@ -1191,10 +1272,8 @@ class ReportGenerator:
             if state.panel_package is not None
             else {}
         )
-        structural_failures = validate_excel_input_contract(
-            state.excel_data,
-            panel_contract,
-        )
+        if structural_failures is None:
+            structural_failures = validate_excel_input_contract(state.excel_data, panel_contract)
         state.input_contract_validation = {
             "status": "FAIL" if structural_failures else "PASS",
             "ok": not structural_failures,
@@ -1243,6 +1322,9 @@ class ReportGenerator:
             state.report_data,
             biomarker_contracts,
         )
+        for field_name in state.report_data.metadata.get("parse_failures", {}):
+            if (biomarker_contracts.get(field_name) or {}).get("required"):
+                biomarker_failures.append({"field": field_name, "reason": "parse_error"})
         if biomarker_failures:
             duration = time.time() - start_time
             error_msg = "Panel 必检生物标志物缺失或无法解析，阻断报告生成"
@@ -1398,13 +1480,15 @@ class ReportGenerator:
         if state.report_data is None:
             raise RuntimeError("Report data is unavailable before template contract.")
 
-        state.template_context = self.template_renderer.build_context(state.report_data)
+        state.template_context = self.template_renderer.build_context(state.case_result.project())
         state.template_context["project_type"] = state.canonical_project_type
         state.template_context["_require_deterministic_layout"] = (
             state.canonical_project_type
             in {"crc_301", "crc_301_msi", "crc_358", "crc_358_msi"}
         )
-        template_contract_spec = self._get_template_contract_spec(state.panel_package)
+        template_contract_spec = self._get_template_contract_spec(
+            state.panel_package, state.template_identity
+        )
 
         state.template_contract_mode = str(
             state.template_contract_mode or "none"
@@ -1645,6 +1729,7 @@ class ReportGenerator:
                 template_file=state.template_file,
                 generation_id=state.generation_id or Path(state.final_output).stem,
             )
+            state.field_provenance["case_result"] = state.case_result.receipt
             state.field_provenance_file = write_field_provenance_report(
                 state.field_provenance,
                 state.final_output,
@@ -1687,6 +1772,7 @@ class ReportGenerator:
                 visual_render_output_dir=visual_opts["output_dir"],
                 visual_render_tmp_dir=visual_opts["tmp_dir"],
             )
+            state.qa_report["case_result"] = state.case_result.receipt
             state.qa_report_file = write_docx_qa_report(
                 state.qa_report,
                 state.final_output,
@@ -1729,21 +1815,7 @@ class ReportGenerator:
             raise RuntimeError("Rendered report is unavailable before summary.")
 
         try:
-            state.report_summary = build_report_summary(
-                report_data=state.report_data,
-                project_type=state.canonical_project_type,
-                project_name=state.project_name,
-                panel_status=self._panel_status(state.panel_package),
-                template_status=self._template_status(
-                    state.panel_package,
-                    state.template_file,
-                ),
-                template_identity=state.template_identity,
-                generation_id=state.generation_id or Path(state.final_output).stem,
-                output_file=state.final_output,
-                qa_report=state.qa_report,
-                warnings=state.report_data.validation_errors,
-            )
+            state.report_summary = self._case_summary(state)
             state.report_summary_file = write_report_summary(
                 state.report_summary,
                 state.final_output,
@@ -2093,12 +2165,46 @@ class ReportGenerator:
         return {}
 
     @staticmethod
-    def _get_template_contract_spec(panel_package) -> Optional[dict]:
-        """Return the panel-declared template contract for a package."""
+    def _get_template_contract_spec(panel_package, identity=None) -> Optional[dict]:
+        """Allow pinned non-default layouts to declare their actual fields and loops.
+
+        Marker counts, table structures and context checks always apply. A stale
+        contract cannot be used on another file, version or the default layout.
+        """
         if panel_package is None:
             return None
         spec = getattr(panel_package, "template_contract", None)
-        return dict(spec) if isinstance(spec, dict) else None
+        if not isinstance(spec, dict):
+            return None
+        result = dict(spec)
+        key = (identity or {}).get("template_id")
+        if not key or key == panel_package.default_template_id or key not in panel_package.templates:
+            return result
+        if Path(key).name != key:
+            raise ValueError("模板标识不合法。")
+        path = Path(panel_package.root_dir) / "contracts" / f"{key}.yaml"
+        if not path.exists():
+            return result
+        import yaml
+
+        override = yaml.safe_load(path.read_text(encoding="utf-8"))
+        fields = {"required_variables", "required_lists"}
+        if (
+            not isinstance(override, dict)
+            or set(override) - fields - {"template_id", "source_sha256"}
+            or override.get("template_id") != key
+            or not identity.get("sha256")
+            or override.get("source_sha256") != identity["sha256"]
+        ):
+            raise ValueError("模板版本契约与所选文件不符，请重新校验。")
+        for field in fields.intersection(override):
+            names = override[field]
+            if not isinstance(names, list) or not names or not all(
+                isinstance(n, str) and n.isidentifier() for n in names
+            ):
+                raise ValueError("模板版本契约的字段或列表无效。")
+            result[field] = names
+        return result
 
     @staticmethod
     def _validate_panel_package_for_generation(panel_package) -> Optional[dict]:

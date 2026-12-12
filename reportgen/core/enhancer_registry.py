@@ -53,8 +53,8 @@ class NoopEnhancer:
         return report_data
 
 
-class CRC358Enhancer:
-    """CRC 358/301 panel enhancer.
+class PackageEnhancer:
+    """Shared table builder with an explicit package and its own rules.
 
     Delegates to ``template_bridge_358.enhance_report_data()``.
     Uses lazy import to avoid circular dependencies.
@@ -75,10 +75,12 @@ class CRC358Enhancer:
 
         panel_config_path = None
         if panel_package is not None:
-            try:
-                panel_config_path = str(panel_package.resolve_rule_file("panel_rules"))
-            except Exception:
-                panel_config_path = None
+            if project_type and project_type != panel_package.panel_id:
+                raise ValueError("项目身份与规则包不一致")
+            project_type = panel_package.panel_id
+            panel_config_path = str(panel_package.resolve_rule_file("panel_rules"))
+        elif not isinstance(self, CRC358Enhancer):
+            raise ValueError("该项目必须提供独立规则包")
 
         return enhance_report_data(
             report_data,
@@ -90,6 +92,10 @@ class CRC358Enhancer:
             panel_config_path=panel_config_path,
             panel_package=panel_package,
         )
+
+
+class CRC358Enhancer(PackageEnhancer):
+    """Legacy entry point kept for CRC 358/301 and their aliases."""
 
 
 _NOOP = NoopEnhancer()
@@ -111,9 +117,15 @@ def _build_default_registry() -> PanelRegistry:
         raise RuntimeError(f"Panel registry validation failed:\n{issue_lines}")
 
     for package in PanelPackageLoader(project_root=_PROJECT_ROOT).load_all():
+        enhancer = _load_enhancer(package.enhancer, fallback=_NOOP)
+        # Existing signed manifests use the historical name for this shared builder.
+        if isinstance(enhancer, CRC358Enhancer) and package.panel_id not in {
+            "crc_358_msi", "crc_301_msi"
+        }:
+            enhancer = PackageEnhancer()
         registry.register(
             package.panel_id,
-            _load_enhancer(package.enhancer, fallback=_NOOP),
+            enhancer,
             aliases=package.aliases,
             package=package,
         )
@@ -148,8 +160,8 @@ def _load_enhancer(path: str, *, fallback: PanelEnhancer) -> PanelEnhancer:
         module_name, attr_name = raw.split(":", 1)
         attr = getattr(import_module(module_name), attr_name)
         return attr() if isinstance(attr, type) else attr
-    except Exception:
-        return fallback
+    except (ImportError, AttributeError, ValueError) as exc:
+        raise ValueError(f"无法加载声明的项目增强器 {raw}") from exc
 
 
 _PANEL_REGISTRY = _build_default_registry()
@@ -198,6 +210,7 @@ def get_panel_registry() -> PanelRegistry:
 
 __all__ = [
     "CRC358Enhancer",
+    "PackageEnhancer",
     "NoopEnhancer",
     "PanelEnhancer",
     "UnknownPanelError",

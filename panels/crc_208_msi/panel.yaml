@@ -1,0 +1,354 @@
+schema_version: '1.0'
+panel_id: crc_208_msi
+display_name: 结直肠癌208基因+MSI
+version: 0.1.0
+status: draft
+description: 报告组评审草稿（非临床交付）：本稿仅用于产品工程验证；尚未完成真实同案历史对照及报告组医学复核。（模板族：pan_solid_big_panel；目标基因规模：n=208）
+aliases:
+- crc_208_msi
+- 结直肠癌208基因+MSI
+- 肠癌208基因
+project_detector_rules:
+  priority: 26
+  keywords:
+  - 结直肠癌208基因
+  - 208基因+MSI
+  keyword_groups:
+  - any:
+    - type: regex
+      pattern: (?:结直肠癌|肠癌).*208\s*基因|208\s*基因.*MSI
+    weight: 1
+release_governance:
+  review_only: true
+batch_generation:
+  enabled: true
+  clinical_info_mode: case_isolated_optional
+  missing_display_defaults:
+    patient_name: 未提供
+  shared_field_exclusions:
+  - pdl1_tps
+  - pdl1_cps
+  - pdl1_result
+  - pdl1_image_path
+  reason: 按病例独立生成评审稿。
+part3_knowledge:
+  enabled: true
+  release_mode: report_group_pilot_draft
+golden_template_source:
+  sha256: ce9add01ff7134696517cc2c877f5555ec09751f5013f7a8fba3ab497a144e57
+  family: pan_solid_big_panel
+  builder: scripts/build_expansion_draft_packages.py
+enhancer: reportgen.core.enhancer_registry:CRC358Enhancer
+default_template: crc_208_msi_draft_v1
+templates:
+- id: crc_208_msi_draft_v1
+  file: templates/crc_208_msi_draft_v1.docx
+  version: 0.1.0
+  status: draft
+  description: 结直肠癌208基因+MSI 历史终版蒸馏草稿模板（非临床交付）
+  processors:
+  - part3_formatted_sections
+  - rebuild_references
+  - signature_placeholder
+  - immune_table_notes
+  - bullet_lists
+  - blank_page_cleanup
+  - toc_refresh
+  - final_refresh_cleanup
+  - underlines_and_styles
+mappings:
+  default: config/mapping.yaml
+rules:
+  panel_rules: rules/panel.yaml
+  report_text: rules/report_text.yaml
+  biomarkers: rules/biomarkers.yaml
+  guideline_tables: rules/guideline_tables.yaml
+  drugs: rules/drugs.yaml
+  style: rules/style.yaml
+  filtering: config/filtering.yaml
+  drug_brands: config/drug_brands.yaml
+input_contract:
+  required_tables:
+  - Variations
+  optional_tables:
+  - QC
+  - TMB
+  - Msisensor
+  - Hereditary_tumor
+  - CtDrug
+  - Hotspot
+  - Cnv
+  - Fusion
+  - HLA
+  - Ct1000
+  - Ct15
+  required_single_fields:
+  - patient_name
+  - sample_id
+  - project_name
+  - report_date
+  optional_source_fields:
+    patient_name:
+    - 患者姓名
+    - 姓名
+    sample_id:
+    - 样本编号
+    - 样本条形码
+    report_number:
+    - 报告编号
+    - 报告编码
+    clinical_diagnosis:
+    - 临床诊断
+    - 肿瘤类型
+    qc_extraction_status:
+    - 核酸提取质控结论
+    qc_library_status:
+    - 文库构建质控结论
+    qc_sequencing_status:
+    - 测序质控结论
+    qc_analysis_status:
+    - 分析质控结论
+    ugt1a1_result:
+    - UGT1A1检测结果
+    ugt1a1_safety:
+    - UGT1A1安全性评价
+    chemo_summary:
+    - 化疗药物检测小结
+  required_columns:
+    Variations:
+    - Gene_Symbol
+    - ExistIn552
+    - cHGVS
+    - ExistInsmall208
+  case_result_fields: []
+  missing_source_defaults:
+    sample_type: 未提供
+template_contract:
+  required_variables:
+  - patient_name
+  - sample_id
+  - clinical_diagnosis
+  required_lists:
+  - variants_2_1
+golden_cases:
+- id: crc_208_msi_draft_smoke
+  runner: backend.tests.test_expansion_panels:test_expansion_excel_to_word
+  command: python -m pytest 'backend/tests/test_expansion_panels.py::test_expansion_excel_to_word[crc_208_msi]'
+    -q
+  synthetic: true
+  expected_qa_status: WARN
+derived_input:
+  membership_column: ExistInsmall208
+  genes:
+  - ABCB1
+  - ABCC2
+  - AKT1
+  - ALDH1A1
+  - ALK
+  - APC
+  - AR
+  - AREG
+  - ARID1A
+  - ATM
+  - ATR
+  - ATRX
+  - B2M
+  - BAP1
+  - BARD1
+  - BCL2
+  - BCL2L11
+  - BLM
+  - BMPR1A
+  - BRAF
+  - BRCA1
+  - BRCA2
+  - BRD4
+  - BRIP1
+  - BTK
+  - C8orf34
+  - CBR3
+  - CCND1
+  - CCND2
+  - CCNE1
+  - CD274
+  - CD79B
+  - CDA
+  - CDH1
+  - CDK12
+  - CDK4
+  - CDK6
+  - CDKN2A
+  - CEP72
+  - CHEK1
+  - CHEK2
+  - CREBBP
+  - CTLA4
+  - CTNNB1
+  - CXCL12
+  - CYP19A1
+  - CYP2D6
+  - CYP2E1
+  - DCK
+  - DDR2
+  - DNMT3A
+  - DOK5
+  - DPYD
+  - DYNC2H1
+  - EGFR
+  - EP300
+  - EPCAM
+  - ERBB2
+  - ERBB3
+  - ERBB4
+  - ERCC1
+  - ERCC2
+  - ESR1
+  - ESR2
+  - FAM175A
+  - FANCA
+  - FANCC
+  - FANCD2
+  - FANCE
+  - FANCI
+  - FANCL
+  - FANCM
+  - FBXW7
+  - FGF19
+  - FGF3
+  - FGF4
+  - FGFR1
+  - FGFR2
+  - FGFR3
+  - FLCN
+  - FLT1
+  - FLT3
+  - FOXL2
+  - GALNT12
+  - GALNT14
+  - GATA3
+  - GGH
+  - GNA11
+  - GNAQ
+  - GNAS
+  - GSTM1
+  - GSTP1
+  - HLA-A
+  - HLA-B
+  - HLA-C
+  - HLA-DPA1
+  - HLA-DQA1
+  - HLA-DQB1
+  - HLA-G
+  - HNF1A
+  - HRAS
+  - IDH1
+  - IDH2
+  - IFNGR1
+  - IFNGR2
+  - JAK1
+  - JAK2
+  - JAK3
+  - KDM6A
+  - KDR
+  - KEAP1
+  - KIT
+  - KMT2A
+  - KRAS
+  - LRP1B
+  - MAP2K1
+  - MAP2K2
+  - MAPK1
+  - MAPK3
+  - MDM2
+  - MDM4
+  - MED12
+  - MET
+  - MLH1
+  - MLH3
+  - MRE11A
+  - MSH2
+  - MSH3
+  - MSH6
+  - MTHFR
+  - MTOR
+  - MTRR
+  - MYC
+  - MYCN
+  - MYD88
+  - NBN
+  - NF1
+  - NF2
+  - NOTCH1
+  - NOTCH2
+  - NQO1
+  - NRAS
+  - NT5C3A
+  - NTRK1
+  - NTRK2
+  - NTRK3
+  - PALB2
+  - PBRM1
+  - PDCD1LG2
+  - PDGFRA
+  - PDGFRB
+  - PIK3CA
+  - PIK3R1
+  - PMS1
+  - PMS2
+  - POLD1
+  - POLE
+  - PPP2R2A
+  - PTCH1
+  - PTCH2
+  - PTEN
+  - PTPN11
+  - RAD50
+  - RAD51B
+  - RAD51C
+  - RAD51D
+  - RAD54B
+  - RAD54L
+  - RAF1
+  - RARA
+  - RB1
+  - RET
+  - ROS1
+  - RRM1
+  - RUNX1
+  - SDHB
+  - SDHC
+  - SEMA3C
+  - SERPINB3
+  - SERPINB4
+  - SLC19A1
+  - SLC22A12
+  - SLC28A3
+  - SLC29A1
+  - SLCO1B1
+  - SMAD4
+  - SMARCA4
+  - SMARCB1
+  - SMO
+  - SOD2
+  - STK11
+  - SYK
+  - TCF7L2
+  - TERT
+  - TET1
+  - TNFAIP3
+  - TP53
+  - TSC1
+  - TSC2
+  - UGT1A1
+  - UMPS
+  - VEGFA
+  - VHL
+  - WRN
+  - XPC
+  - XRCC1
+  - XRCC2
+  - ZFHX3
+  provenance: Extracted from SHA-pinned crc_208_msi historical exemplar gene-list
+    appendix (n=208).
+naming:
+  output_pattern: '{patient_name}_{sample_id}_{project_name}_{report_date}_评审草稿.docx'

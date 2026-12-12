@@ -79,11 +79,11 @@
         :show-file-list="false"
         :http-request="handleFileUpload"
         :accept="field.ui.accept || 'image/*'"
-        :disabled="field.computed"
+        :disabled="field.computed || uploading"
       >
-        <el-button :disabled="field.computed">选择图片</el-button>
+        <el-button :disabled="field.computed" :loading="uploading">选择图片</el-button>
       </el-upload>
-      <el-button v-if="model" :disabled="field.computed" @click="clearUpload">清空</el-button>
+      <el-button v-if="model" :disabled="field.computed || uploading" @click="clearUpload">清空</el-button>
     </div>
 
     <!-- Fallback -->
@@ -99,7 +99,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { ElMessage, type UploadRequestOptions } from 'element-plus'
 import { QuestionFilled } from '@element-plus/icons-vue'
 import { clinicalApi, type FieldSchema } from '@/api/clinical'
@@ -112,6 +112,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   'update:modelValue': [value: any]
+  'upload-busy': [busy: boolean]
 }>()
 
 const model = computed({
@@ -127,20 +128,36 @@ const uploadDisplayValue = computed(() => {
   return String(model.value)
 })
 
+const uploading = ref(false)
+let disposed = false
+onBeforeUnmount(() => {
+  disposed = true
+  if (uploading.value) emit('upload-busy', false)
+})
+
 async function handleFileUpload(options: UploadRequestOptions) {
+  if (disposed || uploading.value) return
+  uploading.value = true
+  emit('upload-busy', true)
   const isPdl1Image = props.field.ui.component === 'pdl1-image-upload'
+  if (isPdl1Image && model.value) model.value = ''
   try {
     const result = isPdl1Image
       ? await clinicalApi.uploadPdl1Image(options.file as File)
       : await clinicalApi.uploadSignature(options.file as File)
+    if (disposed) return
     model.value = result.stored_path
     ElMessage.success(isPdl1Image ? 'PD-L1病例图片已上传并完成校验' : '签名图片已上传')
     options.onSuccess?.(result)
   } catch (error: any) {
+    if (disposed) return
     const message = error?.response?.data?.detail
       || (isPdl1Image ? 'PD-L1病例图片上传失败' : '签名图片上传失败')
     ElMessage.error(message)
     options.onError?.(error)
+  } finally {
+    uploading.value = false
+    if (!disposed) emit('upload-busy', false)
   }
 }
 
