@@ -1278,6 +1278,8 @@ def test_lung588_generation_without_pdl1_or_image_creates_review_draft(tmp_path)
             r"<[^>]+>", "", archive.read("word/document.xml").decode("utf-8")
         )
     assert "先生成NGS报告草稿供报告解读组审核" in xml_text
+    assert "匹配度可能" not in xml_text
+    assert "根据该样本PD-L1表达检测结果" not in xml_text
     assert "未提供本病例PD-L1免疫组化图片" in visible
     assert "4、定性结果判定标准" in visible
     assert "未提供可核验的病例专属PD-L1来源记录" in visible

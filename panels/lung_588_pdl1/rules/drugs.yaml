@@ -1,7 +1,7 @@
 schema_version: "1.0"
 panel_id: "lung_588_pdl1"
 rule_id: "drugs"
-version: "0.4.1"
+version: "0.4.2"
 updated: "2026-12-15"
 status: "pilot"
 description: >
@@ -275,6 +275,9 @@ approved_drug_rows: []
 # Normalized HGVS keys follow the output of format_variant_site.
 review_only_associations:
   - gene: HRAS
+    review_id: lung_hras_a146v_tipifarnib
+    evidence_scope: other_cancer
+    reviewed_on: "2026-12-15"
     transcript: NM_005343.4
     c_hgvs: c.437C>T
     p_hgvs: p.A146V
@@ -286,6 +289,19 @@ review_only_associations:
     reason: "该研究针对头颈部鳞癌，不能据此确定本肺癌位点的用药关系。"
     runtime_eligible: false
   - gene: EGFR
+    review_id: lung_egfr_l861q_afatinib
+    evidence_scope: label_with_context
+    reviewed_on: "2026-12-15"
+    required_context_fields:
+      - lung_histology
+      - disease_extent
+      - prior_systemic_therapy
+      - companion_diagnostic_status
+    context_requirements:
+      lung_histology: ["非小细胞肺癌"]
+      disease_extent: ["转移性"]
+      prior_systemic_therapy: ["未接受"]
+      companion_diagnostic_status: ["已确认符合"]
     transcript: NM_005228.5
     c_hgvs: c.2582T>A
     p_hgvs: p.L861Q
@@ -294,9 +310,12 @@ review_only_associations:
     candidate: "阿法替尼"
     citation: "DailyMed GILOTRIF 1.1、14.1 表 6"
     url: "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=fd638e5e-8032-e7ca-0179-95e96ab5d387"
-    reason: "有对应位点资料。需核对病理、分期、治疗线次、检测条件、适用地区及二审状态。"
+    reason: "美国说明书表 6 列有该位点。需按 1.1 节核对一线治疗条件，并复核当地说明书、检测依据及二审记录。"
     runtime_eligible: false
   - gene: NF1
+    review_id: lung_nf1_d2076mfs_trametinib
+    evidence_scope: insufficient_variant_evidence
+    reviewed_on: "2026-12-15"
     transcript: NM_001042492.3
     c_hgvs: c.6226del
     p_hgvs: p.D2076Mfs*6
@@ -305,5 +324,5 @@ review_only_associations:
     candidate: "曲美替尼"
     citation: "PMID 37053535"
     url: "https://pubmed.ncbi.nlm.nih.gov/37053535/"
-    reason: "跨肿瘤研究不能直接确定这条肺癌移码变异的用药关系。"
+    reason: "NCI-MATCH 的 NF1 队列未达到预设的主要终点，不能据此确认本肺癌移码位点的用药关系。"
     runtime_eligible: false

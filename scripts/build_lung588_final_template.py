@@ -103,6 +103,7 @@ def _replace_paragraph_starting_with(document: DocumentObject, prefix: str, new:
 
 
 PAGE_BREAK_HEADINGS = (
+    "第二部分：检测结果",
     "4.化疗药物相关检测结果",
     "4.3 临床常用化疗药物评估及解析",
     "5. 检测结果说明",
@@ -388,6 +389,9 @@ def build_template(source: Path, output: Path, scrub_manifest_path: Path) -> dic
         < 1
     ):
         raise ValueError("PD-L1 comprehensive-analysis paragraph not found")
+    from reportgen.core.processors.lung_final import clean_pdl1_boxes
+
+    clean_pdl1_boxes(document)
     _replace_paragraph_starting_with(
         document, "依据本次检测结果，该肿瘤样本为", "{{ msi_detail_sentence }}"
     )
@@ -519,5 +523,5 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     raise SystemExit(main())

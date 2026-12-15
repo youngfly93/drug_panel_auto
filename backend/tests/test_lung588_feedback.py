@@ -10,12 +10,17 @@ from types import SimpleNamespace
 
 import pytest
 from docx import Document
+from docx.oxml.ns import qn
+from docx.text.paragraph import Paragraph
 from openpyxl import Workbook
 from reportgen.core.processors.lung_final import (
+    check_pdl1_boxes,
+    clean_pdl1_boxes,
     finish_layout,
     prepare_layout,
     remove_repeated_drugs,
 )
+from reportgen.core.qa_report import build_docx_qa_report
 from reportgen.core.report_generator import (
     apply_final_report_display_fields,
     apply_pdl1_display_fields,
@@ -80,6 +85,114 @@ def test_record_has_source_coordinates_without_neighbor_data():
     }
     assert data.get_field("pdl1_use_reviewed_grading") is False
     assert "匹配度可能" not in data.get_field("pdl1_comprehensive_analysis")
+
+
+@pytest.mark.parametrize(("diagnosis", "state"), [
+    ("肺 癌", "consistent"), ("肺腺癌", "conflict"), ("--", "missing"),
+])
+def test_diagnosis_compares_only_same_record_without_overwriting_form(tmp_path, diagnosis, state):
+    from reportgen.core.case_result import source_states
+
+    raw = _workbook(["ZZ000778", *RECORD[1:], "邻行不应展示"], [*RECORD, "肺癌"],
+                    headers=[*HEADERS, "临床诊断"])
+    form = _read(raw, {"clinical_diagnosis": diagnosis})
+    assert form["clinical_diagnosis"] == diagnosis
+    data = ReportData()
+    data.set_field("clinical_diagnosis", diagnosis)
+    apply_ihc_record(data, form["_ihc_record"])
+    apply_lung_final_layout(data, base_path=str(ROOT))
+    summary = build_report_summary(report_data=data, project_type=PANEL)
+    review = summary["diagnosis_review"]
+    assert (review["ihc"], review["sheet"], review["row"]) == ("肺癌", 1, 4)
+    assert review["state"] == source_states(data)["clinical_diagnosis"]["state"] == state
+    assert "邻行不应展示" not in str(summary)
+    display = TemplateRenderer(log_level="ERROR").build_context(data)["clinical_diagnosis"]
+    assert data.get_field("clinical_diagnosis") == diagnosis
+    assert ("送样表" in display) == (state != "consistent")
+    assert "未提供完整的检测方案" in data.get_field("pdl1_classification_notice")
+    path = tmp_path / "example.docx"
+    Document().save(path)
+    qa = build_docx_qa_report(output_file=str(path), report_data=data, project_type=PANEL)
+    assert "diagnosis" not in qa["checks"]["ihc_source"]["record"]
+    assert qa["checks"]["diagnosis_sources"]["state"] == state
+    codes = {i["code"] for i in qa["issues"]}
+    assert ("DIAGNOSIS_SOURCE_REVIEW" in codes) == (state != "consistent")
+    assert "PDL1_ASSAY_REVIEW" in codes
+
+
+def test_clinical_form_and_ihc_agree_but_original_excel_differs(tmp_path):
+    raw = _workbook([*RECORD, "诊断甲"], headers=[*HEADERS, "临床诊断"])
+    form = _read(raw, {"clinical_diagnosis": "诊断甲"},
+                 ngs_values={"临床诊断": "诊断乙", "PD-L1 TPS": "<1", "CPS": 1})
+    data = ReportData()
+    data.set_field("clinical_diagnosis", form["clinical_diagnosis"])
+    apply_ihc_record(data, form["_ihc_record"])
+    apply_lung_final_layout(data, base_path=str(ROOT))
+    review = data.get_field("diagnosis_review")
+    assert review["state"] == "conflict" and review["ngs"] == ["诊断乙"]
+    path = tmp_path / "example.docx"
+    Document().save(path)
+    qa = build_docx_qa_report(output_file=str(path), report_data=data, project_type=PANEL)
+    assert "诊断乙" not in str(qa["checks"]["ihc_source"])
+
+
+@pytest.mark.parametrize("other", [{"TPS": 1}, {"PD-L1 CPS": 0}, {"PD-L1结果": "阳性"}])
+def test_main_excel_compared_before_web_overrides(other):
+    with pytest.raises(ValueError, match="主 Excel"):
+        _read(_workbook(RECORD), ngs_values=other)
+
+
+def test_ambiguous_diagnosis_column_and_absent_diagnosis():
+    with pytest.raises(ValueError, match="重复列"):
+        _read(_workbook([*RECORD, "甲", "乙"], headers=[*HEADERS, "临床诊断", "临床 诊断"]))
+    data = ReportData()
+    apply_ihc_record(data, _read(_workbook(RECORD))["_ihc_record"])
+    apply_lung_final_layout(data, base_path=str(ROOT))
+    assert not data.get_field("diagnosis_review")
+
+
+@pytest.mark.parametrize("sample", ["石蜡包埋组织,外周血", "石蜡包埋组织， 外周血", "组织、外周血"])
+def test_display_preserves_specimen_and_limits_chemo_change_to_list(sample):
+    data = ReportData()
+    data.set_field("sample_type", sample)
+    data.set_table("chemotherapy_summary_rows", [
+        {"summary": "方案有甲", "summary_list": "有甲、乙"}, {"summary_list": "暂无"},
+    ])
+    apply_lung_final_layout(data, base_path=str(ROOT))
+    assert data.get_field("sample_type") == sample
+    view = TemplateRenderer(log_level="ERROR").build_context(data)
+    assert view["sample_type"] == "组织、血液"
+    assert view["chemotherapy_summary_rows"] == [
+        {"summary": "方案有甲", "summary_list": "甲、乙"}, {"summary_list": "暂无"},
+    ]
+
+
+def test_no_static_pdl1_advice_in_either_word_branch(tmp_path):
+    doc = Document(TEMPLATE)
+    clean_pdl1_boxes(doc)
+    clean_pdl1_boxes(doc)
+    expected = "未提供来源记录。"
+    boxes = []
+    for box in doc.element.iter(qn("w:txbxContent")):
+        for child in box.findall(qn("w:p")):
+            p = Paragraph(child, doc)
+            if "综合分析结果：" in p.text:
+                boxes.append(box)
+                p.text = "综合分析结果：" + expected
+    assert len(boxes) == 2
+    assert check_pdl1_boxes(doc, expected)["status"] == "PASS"
+    assert check_pdl1_boxes(doc, "另一个病例")["status"] == "FAIL"
+    extra = doc.add_paragraph("根据该样本PD-L1表达检测结果，匹配度可能较低。")
+    boxes[-1].append(extra._p)
+    data = ReportData()
+    data.set_table("targeted_summary_rows", [])
+    data.set_field("pdl1_comprehensive_analysis", expected)
+    path = tmp_path / "tampered.docx"
+    doc.save(path)
+    qa = build_docx_qa_report(output_file=str(path), report_data=data, project_type=PANEL)
+    assert any(i["code"] == "PDL1_NOTICE_MISMATCH" and i["level"] == "error" for i in qa["issues"])
+    boxes[-1].getparent().remove(boxes[-1])
+    assert check_pdl1_boxes(doc, expected)["status"] == "FAIL"
 
 
 @pytest.mark.parametrize("invalid", [
@@ -190,11 +303,26 @@ def test_only_section_22_removes_whole_drug_rows():
 
 def test_cover_watermark_and_brand_font_survive_run_splitting(tmp_path):
     doc = Document(TEMPLATE)
+    for p in doc.element.iter(qn("w:txbxContent")):
+        for child in p.findall(qn("w:p")):
+            line = Paragraph(child, doc)
+            if line.text.startswith("尊敬的"):
+                line.text = "尊敬的   合"
+                line.add_run("成甲   先生：").underline = True
     prepare_layout(doc, {"targeted_summary_rows": []})
     path = tmp_path / "review.docx"
     doc.save(path)
     finish_layout(path, TemplateRenderer(log_level="ERROR"), TEMPLATE)
     rendered = Document(path)
+    heading = next(p for p in rendered.paragraphs if p.text.strip() == "第二部分：检测结果")
+    assert heading.paragraph_format.page_break_before and heading.paragraph_format.keep_with_next
+    letters = []
+    for box in rendered.element.iter(qn("w:txbxContent")):
+        for child in box.findall(qn("w:p")):
+            line = Paragraph(child, rendered)
+            if line.text.startswith(("尊敬的", "您好", "感谢您选择本机构")):
+                letters.append("".join(r.text for r in line.runs if r.underline))
+    assert letters == ["合成甲", "", "肺癌588基因+PD-L1"] * 2
     assert all(rendered.paragraphs[i].runs[-1].underline for i in range(17, 21))
     for i in (87, 95):
         assert rendered.paragraphs[i].runs[-1].bold
@@ -270,6 +398,7 @@ def test_fixed_reference_revision_is_template_scoped_and_fusion_requires_source(
     current = config(PANEL, TEMPLATE.stem)
     assert len(current.lung_guideline_drug_rows) == 11
     fields = {row["key"]: row for row in current.lung_guideline_drug_rows}
+    assert "既往系统治疗期间或之后进展" in fields["NRG1"]["clinical_note"]
     for key, term in (
         ("ALK", "Neladalkib"), ("ALK", "康特替尼"), ("NRG1", "泽妥珠单抗"),
         ("EGFR", "甲磺酸氟申艾替尼"), ("ROS1", "Zidesamtinib"), ("ERBB2", "塞伐艾替尼"),
@@ -327,10 +456,47 @@ def test_exact_literature_review_does_not_populate_treatment_columns():
             assert bool(sources) == expected
             if expected:
                 assert sources[0]["citation"] == item["citation"]
+                assert sources[0]["review"]["status"] == {
+                    "HRAS": "other_cancer", "NF1": "insufficient_variant_evidence",
+                    "EGFR": "context_pending",
+                }[item["gene"]]
             assert not data.get_table("targeted_drug_tips")
             assert data.get_table("targeted_summary_rows")[0]["benefit_drugs"] == "--"
             assert "review_sources" not in data.get_table("targeted_summary_rows")[0]
             assert not data.get_field("targeted_drug_brand_summary")
+
+
+@pytest.mark.parametrize(("change", "expected"), [
+    ({}, []),
+    ({"lung_histology": "小细胞肺癌"}, ["不在资料适用范围"]),
+    ({"disease_extent": "未明确"}, ["未确认"]),
+    ({"prior_systemic_therapy": ""}, ["未填写"]),
+    ({"companion_diagnostic_status": "任意值"}, ["值无效"]),
+    ({"ihc_record": {"source": "ihc_workbook", "diagnosis": "甲"}}, ["来源待复核"]),
+])
+def test_literature_prerequisites_never_authorize_use(change, expected):
+    from reportgen.panels.loader import load_panel_package
+    from reportgen.rules.schema import load_rule_yaml
+
+    package = load_panel_package(PANEL, project_root=ROOT)
+    catalog = load_rule_yaml(package.resolve_rule_file("drugs"))["review_only_associations"]
+    item = next(r for r in catalog if r["gene"] == "EGFR")
+    data = ReportData()
+    data.context.update({key: val[0] for key, val in item["context_requirements"].items()})
+    data.context.update(change)
+    row = {key: item[key] for key in ("gene", "transcript", "c_hgvs", "p_hgvs")}
+    row["gene_class"] = "Ⅰ类"
+    data.set_table("variants_2_1", [row])
+    apply_lung_final_layout(data, base_path=str(ROOT), panel_package=package)
+    review = data.get_table("targeted_evidence_gaps")[0]["review_sources"][0]["review"]
+    assert [x["state"] for x in review["checks"]] == expected
+    assert review["status"] == ("context_pending" if expected else "secondary_review_required")
+    assert not data.get_table("targeted_drug_tips")
+    assert data.get_table("targeted_summary_rows")[0]["benefit_drugs"] == "--"
+    row["locus"] = f"{item['c_hgvs']},{item['p_hgvs']}"
+    row["c_hgvs"] = "c.999del"
+    apply_lung_final_layout(data, base_path=str(ROOT), panel_package=package)
+    assert "review_sources" not in data.get_table("targeted_evidence_gaps")[0]
 
 
 def test_long_drug_lists_stay_visible_in_both_tables_for_brand_reconciliation():

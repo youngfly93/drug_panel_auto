@@ -443,6 +443,6 @@ def apply_ihc_record(report_data: Any, record: Mapping[str, Any] | None) -> None
     )
     report_data.set_field(
         "pdl1_classification_notice",
-        "4、结果判定沿用病例专属来源记录。仅转录送样表中的TPS、CPS及原始判定。"
-        "检测方案尚未核实，不使用通用TPS/CPS阈值重新分级。",
+        f"4、结果判定沿用病例专属来源记录。抗体克隆：{clone}。"
+        "送样表提供了TPS、CPS及原始判定，未提供完整的检测方案和判定标准，不重新分级。",
     )

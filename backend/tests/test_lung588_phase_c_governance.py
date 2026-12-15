@@ -879,11 +879,13 @@ def test_synthetic_pilot_validator_reads_explicit_release_revision(
     assert validate_lung588_pilot_boundary_suite._source_revision() == revision
 
 
-def test_real_input_validator_handles_empty_release_revision(tmp_path, monkeypatch):
-    (tmp_path / "REVISION").write_text("", encoding="utf-8")
-    monkeypatch.setattr(validate_lung588_real_inputs, "ROOT", tmp_path)
-
-    assert validate_lung588_real_inputs._source_revision() == ""
+@pytest.mark.parametrize("revision", ["", "z" * 40, "1" * 40 + "\n" + "2" * 40])
+def test_real_input_validator_handles_empty_release_revision(tmp_path, monkeypatch, revision):
+    (tmp_path / "REVISION").write_text(revision, encoding="utf-8")
+    monkeypatch.delenv("REPORTGEN_SOURCE_REVISION", raising=False)
+    for validator in (validate_lung588_real_inputs, validate_lung588_pilot_boundary_suite):
+        monkeypatch.setattr(validator, "ROOT", tmp_path)
+        assert validator._source_revision() == ""
 
 
 def test_real_input_validator_separates_ngs_pre_uat_from_formal_uat():

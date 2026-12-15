@@ -209,9 +209,10 @@ def _source_revision() -> str:
         return configured.lower()
     revision_file = ROOT / "REVISION"
     if revision_file.is_file():
-        revision = revision_file.read_text(encoding="utf-8").strip()
-        if len(revision) == 40:
+        revision = revision_file.read_text(encoding="utf-8").strip().lower()
+        if len(revision) == 40 and all(c in "0123456789abcdef" for c in revision):
             return revision
+        return ""
     completed = subprocess.run(
         ["git", "-C", str(ROOT), "rev-parse", "HEAD"],
         check=False,

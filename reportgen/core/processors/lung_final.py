@@ -14,8 +14,87 @@ from docx.oxml.ns import qn
 from docx.shared import Pt
 from docx.table import Table
 from docx.text.paragraph import Paragraph
+from docx.text.run import Run
 
 _BRANDS = "上表涉及的已上市的药物名称及对应的商品名称"
+_PDL1_TITLE = "综合分析结果："
+
+
+def _text(element):
+    return "".join(t.text or "" for t in element.iter(qn("w:t")))
+
+
+def _pdl1_boxes(doc):
+    # Word and the VML fallback have independent paragraphs. A body-level
+    # paragraph search either misses both or concatenates both copies.
+    for box in doc.element.iter(qn("w:txbxContent")):
+        paragraphs = list(box.findall(qn("w:p")))
+        if any(_text(p).strip().startswith(_PDL1_TITLE) for p in paragraphs):
+            yield box, paragraphs
+
+
+def clean_pdl1_boxes(doc):
+    """Remove the legacy second paragraph only from this dedicated shape."""
+    boxes = list(_pdl1_boxes(doc))
+    if not boxes:
+        raise ValueError("缺少 PD-L1 综合分析提示框。")
+    for box, paragraphs in boxes:
+        for p in paragraphs:
+            text = re.sub(r"\s+", "", _text(p))
+            if text.startswith("根据该样本PD-L1表达检测结果"):
+                box.remove(p)
+
+
+def check_pdl1_boxes(doc, expected):
+    """Check the saved document, including unselected compatibility branches."""
+    def compact(text):
+        return re.sub(r"\s+", "", text)
+
+    wanted = compact(_PDL1_TITLE + str(expected or ""))
+    valid = bool(expected and str(expected).strip())
+    branches = []
+    for box in doc.element.iter(qn("w:txbxContent")):
+        actual = compact(_text(box))
+        if not any(x in actual for x in (_PDL1_TITLE, "根据该样本PD-L1表达检测结果", "匹配度可能")):
+            continue
+        branch = "fallback" if any(a.tag.endswith("}Fallback") for a in box.iterancestors()) else "main"
+        branches.append(branch)
+        valid &= actual == wanted
+    valid &= sorted(branches) == ["fallback", "main"]
+    return {"status": "PASS" if valid else "FAIL", "branches": branches}
+
+
+def _letter_underlines(doc):
+    """Style spans by sentence offsets after field refresh split/coalesced runs."""
+    for box in doc.element.iter(qn("w:txbxContent")):
+        if "尊敬的" not in _text(box):
+            continue
+        for element in box.findall(qn("w:p")):
+            p = Paragraph(element, doc)
+            text = p.text.strip()
+            match = re.match(r"^\s*尊敬的\s*(.+?)\s*(?:先生|女士)\s*[：:]", p.text)
+            if not match:
+                match = re.match(r"^\s*感谢您选择本机构.*?定制的\s*(.+?)\s*检测项目", p.text)
+            if not match and not text.startswith("您好"):
+                continue
+            start, end = match.span(1) if match else (0, 0)
+            offset = 0
+            for run in p.runs:
+                value = run.text
+                left, right = max(0, start - offset), min(len(value), end - offset)
+                offset += len(value)
+                if right <= left:
+                    run.underline = False
+                    continue
+                for part, underline in ((value[:left], False), (value[left:right], True),
+                                        (value[right:], False)):
+                    if part:
+                        copy = deepcopy(run._r)
+                        run._r.addprevious(copy)
+                        segment = Run(copy, p)
+                        segment.text = part
+                        segment.underline = underline
+                element.remove(run._r)
 
 
 def _section_22(doc):
@@ -77,6 +156,11 @@ def _cover_fields(doc):
 
 
 def prepare_layout(doc, context):
+    clean_pdl1_boxes(doc)
+    for p in doc.paragraphs:
+        if p.text.strip() == "第二部分：检测结果":
+            p.paragraph_format.page_break_before = True
+            p.paragraph_format.keep_with_next = True
     remove_repeated_drugs(doc, context)
     # Fixed tab stops, rather than spaces proportional to the length of a name.
     for p, label, value in _cover_fields(doc):
@@ -136,6 +220,7 @@ def _body_watermark(doc, template_path):
 
 def finish_layout(path, renderer, template_path):
     doc = Document(path)
+    _letter_underlines(doc)
     _body_watermark(doc, template_path)
     for p, label, value in _cover_fields(doc):
         # LibreOffice splits tabs and Chinese names into separate runs.

@@ -487,6 +487,8 @@ class TemplateRenderer:
             context["targeted_drug_tips"] = context["targeted_summary_rows"]
         if context.get("sample_type_display"):
             context["sample_type"] = context["sample_type_display"]
+        if context.get("clinical_diagnosis_display"):
+            context["clinical_diagnosis"] = context["clinical_diagnosis_display"]
         return context
 
     def _remove_template_underlines(self, file_path: str) -> None:

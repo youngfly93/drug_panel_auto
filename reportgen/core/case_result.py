@@ -113,6 +113,8 @@ def field_state(raw, *, numeric=False, enabled=True, matched=None):
 
 def source_states(data: ReportData) -> dict:
     states = {}
+    if review := data.get_field("diagnosis_review"):
+        states["clinical_diagnosis"] = {"source": "clinical_and_ihc", "state": review["state"]}
     if cnv := data.get_field("cnv_sources"):
         states["cnv"] = {"source": "Cnv", "state": cnv["state"]}
     for key in ("msi_status", "tmb_value", "pdl1_result", "pdl1_tps", "pdl1_cps"):
