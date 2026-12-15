@@ -27,7 +27,7 @@ from reportgen.core.historical_golden_contract import (  # noqa: E402
 )
 from reportgen.core.report_diff import (  # noqa: E402
     ReportDiffOptions,
-    compare_reports,
+    compare_customer_reports,
     write_report_diff_outputs,
 )
 
@@ -541,7 +541,7 @@ def compare_task_with_reference_path(
         raise ValueError("报告对比目录不可用")
     diff_dir.mkdir(parents=True, exist_ok=True)
 
-    result = compare_reports(
+    result = compare_customer_reports(
         ReportDiffOptions(
             reference_docx=reference_docx,
             candidate_docx=str(task.output_path),

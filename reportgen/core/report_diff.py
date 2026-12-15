@@ -40,20 +40,28 @@ class ReportDiffOptions:
 
 
 def compare_reports(options: ReportDiffOptions) -> dict[str, Any]:
-    """Compare two generated DOCX reports and optional QA sidecars."""
+    """Preserve the v1.0 engineering contract signed over every stable field."""
+    return _compare_reports(options, customer_final=False)
+
+
+def compare_customer_reports(options: ReportDiffOptions) -> dict[str, Any]:
+    """Compare a customer final and a draft, including the targeted summary."""
+    return _compare_reports(options, customer_final=True)
+
+
+def _compare_reports(options: ReportDiffOptions, *, customer_final: bool) -> dict[str, Any]:
     reference_path = Path(options.reference_docx).resolve()
     candidate_path = Path(options.candidate_docx).resolve()
     max_samples = max(1, int(options.max_samples))
 
-    ref_snapshot = _snapshot_docx(reference_path, allow_reference_recovery=True)
-    cand_snapshot = _snapshot_docx(candidate_path)
+    ref_snapshot = _snapshot_docx(
+        reference_path, allow_reference_recovery=customer_final, include_targeted=customer_final
+    )
+    cand_snapshot = _snapshot_docx(candidate_path, include_targeted=customer_final)
 
     sections = {
         "documents": _compare_document_openability(
             ref_snapshot, cand_snapshot, reference_path, candidate_path
-        ),
-        "targeted": compare_targeted(
-            ref_snapshot.get("targeted"), cand_snapshot.get("targeted"), max_samples
         ),
         "text": _compare_text(
             ref_snapshot,
@@ -85,10 +93,14 @@ def compare_reports(options: ReportDiffOptions) -> dict[str, Any]:
             max_samples=max_samples,
         ),
     }
+    if customer_final:
+        sections["targeted"] = compare_targeted(
+            ref_snapshot.get("targeted"), cand_snapshot.get("targeted"), max_samples
+        )
     issues = _collect_issues(sections)
     status = _overall_status(issues)
     result = {
-        "schema_version": "1.0",
+        "schema_version": "1.1" if customer_final else "1.0",
         "generated_at": datetime.now().isoformat(),
         "status": status,
         "reference_docx": str(reference_path),
@@ -241,7 +253,9 @@ def _read_reference_with_null_image(path: Path):
         return Document(str(copy)), len(removed)
 
 
-def _snapshot_docx(path: Path, *, allow_reference_recovery: bool = False) -> dict[str, Any]:
+def _snapshot_docx(
+    path: Path, *, allow_reference_recovery: bool = False, include_targeted: bool = False
+) -> dict[str, Any]:
     snapshot: dict[str, Any] = {"path": str(path), "exists": path.exists()}
     if not path.exists():
         snapshot["openable"] = False
@@ -268,10 +282,11 @@ def _snapshot_docx(path: Path, *, allow_reference_recovery: bool = False) -> dic
             "paragraph_count": len(paragraphs),
             "table_count": len(tables),
             "tables": tables,
-            "targeted": targeted_snapshot(doc, paragraphs),
             "style_summary": _style_summary(doc),
         }
     )
+    if include_targeted:
+        snapshot["targeted"] = targeted_snapshot(doc, paragraphs)
     return snapshot
 
 

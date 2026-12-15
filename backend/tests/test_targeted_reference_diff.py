@@ -7,7 +7,7 @@ from zipfile import ZipFile
 import pytest
 from docx import Document
 from lxml import etree
-from reportgen.core.report_diff import ReportDiffOptions, compare_reports
+from reportgen.core.report_diff import ReportDiffOptions, compare_customer_reports, compare_reports
 from reportgen.core.targeted_diff import compare_targeted, targeted_snapshot
 from reportgen.core.template_renderer import TemplateRenderer
 
@@ -37,7 +37,7 @@ def _snapshot(doc):
 def test_matching_same_case_includes_order_and_brand_pairs(tmp_path):
     path = tmp_path / "syn.docx"
     _document().save(path)
-    result = compare_reports(ReportDiffOptions(str(path), str(path)))
+    result = compare_customer_reports(ReportDiffOptions(str(path), str(path)))
     assert result["status"] == "PASS"
     section = result["sections"]["targeted"]
     assert section["status"] == "PASS"
@@ -46,12 +46,28 @@ def test_matching_same_case_includes_order_and_brand_pairs(tmp_path):
     }
 
 
+def test_customer_comparison_preserves_all_signed_v1_sections(tmp_path):
+    ref, draft = tmp_path / "ref.docx", tmp_path / "draft.docx"
+    _document().save(ref)
+    _document([*ROWS[:2], [*ROWS[2][:2], "--", "--"]], 2).save(draft)
+    opts = ReportDiffOptions(str(ref), str(draft))
+    legacy = compare_reports(opts)
+    current = compare_customer_reports(opts)
+    assert legacy["schema_version"] == "1.0" and current["schema_version"] == "1.1"
+    assert set(legacy["sections"]) == {"documents", "text", "part3", "tables", "styles", "qa"}
+    assert all(current["sections"][k] == v for k, v in legacy["sections"].items())
+    assert legacy["status"] == "WARN"
+    assert current["status"] == "FAIL"
+    assert current["issues"][:len(legacy["issues"])] == legacy["issues"]
+    assert current["sections"]["targeted"]["status"] == "FAIL"
+
+
 def test_count_self_consistency_cannot_approve_missing_drugs(tmp_path):
     golden = tmp_path / "golden.docx"
     draft = tmp_path / "candidate.docx"
     _document().save(golden)
     _document([*ROWS[:2], [*ROWS[2][:2], "--", "--"]], 2, "甲[甲牌]").save(draft)
-    result = compare_reports(ReportDiffOptions(str(golden), str(draft), str(tmp_path)))
+    result = compare_customer_reports(ReportDiffOptions(str(golden), str(draft), str(tmp_path)))
     assert result["status"] == "FAIL"
     s = result["sections"]["targeted"]
     assert s["reference"]["linked"] == 3 and s["candidate"]["linked"] == 2
@@ -134,7 +150,7 @@ def test_broken_reference_never_passes_and_only_null_images_can_be_read(tmp_path
                 b = etree.tostring(root)
             out.writestr(name, b)
     original = ref.read_bytes()
-    result = compare_reports(ReportDiffOptions(str(ref), str(cand)))
+    result = compare_customer_reports(ReportDiffOptions(str(ref), str(cand)))
     assert ref.read_bytes() == original
     assert result["status"] == "FAIL"
     if kind == "image":
@@ -142,7 +158,7 @@ def test_broken_reference_never_passes_and_only_null_images_can_be_read(tmp_path
         assert result["issues"][0]["code"] == "REFERENCE_BROKEN_IMAGE"
     else:
         assert result["issues"][0]["code"] == "REFERENCE_DOCX_NOT_OPENABLE"
-    reverse = compare_reports(ReportDiffOptions(str(cand), str(ref)))
+    reverse = compare_customer_reports(ReportDiffOptions(str(cand), str(ref)))
     assert reverse["issues"][0]["code"] == "CANDIDATE_DOCX_NOT_OPENABLE"
 
 
