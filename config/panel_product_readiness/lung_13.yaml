@@ -10,16 +10,24 @@ blocker_code: "clinical_promotion_evidence_pending"
 draft_build_allowed: true
 decision: >-
   User-authorized report-group draft access is supported by the pinned A/B/C
-  engineering receipts. Historical narratives remain visible with WARN.
+  engineering receipts. Unsafe historical fields are isolated before rendering.
   Derived superset inputs are not historical same-case clinical evidence;
   clinical promotion still requires true paired inputs and report-group approval.
 
 draft_generation_evidence:
+  historical_isolation_validation:
+    baseline_revision: aca36b1c0902fc3b864ef26b5fb35a561a93c7d7
+    receipt: backend/tests/baselines/lung_drafts_20261215.json
+    receipt_sha256: 5fb826b0a00f2e548b7ee8da1fff7ca01cedf6762955e392da96ebfc86be3b76
+    scope: synthetic_engineering_only
+    fresh_checks: linux_default_golden_and_document_content_comparison
+    inherited_gates: original_abc_receipts_unchanged
+    clinical_promotion: false
   scope: report_group_review_only
   user_authorized: true
   authorization_date: "2026-09-06"
   business_source_commit: 1fbb2948410c75321530f93d6936498e07c9f3fd
-  producer_sha256: 43e1c332c529e64de107b9d9b73ee036470f9e0892c540c743293eae9f3347d2
+  producer_sha256: 198bd8cc770e7a3eddb3a4f94a62b11b56016ee3d0adad0eee0eedb87a62c74d
   web_template_selector_validation:
     baseline_revision: f49f32efca6be806c7a21ba5f67ab67a3f1250cf
     receipt: .work/lung588-web-template-default-20261209/incremental-scope.json

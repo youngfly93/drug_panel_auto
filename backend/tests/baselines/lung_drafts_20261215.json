@@ -1,0 +1,163 @@
+{
+  "checks": {
+    "lung_13": {
+      "baseline": {
+        "action": "warn_only",
+        "package": "0ceb29f4daa18de6fcb0478fac83d0b0710824290aa4e4b9a5384b39eeb45937",
+        "platform": "Linux",
+        "producer_sha256": "43e1c332c529e64de107b9d9b73ee036470f9e0892c540c743293eae9f3347d2",
+        "residual": "PASS",
+        "snapshot": {
+          "golden": true,
+          "media": 21,
+          "media_sha256": "90594f5fb1ba45ee41f568b36a8d602155d34a96046525e1182107dc4159653b",
+          "paragraphs": 690,
+          "qa": "PASS",
+          "rows": 109,
+          "tables": 17,
+          "text_sha256": "b01a05a150b7c22b6630cbd103cead5934c2e0f28406992db985a2dd0ed3fceb"
+        },
+        "suppressed": 0
+      },
+      "candidate": {
+        "action": "suppress_unsafe_fields",
+        "package": "7b2f8413f0936253a56e12b57a2d1fd8a48c5f8c95b44e20973e4fd0b9e9fd40",
+        "platform": "Linux",
+        "producer_sha256": "198bd8cc770e7a3eddb3a4f94a62b11b56016ee3d0adad0eee0eedb87a62c74d",
+        "residual": "PASS",
+        "snapshot": {
+          "golden": true,
+          "media": 21,
+          "media_sha256": "90594f5fb1ba45ee41f568b36a8d602155d34a96046525e1182107dc4159653b",
+          "paragraphs": 690,
+          "qa": "PASS",
+          "rows": 109,
+          "tables": 17,
+          "text_sha256": "b01a05a150b7c22b6630cbd103cead5934c2e0f28406992db985a2dd0ed3fceb"
+        },
+        "suppressed": 0
+      }
+    },
+    "lung_588": {
+      "baseline": {
+        "action": "warn_only",
+        "package": "57e7fea21318c8333351511d2cb27490121ca4b79fa2a8585c6d9411e41bc72d",
+        "platform": "Linux",
+        "producer_sha256": "b851107acc4a6e30d094841a4550e33a29192af56a5547ed6cc1b2ca46d2e457",
+        "residual": "PASS",
+        "snapshot": {
+          "golden": true,
+          "media": 26,
+          "media_sha256": "0867f13569202ebfca1f6731a611e545dec975c154d10c1610f91bf594d04d03",
+          "paragraphs": 1686,
+          "qa": "PASS",
+          "rows": 287,
+          "tables": 37,
+          "text_sha256": "910703ac3358aba3f31e7820581d9d604fec0dc63974ab42bee2bb6e492e4040"
+        },
+        "suppressed": 0
+      },
+      "candidate": {
+        "action": "suppress_unsafe_fields",
+        "package": "86f612841d99cd37ea522f663c8c2a2b018fc3fd49591327907edb4bb580e285",
+        "platform": "Linux",
+        "producer_sha256": "ddc20da7602f3f3ced36c399ae1b9319ccecae5669efb9f78d6183e13778f6c5",
+        "residual": "PASS",
+        "snapshot": {
+          "golden": true,
+          "media": 26,
+          "media_sha256": "0867f13569202ebfca1f6731a611e545dec975c154d10c1610f91bf594d04d03",
+          "paragraphs": 1686,
+          "qa": "PASS",
+          "rows": 287,
+          "tables": 37,
+          "text_sha256": "910703ac3358aba3f31e7820581d9d604fec0dc63974ab42bee2bb6e492e4040"
+        },
+        "suppressed": 0
+      }
+    },
+    "lung_62": {
+      "baseline": {
+        "action": "warn_only",
+        "package": "b2c83a6c3b6eb68569d0b4bb7c7653f8937ffce3330ac62ec7bb6a02349b8444",
+        "platform": "Linux",
+        "producer_sha256": "5e1669490922a8b8c48b390f5054a566a894df48432555e898b1bcb712daa3ae",
+        "residual": "PASS",
+        "snapshot": {
+          "golden": true,
+          "media": 18,
+          "media_sha256": "61eea6553b1c23406b916728150a605537a6d799acc3cac46c447cb6cdb37590",
+          "paragraphs": 794,
+          "qa": "PASS",
+          "rows": 149,
+          "tables": 22,
+          "text_sha256": "a3be8d502cbc2db88850bf7ab66ecf33c65e0c24f929550a1843bdd50669f357"
+        },
+        "suppressed": 0
+      },
+      "candidate": {
+        "action": "suppress_unsafe_fields",
+        "package": "8fe714d98f52b30baf4377eb2b8b6af5745052bdec718b893c6aef5bb2b0c0d0",
+        "platform": "Linux",
+        "producer_sha256": "494603056fb4085ce1161af4908741c8ad2d7c7cc272fd0f4357b99bddfbb7ea",
+        "residual": "PASS",
+        "snapshot": {
+          "golden": true,
+          "media": 18,
+          "media_sha256": "61eea6553b1c23406b916728150a605537a6d799acc3cac46c447cb6cdb37590",
+          "paragraphs": 794,
+          "qa": "PASS",
+          "rows": 149,
+          "tables": 22,
+          "text_sha256": "a3be8d502cbc2db88850bf7ab66ecf33c65e0c24f929550a1843bdd50669f357"
+        },
+        "suppressed": 0
+      }
+    },
+    "lung_62_pdl1": {
+      "baseline": {
+        "action": "warn_only",
+        "package": "750e4e4f322891eb6274a17ec7aebb291030c7f4439771bc3de527112bb1d2f5",
+        "platform": "Linux",
+        "producer_sha256": "528550a53ce287da29dd7518351e2f76183e865ce3bece1d652c71b768b30e6b",
+        "residual": "PASS",
+        "snapshot": {
+          "golden": true,
+          "media": 15,
+          "media_sha256": "74a6036522f53d0b83f914f129d6670efb8a3909954618d6432ea16bc7272a09",
+          "paragraphs": 804,
+          "qa": "PASS",
+          "rows": 135,
+          "tables": 18,
+          "text_sha256": "4ba677488d7cefbf0de967ea45bd52ac2360157cac12ffb0dcc24015689d33a1"
+        },
+        "suppressed": 0
+      },
+      "candidate": {
+        "action": "suppress_unsafe_fields",
+        "package": "4a93b60bb944cdb25e38824a3d7b1250fee9d4989d18c852576380a38a4ac603",
+        "platform": "Linux",
+        "producer_sha256": "f91ae223c661b92c85d3a7e8f981747cbe62fa9ee39f55d0fcd3c96b7069ea47",
+        "residual": "PASS",
+        "snapshot": {
+          "golden": true,
+          "media": 15,
+          "media_sha256": "74a6036522f53d0b83f914f129d6670efb8a3909954618d6432ea16bc7272a09",
+          "paragraphs": 804,
+          "qa": "PASS",
+          "rows": 135,
+          "tables": 18,
+          "text_sha256": "4ba677488d7cefbf0de967ea45bd52ac2360157cac12ffb0dcc24015689d33a1"
+        },
+        "suppressed": 0
+      }
+    }
+  },
+  "clinical_promotion": false,
+  "revisions": {
+    "baseline": "aca36b1c0902fc3b864ef26b5fb35a561a93c7d7",
+    "candidate": "6c5b680c7cec34e7d67059c613ec1cab872978be"
+  },
+  "scope": "synthetic_engineering_only",
+  "verification": "Compared default synthetic drafts from both revisions on the same Linux renderer with all registered packages. The comparison covers text, structure, media and QA. No new same-case clinical approvals."
+}
