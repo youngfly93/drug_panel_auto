@@ -75,9 +75,9 @@ part3_knowledge:
   release_mode: "report_group_pilot_draft"
   cross_cancer_residual_scan:
     enabled: true
-    severity: "warn"
+    severity: "fail"
     scan_scope: "part3"
-    runtime_action: "warn_only"
+    runtime_action: "suppress_unsafe_fields"
     suppressed_text: >
       该段历史知识尚未完成肺癌专属审核，本轮评审稿不展示原文；
       待报告组完成肺癌专属复核后补充。

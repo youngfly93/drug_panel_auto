@@ -188,7 +188,19 @@ export interface VisualRenderResult {
 }
 
 export interface ReportSummary {
-  targeted_evidence_gaps?: Array<{ gene: string; variant_site: string; gene_class: string }>
+  targeted_evidence_gaps?: Array<{
+    gene: string
+    variant_site: string
+    gene_class: string
+    transcript?: string
+    review_sources?: Array<{
+      source: string
+      candidate: string
+      citation: string
+      url: string
+      reason: string
+    }>
+  }>
   ihc?: {
     tps?: string
     cps?: string

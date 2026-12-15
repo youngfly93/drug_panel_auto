@@ -141,7 +141,7 @@ def build_default_docx_processors() -> list[FunctionProcessor]:
         FunctionProcessor(
             "reviewed_cell_merges",
             "同基因单元格纵向合并失败",
-            lambda c: c.renderer._restore_reviewed_vertical_cell_merges(c.output_path),
+            _run_reviewed_merges,
         ),
         FunctionProcessor(
             "hla_tail",
@@ -228,7 +228,16 @@ def _run_gene_list_and_qc(ctx: ProcessorContext) -> None:
 def _run_variant_tables(ctx: ProcessorContext) -> None:
     ctx.renderer._fit_tables_to_page_width(ctx.output_path, ctx.template_context)
     ctx.renderer._optimize_variant_table_layout(ctx.output_path)
-    ctx.renderer._restore_reviewed_vertical_cell_merges(ctx.output_path)
+    _run_reviewed_merges(ctx)
+
+
+def _run_reviewed_merges(ctx: ProcessorContext) -> None:
+    if ctx.template_context.get("targeted_summary_rows"):
+        ctx.renderer._restore_reviewed_vertical_cell_merges(
+            ctx.output_path, merge_identical_drugs=True
+        )
+    else:
+        ctx.renderer._restore_reviewed_vertical_cell_merges(ctx.output_path)
 
 
 def _run_toc_refresh(ctx: ProcessorContext) -> None:

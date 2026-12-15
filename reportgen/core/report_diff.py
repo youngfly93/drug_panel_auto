@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import re
+import tempfile
 from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime
@@ -20,7 +21,9 @@ from typing import Any, Mapping, Optional
 from docx import Document
 from docx.oxml.ns import qn
 
+from reportgen.core.targeted_diff import compare_targeted, targeted_snapshot
 from reportgen.utils.artifacts import write_json
+from reportgen.utils.docx_relationships import repair_docx
 
 
 @dataclass(frozen=True)
@@ -42,12 +45,15 @@ def compare_reports(options: ReportDiffOptions) -> dict[str, Any]:
     candidate_path = Path(options.candidate_docx).resolve()
     max_samples = max(1, int(options.max_samples))
 
-    ref_snapshot = _snapshot_docx(reference_path)
+    ref_snapshot = _snapshot_docx(reference_path, allow_reference_recovery=True)
     cand_snapshot = _snapshot_docx(candidate_path)
 
     sections = {
         "documents": _compare_document_openability(
             ref_snapshot, cand_snapshot, reference_path, candidate_path
+        ),
+        "targeted": compare_targeted(
+            ref_snapshot.get("targeted"), cand_snapshot.get("targeted"), max_samples
         ),
         "text": _compare_text(
             ref_snapshot,
@@ -145,6 +151,33 @@ def render_report_diff_markdown(result: Mapping[str, Any]) -> str:
                 f"{issue.get('message')}"
             )
 
+    targeted = sections.get("targeted") or {}
+    if targeted.get("reference"):
+        lines.extend(["", "## 靶药小结对照", "", "| 指标 | 终版 | 生成稿 |", "|---|---:|---:|"])
+        for key, label in (("somatic", "体细胞变异"), ("displayed", "展示行数"),
+                           ("declared", "声明药物相关位点"), ("linked", "表内药物相关位点"),
+                           ("brands", "商品名条目")):
+            values = [targeted[x][key] for x in ("reference", "candidate")]
+            old, new = ["未识别" if v is None else v for v in values]
+            lines.append(f"| {label} | {old} | {new} |")
+        lines.append("")
+        labels = {
+            "benefit": "获益栏", "caution": "慎用栏", "merged": "合并列",
+            "missing": "生成稿缺少位点", "extra": "生成稿新增位点", "position": "行号",
+        }
+        for sample in targeted.get("samples") or []:
+            changes = "、".join(labels.get(k, k) for k in sample["fields"])
+            if "position" in sample["fields"]:
+                changes += f" {sample['reference']['position']} → {sample['candidate']['position']}"
+            lines.append(f"- {sample['gene']} {sample['site']}　{changes}")
+        brands = targeted.get("brands") or {}
+        if brands.get("reference") != brands.get("candidate"):
+            lines.extend(["", "### 商品名与顺序", ""])
+            for side, label in (("reference", "客户终版"), ("candidate", "生成稿")):
+                pairs = brands.get(side)
+                names = "、".join(f"{name}［{alias}］" for name, alias in pairs or [])
+                lines.append(f"- {label}　{names or ('未识别段落' if pairs is None else '未列出')}")
+        lines.append("")
     text_section = sections.get("text") or {}
     lines.extend(["", "## Text", ""])
     lines.append(f"- Paragraph similarity: {text_section.get('similarity')}")
@@ -194,14 +227,33 @@ def render_report_diff_markdown(result: Mapping[str, Any]) -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
-def _snapshot_docx(path: Path) -> dict[str, Any]:
+def _read_reference_with_null_image(path: Path):
+    """Extract comparison data only. A damaged original still fails the gate."""
+    with tempfile.TemporaryDirectory(prefix="report-diff-") as folder:
+        copy = Path(folder) / "reference.docx"
+        manifest = repair_docx(path, copy)
+        removed = manifest["removed_relationships"]
+        if not removed or any(
+            r["reason"] != "null_target" or r["relationship_type"] != "image"
+            for r in removed
+        ):
+            raise ValueError("基准文件含无法安全忽略的损坏关系")
+        return Document(str(copy)), len(removed)
+
+
+def _snapshot_docx(path: Path, *, allow_reference_recovery: bool = False) -> dict[str, Any]:
     snapshot: dict[str, Any] = {"path": str(path), "exists": path.exists()}
     if not path.exists():
         snapshot["openable"] = False
         snapshot["error"] = "file_not_found"
         return snapshot
     try:
-        doc = Document(str(path))
+        try:
+            doc = Document(str(path))
+        except KeyError:
+            if not allow_reference_recovery:
+                raise
+            doc, snapshot["null_image_count"] = _read_reference_with_null_image(path)
     except Exception as exc:
         snapshot["openable"] = False
         snapshot["error"] = str(exc)
@@ -216,6 +268,7 @@ def _snapshot_docx(path: Path) -> dict[str, Any]:
             "paragraph_count": len(paragraphs),
             "table_count": len(tables),
             "tables": tables,
+            "targeted": targeted_snapshot(doc, paragraphs),
             "style_summary": _style_summary(doc),
         }
     )
@@ -306,6 +359,12 @@ def _compare_document_openability(
 ) -> dict[str, Any]:
     status = "PASS" if ref.get("openable") and cand.get("openable") else "FAIL"
     issues = []
+    if ref.get("null_image_count"):
+        status = "FAIL"
+        issues.append({
+            "level": "error", "code": "REFERENCE_BROKEN_IMAGE",
+            "message": "客户终版有失效图片引用，已用临时副本核对文字与表格。原件未修改，不能通过完整验收。",
+        })
     if not ref.get("openable"):
         issues.append(
             {

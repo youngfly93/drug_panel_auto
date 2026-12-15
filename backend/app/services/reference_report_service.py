@@ -530,6 +530,12 @@ def compare_task_with_reference_path(
     if not task.output_path:
         raise ValueError("报告文件不存在")
 
+    if reference_report is not None and (
+        not reference_report.checksum_sha256
+        or sha256_file(Path(reference_docx)) != reference_report.checksum_sha256
+    ):
+        raise ValueError("基准文件与登记时的校验值不一致，请核对终版来源")
+
     diff_dir = Path(output_dir) if output_dir else report_diff_dir(task.output_path)
     if not diff_dir:
         raise ValueError("报告对比目录不可用")
@@ -595,15 +601,16 @@ def run_auto_reference_diff(
             reference_report=reference,
         )
     except Exception as exc:
-        if not require_reference:
-            raise
+        # Once a reference matched, a failed comparison must remain visible
+        # even in the default mode. Never leave a previous PASS in place.
         return write_reference_gate_failure(
             task,
             code="REFERENCE_DIFF_EXECUTION_FAILED",
-            message=f"金标准报告对比执行失败: {exc}",
+            message=f"已匹配基准报告，对比执行失败。{exc}",
             fail_on=fail_on,
             task_id=task.id,
             reference_report=reference,
+            require_reference=require_reference,
         )
     result.setdefault("gate", {})["require_reference"] = require_reference
     diff_dir = report_diff_dir(task.output_path)
@@ -620,8 +627,9 @@ def write_reference_gate_failure(
     fail_on: str = "fail",
     task_id: str | None = None,
     reference_report: ReferenceReport | None = None,
+    require_reference: bool = True,
 ) -> dict:
-    """Persist a fail-closed artifact when required reference validation cannot run."""
+    """Persist a failed comparison for required or already matched references."""
     diff_dir = report_diff_dir(task.output_path)
     if not diff_dir:
         raise ValueError("报告对比目录不可用")
@@ -639,7 +647,7 @@ def write_reference_gate_failure(
         "gate": {
             "fail_on": fail_on,
             "passed": False,
-            "require_reference": True,
+            "require_reference": require_reference,
         },
     }
     if reference_report is not None:

@@ -1,8 +1,8 @@
 schema_version: "1.0"
 panel_id: "lung_588_pdl1"
 rule_id: "drugs"
-version: "0.4.0"
-updated: "2026-09-02"
+version: "0.4.1"
+updated: "2026-12-15"
 status: "pilot"
 description: >
   Exact-event lung treatment policy plus gene-level C/D drug rows transcribed
@@ -28,7 +28,19 @@ governance:
 
 drug_rules:
   approved_drug_rows_source: "none"
+  # The brand note must be reproducible from the two visible drug columns.
+  show_all_in_part2: true
   brand_lookup_source: "config/drug_brands.yaml"
+  # Names only. This display overlay cannot introduce therapy rows or approval claims.
+  brand_display:
+    order: ["曲美替尼", "贝美替尼", "司美替尼", "替吡法尼", "索拉非尼", "Mirdametinib", "奥拉帕利", "阿培利司"]
+    aliases:
+      替吡法尼:
+        name: ZARNESTRA
+        source: "https://www.cancer.gov/publications/dictionaries/cancer-drug/def/tipifarnib"
+      Mirdametinib:
+        name: GOMEKLI
+        source: "https://www.fda.gov/drugs/drug-trials-snapshots/drug-trials-snapshots-gomekli"
   immunotherapy_brand_list_source: "config/drug_brands.yaml"
   evidence_levels:
     allowed: ["A", "B", "C", "D"]
@@ -258,3 +270,40 @@ targeted_drug_rules:
           url: "https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/761139s041s043lbl.pdf"
 
 approved_drug_rows: []
+
+# Source-review metadata only. Never loaded by the treatment rule engine.
+# Normalized HGVS keys follow the output of format_variant_site.
+review_only_associations:
+  - gene: HRAS
+    transcript: NM_005343.4
+    c_hgvs: c.437C>T
+    p_hgvs: p.A146V
+    variant_level: ["Ⅱ类"]
+    source: "12 月 2 日客户终版 · 靶向药物小结"
+    candidate: "替吡法尼"
+    citation: "PMID 33750196"
+    url: "https://pubmed.ncbi.nlm.nih.gov/33750196/"
+    reason: "该研究针对头颈部鳞癌，不能据此确定本肺癌位点的用药关系。"
+    runtime_eligible: false
+  - gene: EGFR
+    transcript: NM_005228.5
+    c_hgvs: c.2582T>A
+    p_hgvs: p.L861Q
+    variant_level: ["Ⅰ类", "Ⅱ类"]
+    source: "12 月 9 日反馈 · 图 7"
+    candidate: "阿法替尼"
+    citation: "DailyMed GILOTRIF 1.1、14.1 表 6"
+    url: "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=fd638e5e-8032-e7ca-0179-95e96ab5d387"
+    reason: "有对应位点资料。需核对病理、分期、治疗线次、检测条件、适用地区及二审状态。"
+    runtime_eligible: false
+  - gene: NF1
+    transcript: NM_001042492.3
+    c_hgvs: c.6226del
+    p_hgvs: p.D2076Mfs*6
+    variant_level: ["Ⅱ类"]
+    source: "12 月 9 日反馈 · 图 8"
+    candidate: "曲美替尼"
+    citation: "PMID 37053535"
+    url: "https://pubmed.ncbi.nlm.nih.gov/37053535/"
+    reason: "跨肿瘤研究不能直接确定这条肺癌移码变异的用药关系。"
+    runtime_eligible: false

@@ -131,7 +131,7 @@ def test_no_policy_downgrade_or_isolation_without_valid_scope():
 def test_all_shared_packages_declare_scope_and_inventory_has_no_raw_workbook_text(tmp_path):
     data = inventory()
     assert data["panels"]["crc_358_msi"] == "colorectal"
-    assert data["panels"]["lung_588_pdl1"] == "warn_only"
+    assert data["panels"]["lung_588_pdl1"] == "suppress_unsafe_fields"
     assert data["panels"]["solid_6"] == "suppress_unsafe_fields"
     baseline = ROOT / "backend/tests/baselines/historical_workbook_20261212.json"
     previous = json.loads(baseline.read_text(encoding="utf-8"))
@@ -158,7 +158,7 @@ def test_all_shared_packages_declare_scope_and_inventory_has_no_raw_workbook_tex
         prioritize(data, [tmp_path])
 
 
-def test_mode_change_invalidates_preview_even_for_clean_input(tmp_path):
+def test_lung_default_and_explicit_isolation_resolve_to_same_preview(tmp_path):
     from reportgen.core.golden_case import build_lung_588_pdl1_golden_input
 
     from app.services.reportgen_bridge import ReportGenBridge
@@ -171,9 +171,9 @@ def test_mode_change_invalidates_preview_even_for_clean_input(tmp_path):
     isolated = bridge.build_preview_summary(
         **options, clinical_info={"_isolate_historical_knowledge": True}
     )
-    assert isolated["case_result"]["id"] != plain["case_result"]["id"]
+    assert isolated["case_result"]["id"] == plain["case_result"]["id"]
     assert isolated["knowledge_review"]["action"] == "suppress_unsafe_fields"
-    assert plain["knowledge_review"]["action"] == "warn_only"
+    assert plain["knowledge_review"]["action"] == "suppress_unsafe_fields"
     assert isolated["cnv_sources"]["state"] == "neutral"
     for key in ("variants", "drugs", "biomarkers"):
         assert isolated[key] == plain[key]
@@ -182,7 +182,7 @@ def test_mode_change_invalidates_preview_even_for_clean_input(tmp_path):
         project_type="lung_588_pdl1",
         output_dir=str(tmp_path / "stale"),
         clinical_info={
-            "_expected_case_id": plain["case_result"]["id"],
+            "_expected_case_id": "stale-pre-isolation-preview",
             "_isolate_historical_knowledge": True,
         },
     )

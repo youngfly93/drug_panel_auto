@@ -25,13 +25,13 @@ LUNG_PANELS = (
 
 
 @pytest.mark.parametrize("panel_id", LUNG_PANELS)
-def test_lung_defaults_preserve_originals_and_keep_residual_warning(panel_id):
+def test_lung_defaults_hide_originals_and_reject_residuals(panel_id):
     root = Path(__file__).resolve().parents[2]
     package = yaml.safe_load((root / "panels" / panel_id / "panel.yaml").read_text())
     policy = package["part3_knowledge"]
     scan = policy["cross_cancer_residual_scan"]
     assert scan["enabled"] is True
-    assert scan["runtime_action"] == "warn_only"
+    assert scan["runtime_action"] == "suppress_unsafe_fields"
     data = ReportData()
     original = {
         "gene_knowledge_sections": [{
@@ -50,9 +50,11 @@ def test_lung_defaults_preserve_originals_and_keep_residual_warning(panel_id):
     for name, rows in original.items():
         data.set_table(name, deepcopy(rows))
     result = apply_part3_cross_cancer_policy(data, policy)
-    assert result["suppressed_field_count"] == 0
-    for name, rows in original.items():
-        assert data.get_table(name) == rows
+    assert result["suppressed_field_count"] == result["matched_field_count"] == 6
+    for name in original:
+        assert "结直肠癌" not in str(data.get_table(name))
+        assert "colorectal" not in str(data.get_table(name))
+    # Reintroduce the legacy text after suppression to exercise the independent scan.
     rendered_part3 = "".join(
         str(value) for rows in original.values() for row in rows for value in row.values()
     )
@@ -62,7 +64,7 @@ def test_lung_defaults_preserve_originals_and_keep_residual_warning(panel_id):
         panel_id,
         part3_compact_text=rendered_part3,
     )
-    assert checks["part3_cross_cancer_residuals"]["status"] == "WARN"
+    assert checks["part3_cross_cancer_residuals"]["status"] == "FAIL"
 
 
 def test_unspecified_runtime_action_never_suppresses_originals():

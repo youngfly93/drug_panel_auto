@@ -162,7 +162,8 @@ def test_lung588_package_is_independent_and_valid():
     )
     residual_scan = package.raw["part3_knowledge"]["cross_cancer_residual_scan"]
     assert residual_scan["enabled"] is True
-    assert residual_scan["severity"] == "warn"
+    assert residual_scan["severity"] == "fail"
+    assert residual_scan["runtime_action"] == "suppress_unsafe_fields"
     assert package.raw["release_governance"] == {
         "uat_policy": "uat/lung588_risk_based_release_policy.yaml",
         "report_group_uat_decisions": ("uat/lung588_report_group_uat_decisions.yaml"),
@@ -1186,18 +1187,18 @@ def test_lung588_generation_surfaces_pending_pdl1_profile_in_draft(tmp_path):
     assert result["qa_status"] == "WARN"
     qa = json.loads(Path(result["qa_report_file"]).read_text(encoding="utf-8"))
     residual_check = qa["checks"]["part3_cross_cancer_residuals"]
-    assert residual_check["status"] == "WARN"
-    assert residual_check["matched_terms"]
-    assert "part3_cross_cancer_suppression" not in qa["checks"]
-    assert not any(
+    assert residual_check["status"] == "PASS"
+    assert not residual_check["matched_terms"]
+    assert qa["checks"]["part3_cross_cancer_suppression"]["suppressed_field_count"] > 0
+    assert any(
         issue["code"] == "PART3_CROSS_CANCER_SUPPRESSION"
         for issue in qa["issues"]
     )
-    assert any(
+    assert not any(
         issue["code"] == "PART3_CROSS_CANCER_RESIDUALS"
         for issue in qa["issues"]
     )
-    assert not any(
+    assert any(
         issue["code"] == "PART3_CROSS_CANCER_FIELDS_SUPPRESSED"
         for stage in result["stage_results"]
         for issue in stage.get("issues") or []

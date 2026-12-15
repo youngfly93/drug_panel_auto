@@ -5,6 +5,7 @@
       <span v-if="issues.length"> · 历史知识 {{ issues.length }} 项（{{ isolated ? '已隔离' : '保留原文' }}）</span>
       <span v-if="records.length"> · CNV {{ records.length }} 个基因</span>
       <span v-if="gaps.length"> · 靶药规则未匹配 {{ gaps.length }} 个位点</span>
+      <span v-if="sourcedGaps">（其中 {{ sourcedGaps }} 个有待审来源）</span>
       <span v-if="summary.ihc"> · PD-L1 {{ summary.ihc.result }}</span>
     </summary>
     <p v-if="summary.ihc">
@@ -13,9 +14,15 @@
       · 抗体 {{ summary.ihc.clone }} · TPS {{ summary.ihc.tps }} · CPS {{ summary.ihc.cps }}
     </p>
     <ul v-if="gaps.length">
-      <li v-for="gap in gaps" :key="gap.gene + gap.variant_site">
+      <li v-for="gap in gaps" :key="gap.gene + gap.variant_site + gap.transcript">
         <strong>{{ gap.gene }} {{ gap.variant_site }}</strong>
-        {{ gap.gene_class }}位点已检出，未匹配可用靶药规则，药物栏显示“--”。
+        {{ gap.transcript }} · {{ gap.gene_class }}位点已检出，未匹配可用靶药规则，药物栏显示“--”。
+        <small v-for="item in gap.review_sources" :key="item.source + item.citation">
+          {{ item.source }} · {{ item.candidate }}（仅供来源复核，未计入药物相关位点）。
+          {{ item.reason }}
+          <a v-if="/^https:\/\/(pubmed\.ncbi\.nlm\.nih\.gov|dailymed\.nlm\.nih\.gov)\//.test(item.url)"
+             :href="item.url" target="_blank" rel="noopener noreferrer">{{ item.citation }}</a>
+        </small>
       </li>
     </ul>
     <ul v-if="issues.length">
@@ -53,6 +60,7 @@ const states: Record<string, string> = {
   no_match: '未列出该基因', conflict: '状态冲突', unknown: '状态待解释',
 }
 const gaps = computed(() => props.summary.targeted_evidence_gaps || [])
+const sourcedGaps = computed(() => gaps.value.filter(gap => gap.review_sources?.length).length)
 const isolated = computed(() => props.summary.knowledge_review?.action === 'suppress_unsafe_fields')
 const issues = computed(() => {
   const rows = props.summary.knowledge_review?.rows || []

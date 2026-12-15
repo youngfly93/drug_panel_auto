@@ -1556,9 +1556,11 @@ def _variant_override_matches(
         match = re.search(r"p\.[^,，\s]+", locus_norm, flags=re.IGNORECASE)
         p_norm = match.group(0) if match else ""
 
-    if c_values and c_norm not in c_values and not any(c in locus_norm for c in c_values):
+    # The locus is a fallback for a missing HGVS field, never a substring
+    # override. A shorter deletion or protein token can prefix another event.
+    if c_values and c_norm not in c_values:
         return False
-    if p_values and p_norm not in p_values and not any(p in locus_norm for p in p_values):
+    if p_values and p_norm not in p_values:
         return False
 
     applicability = _norm_text(
@@ -3253,6 +3255,7 @@ def _build_targeted_drug_brand_summary_result(
     variants: List[Dict[str, str]],
     *,
     base_path: Optional[str] = None,
+    brand_display: Optional[dict] = None,
 ) -> Tuple[str, List[str]]:
     """Return the summary plus machine-readable mapping review warnings."""
     placeholders = {"", "-", "--", "—"}
@@ -3280,6 +3283,24 @@ def _build_targeted_drug_brand_summary_result(
 
     for text in drug_texts:
         seen.update(_non_overlapping_brand_matches(text, brand_names))
+
+    if brand_display:
+        # Do not change the shared CRC order or add aliases for drugs that
+        # occur only in the reference, guidelines, or research paragraphs.
+        brand_map = dict(brand_map)
+        for drug, row in brand_display.get("aliases", {}).items():
+            if not row.get("source") or not row.get("name") or drug in brand_map:
+                raise ValueError(f"Invalid panel brand alias: {drug}")
+            brand_map[drug] = row["name"]
+            token = re.compile(
+                r"(?<![\w-])" + re.escape(drug) + r"(?![\w-])", re.IGNORECASE
+            )
+            if any(token.search(text) for text in drug_texts):
+                seen.add(drug)
+        priority = brand_display.get("order") or []
+        if any(drug not in brand_map for drug in priority) or len(priority) != len(set(priority)):
+            raise ValueError("Unknown or repeated panel brand name")
+        summary_order = list(dict.fromkeys([*priority, *summary_order, *brand_map]))
 
     if not seen:
         LOGGER.warning(

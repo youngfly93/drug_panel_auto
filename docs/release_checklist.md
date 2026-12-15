@@ -163,16 +163,20 @@ yet available. Batch generation strips all shared PD-L1 fields and renders them
 as not provided per case. Missing/uncertain treatment context may show only the
 Panel's registered exact-event rules with visible review/context notices;
 invalid or explicitly out-of-scope values remain blocked. Part 3 is pilot-visible
-and its final rendered text receives a non-blocking cross-cancer residual WARN.
+and the rendered case section is checked again after field-level isolation.
 Review state governs formal clinical release, not access to the pilot Word file.
 Lung13, lung62, lung62+PD-L1 and non-IHC lung588 are user-authorized report-group
 drafts (`draft_generation_eligible: true`, `production_eligible: false`). Their
-visible draft notice and original QA WARN are retained. All six lung packages
-default to `cross_cancer_residual_scan.runtime_action: warn_only`: the report
-group must see the original historical narratives to review them. Suppression
-remains opt-in, never the shipping default. Draft generation does not require
-clinical sign-off, matched historical small-panel inputs or a complete IHC form.
-Missing fields remain visibly not provided; no values are fabricated.
+visible draft notice and QA warnings are retained. These six lung packages
+use `suppress_unsafe_fields` for preview, single and batch generation. Verify
+that an omitted or false request flag cannot reduce this protection. Suppressed
+fields remain visible as review issues. A missing section or remaining
+cross-cancer text in the case analysis must fail the final scan.
+Check a matching same-panel, same-case reference and a mismatched control.
+The comparison must detect a missing treatment row even when the generated
+Word and its own QA agree on the count. Missing clinical fields remain
+explicitly unreported. Review-only source annotations never add therapies.
+
 CRC301 and lung methylation remain disabled in all three scope guards:
 
 ```text

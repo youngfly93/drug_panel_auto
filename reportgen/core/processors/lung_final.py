@@ -148,7 +148,7 @@ def finish_layout(path, renderer, template_path):
             if underline:
                 run.underline = True
     for p in doc.paragraphs:
-        if _BRANDS not in p.text or "：" not in p.text:
+        if not any(s in p.text for s in (_BRANDS, "上表涉及的药物名称及对应的商品名或别名")) or "：" not in p.text:
             continue
         label, _, drugs = p.text.partition("：")
         if not drugs:

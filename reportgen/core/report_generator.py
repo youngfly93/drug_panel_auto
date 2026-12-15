@@ -1197,7 +1197,10 @@ class ReportGenerator:
         if (state.template_identity or {}).get("template_id") == "lung_588_pdl1_final_v2":
             from reportgen.rules.lung_final import apply_lung_final_layout
 
-            apply_lung_final_layout(state.report_data, base_path=str(Path(self.config_dir).parent))
+            apply_lung_final_layout(
+                state.report_data, base_path=str(Path(self.config_dir).parent),
+                panel_package=state.panel_package,
+            )
         self._apply_clinical_diagnosis_for_display(state.report_data)
         self.logger.log_event(
             "template_enhancement_completed",

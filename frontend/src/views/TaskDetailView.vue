@@ -694,6 +694,52 @@
             <strong :class="metric.className">{{ metric.value }}</strong>
           </div>
         </div>
+        <p v-if="!isBatchTask && task?.output_path && !reportDiff" class="diff-note">
+          尚无同项目、同病例的终版对比结果。可选取客户终版核对，或在基准库登记后自动对比。
+        </p>
+        <section v-if="targetedDiff?.reference && targetedDiff.candidate" class="targeted-diff">
+          <h4>靶药小结 · 终版与生成稿</h4>
+          <p>
+            体细胞变异 {{ targetedDiff.reference.somatic ?? '未识别' }} → {{ targetedDiff.candidate.somatic ?? '未识别' }}
+            · 文字声明的药物相关位点 {{ targetedDiff.reference.declared ?? '未识别' }} → {{ targetedDiff.candidate.declared ?? '未识别' }}
+            · 表内药物相关位点 {{ targetedDiff.reference.linked }} → {{ targetedDiff.candidate.linked }}
+            · 展示行数 {{ targetedDiff.reference.displayed }} → {{ targetedDiff.candidate.displayed }}
+            · 商品名条目 {{ targetedDiff.reference.brands ?? '未识别' }} → {{ targetedDiff.candidate.brands ?? '未识别' }}
+          </p>
+          <el-table v-if="targetedDiff.samples?.length" :data="targetedDiff.samples" size="small" border>
+            <el-table-column label="位点" min-width="150">
+              <template #default="{ row }">{{ row.gene }} · {{ row.site }}</template>
+            </el-table-column>
+            <el-table-column v-for="side in diffSides" :key="side.key" :label="side.label" min-width="220">
+              <template #default="{ row }">
+                <template v-if="row[side.key]">
+                  <strong v-if="row.fields.includes('position')">第 {{ row[side.key].position }} 行</strong>
+                  <span>获益栏 {{ row[side.key].benefit || '—' }}</span>
+                  <span>慎用栏 {{ row[side.key].caution || '—' }}</span>
+                  <span v-if="row.fields.includes('merged')">
+                    合并列 {{ mergeColumns(row[side.key].merged) }}
+                  </span>
+                </template>
+                <span v-else>未列出该位点</span>
+              </template>
+            </el-table-column>
+          </el-table>
+          <details v-if="targetedDiff.brands && hasBrandDiff" class="brand-comparison">
+            <summary>逐项核对商品名和排列顺序</summary>
+            <div>
+              <section v-for="side in diffSides" :key="side.key">
+                <strong>{{ side.label }}</strong>
+                <ol v-if="targetedDiff.brands[side.key]?.length">
+                  <li v-for="(pair, index) in targetedDiff.brands[side.key]" :key="index">
+                    {{ pair[0] }}[{{ pair[1] }}]
+                  </li>
+                </ol>
+                <p v-else>{{ targetedDiff.brands[side.key] ? '未列出商品名' : '未识别商品名段落' }}</p>
+              </section>
+            </div>
+          </details>
+          <p class="diff-note">按两份 Word 的实际内容核对。历史药物信息仅供复核，不自动写入新报告。</p>
+        </section>
         <el-table
           v-if="batchDiffRows.length"
           :data="batchDiffRows"
@@ -969,6 +1015,12 @@ const provenanceRows = computed(() => {
 })
 
 const diffIssueRows = computed(() => reportDiff.value?.issues || [])
+const targetedDiff = computed(() => reportDiff.value?.sections?.targeted)
+const hasBrandDiff = computed(() => diffIssueRows.value.some(issue => issue.code === 'TARGETED_BRANDS'))
+const diffSides = [{ key: 'reference', label: '客户终版' }, { key: 'candidate', label: '生成稿' }]
+function mergeColumns(states: string[]) {
+  return states.flatMap((state, index) => state ? [index + 1] : []).join('、') || '无'
+}
 const qualityGateIssueRows = computed(() => qualityGate.value?.issues || [])
 const batchDiffRows = computed(() => reportDiff.value?.items || [])
 const isBatchTask = computed(() => task.value?.task_type === 'batch')
@@ -1964,6 +2016,25 @@ onBeforeUnmount(() => {
   color: #475467;
 }
 
+.targeted-diff {
+  margin: 16px 0;
+  padding: 14px;
+  border: 1px solid var(--el-border-color);
+  border-radius: 8px;
+}
+.targeted-diff h4 { margin: 0; }
+.targeted-diff span { display: block; overflow-wrap: anywhere; }
+.brand-comparison { margin-top: 12px; }
+.brand-comparison summary { cursor: pointer; color: var(--el-color-primary); }
+.brand-comparison > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 12px;
+  margin-top: 10px;
+  overflow-wrap: anywhere;
+}
+.brand-comparison ol { padding-left: 2em; line-height: 1.7; }
+.diff-note { color: var(--el-text-color-secondary); font-size: 13px; }
 .diff-metrics {
   display: grid;
   grid-template-columns: repeat(5, minmax(120px, 1fr));

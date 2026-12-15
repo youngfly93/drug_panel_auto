@@ -11,6 +11,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -243,6 +244,8 @@ def _verify_summary_rows(path: Path, scenario: dict[str, Any], targeted: int) ->
     if len(tables) != 1:
         return ["targeted_summary_table_not_unique"]
     rows = [row.cells for row in tables[0].rows[1:]]
+    if any(re.search(r"另\d+项详见第三部分", cell.text) for cells in rows for cell in cells[2:]):
+        return ["targeted_word_drug_list_truncated"]
     linked = sum(_drug_present(cells[2].text, cells[3].text) for cells in rows)
     # The stress fixture intentionally repeats one biological site at different VAFs.
     expected_sites = [
@@ -468,10 +471,9 @@ def run(output_dir: Path, *, require_visual: bool, dpi: int, isolate: bool = Fal
         # QA obtained by quietly filling in measurements is a regression.
         if source.get("status") != "WARN" or (source.get("source") or {}).get("state") != "missing_sheet":
             failures.append("missing_cnv_not_preserved")
-        expected_action = "suppress_unsafe_fields" if isolate else "warn_only"
-        if review.get("action") != expected_action:
+        if review.get("action") != "suppress_unsafe_fields" or not review.get("enabled"):
             failures.append("knowledge_mode_mismatch")
-        if isolate and review.get("matched_field_count"):
+        if review.get("matched_field_count"):
             if (review["matched_field_count"] != review["suppressed_field_count"]
                     or checks.get("part3_cross_cancer_suppression", {}).get("status") != "WARN"):
                 failures.append("suppression_not_accounted_for")
@@ -508,7 +510,8 @@ def run(output_dir: Path, *, require_visual: bool, dpi: int, isolate: bool = Fal
                 ),
                 "qa_status": qa_status,
                 "part3_cross_cancer_residual_status": residual_status,
-                "isolated_draft": isolate,
+                "isolated_draft": review.get("enabled") is True,
+                "explicit_isolation_requested": isolate,
                 "cnv_source_state": (context.get("cnv_sources") or {}).get("state"),
                 "review_fields": review.get("matched_field_count"),
                 "review_issues": review.get("issue_count"),

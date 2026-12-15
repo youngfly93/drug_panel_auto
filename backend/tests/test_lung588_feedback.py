@@ -291,3 +291,95 @@ def test_fixed_reference_revision_is_template_scoped_and_fusion_requires_source(
         assert observed["gene"] == "NRG1"
         assert expected in observed["result"]
         assert observed["drugs"] == fields["NRG1"]["drugs"]
+
+
+def test_review_selectors_cannot_match_a_prefix_or_conflicting_structured_input():
+    from reportgen.core.template_bridge_358 import _variant_override_matches
+
+    rule = {"gene": "SYN", "c_hgvs": "c.10del", "p_hgvs": "p.M4fs*3"}
+    assert _variant_override_matches(rule, "SYN", locus="c.10del，\np.M4fs*3")
+    assert not _variant_override_matches(rule, "SYN", locus="c.10delinsA,p.M4fs*31")
+    assert not _variant_override_matches(
+        rule, "SYN", c_hgvs="c.12del", locus="c.10del,p.M4fs*3",
+    )
+
+
+def test_exact_literature_review_does_not_populate_treatment_columns():
+    from reportgen.panels.loader import load_panel_package
+    from reportgen.rules.schema import load_rule_yaml
+
+    package = load_panel_package(PANEL, project_root=ROOT)
+    catalog = load_rule_yaml(package.resolve_rule_file("drugs"))["review_only_associations"]
+    assert {r["gene"] for r in catalog} == {"HRAS", "EGFR", "NF1"}
+    for item in catalog:
+        site = f"{item['c_hgvs']},\n{item['p_hgvs']}"
+        cases = [(item["transcript"], True), ("", False), ("NM_000000.0", False)]
+        for transcript, expected in cases:
+            data = ReportData()
+            row = {
+                "gene": item["gene"], "transcript": transcript,
+                "gene_class": "Ⅱ类", "locus": site,
+            }
+            data.set_table("variants_2_1", [row])
+            apply_lung_final_layout(data, base_path=str(ROOT), panel_package=package)
+            gap = data.get_table("targeted_evidence_gaps")[0]
+            sources = gap.get("review_sources") or []
+            assert bool(sources) == expected
+            if expected:
+                assert sources[0]["citation"] == item["citation"]
+            assert not data.get_table("targeted_drug_tips")
+            assert data.get_table("targeted_summary_rows")[0]["benefit_drugs"] == "--"
+            assert "review_sources" not in data.get_table("targeted_summary_rows")[0]
+            assert not data.get_field("targeted_drug_brand_summary")
+
+
+def test_long_drug_lists_stay_visible_in_both_tables_for_brand_reconciliation():
+    from reportgen.core.template_bridge_358 import _compact_drug_display_tables, load_panel_config
+    from reportgen.panels.loader import load_panel_package
+
+    config = load_panel_config(
+        base_path=str(ROOT), panel_package=load_panel_package(PANEL, project_root=ROOT),
+        template_id=TEMPLATE.stem,
+    )
+    columns = {
+        "benefit_drugs": "\n".join(f"获益药{i}（C）" for i in range(7)),
+        "caution_drugs": "\n".join(f"慎用药{i}（D）" for i in range(8)),
+    }
+    data = ReportData()
+    tables = ("targeted_drug_tips", "variants_2_1")
+    for table in tables:
+        data.set_table(table, [dict(columns)])
+    _compact_drug_display_tables(data, max_items=config.drug_display_max_items)
+    for table in tables:
+        row = data.get_table(table)[0]
+        for column, expected in columns.items():
+            assert row[column] == expected
+
+
+def test_lung_aliases_require_an_actual_drug_and_keep_crc_order_separate():
+    from reportgen.panels.loader import load_panel_package
+
+    package = load_panel_package(PANEL, project_root=ROOT)
+    data = ReportData()
+    data.set_table("targeted_drug_tips", [
+        {"gene": "SYN", "variant_site": "c.1A>C", "benefit_drugs": "替吡法尼类似物（D）",
+         "caution_drugs": "MirdametinibX（D）", "research_drugs": "替吡法尼（D）"},
+    ])
+    apply_lung_final_layout(data, base_path=str(ROOT), panel_package=package)
+    assert not data.get_field("targeted_drug_brand_summary")
+    assert not data.get_field("targeted_brand_includes_alias")
+    data.set_table("targeted_drug_tips", [
+        {"gene": "SYN", "variant_site": "c.1A>C", "benefit_drugs": "Mirdametinib+阿培利司（C）",
+         "caution_drugs": "替吡法尼（C）\n奥拉帕利（D）"},
+    ])
+    apply_lung_final_layout(data, base_path=str(ROOT), panel_package=package)
+    assert data.get_field("targeted_drug_brand_summary") == (
+        "替吡法尼[ZARNESTRA]、Mirdametinib[GOMEKLI]、奥拉帕利[利普卓]、阿培利司[PIQRAY]。"
+    )
+    doc = Document()
+    doc.add_paragraph("2.上表涉及的已上市的药物名称及对应的商品名称：")
+    renderer = TemplateRenderer(log_level="ERROR")
+    for _ in range(2):
+        renderer._apply_targeted_drug_brand_summary_to_doc(doc, data.context, require_marker=True)
+        assert "商品名或别名" in doc.paragraphs[0].text
+        assert "已上市" not in doc.paragraphs[0].text
