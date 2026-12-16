@@ -23,7 +23,7 @@ template:
   id: "lung_588_pdl1_final_v2"
   version: "0.6.1-review.1"
   status: "pilot"
-  sha256: "87bac39282f30c5c7910f280995ce1260e9d7a25303e7f5ebe11c8cb4adf9d78"
+  sha256: "246db31ca671fd3297854033445becf0990335fc60abb3f681f56e6dac2f9969"
   structure:
     table_count: 70
     section_count: 5

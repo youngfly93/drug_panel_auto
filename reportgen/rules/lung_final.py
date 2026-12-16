@@ -212,7 +212,8 @@ def _dash(value) -> str:
 
 def _ct1000_default_label(drug: str) -> str:
     match = re.match(r"^(.*?)[（(](.*?)[）)]?\s*$", drug)
-    return f"{match.group(2).strip()}{match.group(1).strip()}" if match else drug
+    # 报告组终稿药名单元格为“英文名”换行“中文名”。
+    return f"{match.group(2).strip()}\n{match.group(1).strip()}" if match else drug
 
 
 def apply_ct1000_detail(data: ReportData, summaries: list, rules: dict) -> None:
@@ -461,6 +462,9 @@ def apply_lung_final_layout(
     _excel_frequency_display(data)
     # 报告组终稿参考文献按正文首次引用顺序排列，统一写作“PMID: 编号”。
     data.set_field("reference_section_display", {"order": "appearance", "pmid_prefix": "PMID: "})
+    # 3.1 TMB 句子：两份终稿均写“3.2mutations/Mb”（小结表仍带空格，不动）。
+    sentence = str(data.get_field("tmb_detail_sentence") or "")
+    data.set_field("tmb_detail_sentence", re.sub(r"(?<=\d) mutations/Mb", "mutations/Mb", sentence))
     sample = str(data.get_field("sample_type") or "").strip()
     parts = [x.strip() for x in re.split(r"[,，、;；]", sample) if x.strip()]
     aliases = {"石蜡包埋组织": "组织", "外周血": "血液"}

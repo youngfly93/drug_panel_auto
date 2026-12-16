@@ -144,107 +144,107 @@ tables:
     intro: "伊达比星为蒽环类细胞周期非特异性抗癌药，可抑制DNA合成，干扰RNA聚合酶，抑制拓扑异构酶Ⅱ。根据基因检测结果， "
 # 键 = Ct1000 的 药物 / 注释 / 检测位点 / 基因 列；同一药表内相邻同名由模板 {% vm %} 合并单元格。
 row_labels:
-  - {drug: "顺铂（cisplatin）", annotation: "cisplatin,Neoplasms,Osteosarcoma,Testicular Neoplasms and Urinary Bladder Neoplasms", rs: "rs2228001", gene: "XPC", label: "cisplatin顺铂"}
-  - {drug: "顺铂（cisplatin）", annotation: "cisplatin", rs: "rs1801133", gene: "MTHFR", label: "cisplatin顺铂"}
-  - {drug: "顺铂（cisplatin）", annotation: "cisplatin,Medulloblastoma and Testicular Neoplasms", rs: "rs1695", gene: "GSTP1", label: "cisplatin顺铂"}
-  - {drug: "顺铂（cisplatin）", annotation: "cisplatin,platinum,Platinum compounds,Neoplasms and Ovarian Neoplasms", rs: "rs3212986", gene: "ERCC1", label: "cisplatin顺铂"}
-  - {drug: "顺铂（cisplatin）", annotation: "carboplatin,cisplatin,oxaliplatin,platinum,Platinum compounds,Carcinoma,Non-Small-Cell Lung,Colorectal Neoplasms,Esophageal Neoplasms,Mesothelioma,Neoplasms,Ovarian Neoplasms and Pancreatic Neoplasms", rs: "rs11615", gene: "ERCC1", label: "cisplatin顺铂"}
-  - {drug: "顺铂（cisplatin）", annotation: "carboplatin,cisplatin,oxaliplatin,platinum,Platinum compounds,Carcinoma,Non-Small-Cell Lung,Colorectal Neoplasms,Neoplasms,Ovarian Neoplasms,Pancreatic Neoplasms and Uterine Cervical Neoplasms", rs: "rs25487", gene: "XRCC1", label: "cisplatin顺铂"}
-  - {drug: "顺铂（cisplatin）", annotation: "cisplatin,oxaliplatin and Neoplasms", rs: "-", gene: "GSTM1", label: "cisplatin顺铂"}
-  - {drug: "卡铂（carboplatin）", annotation: "carboplatin and Carcinoma,Non-Small-Cell Lung", rs: "rs1801133", gene: "MTHFR", label: "carboplatin卡铂"}
-  - {drug: "卡铂（carboplatin）", annotation: "carboplatin,cisplatin,oxaliplatin,platinum,Platinum compounds,Carcinoma,Non-Small-Cell Lung,Colorectal Neoplasms,Esophageal Neoplasms,Mesothelioma,Neoplasms,Ovarian Neoplasms and Pancreatic Neoplasms", rs: "rs11615", gene: "ERCC1", label: "carboplatin卡铂"}
-  - {drug: "卡铂（carboplatin）", annotation: "carboplatin,cisplatin,oxaliplatin,platinum,Platinum compounds,Carcinoma,Non-Small-Cell Lung,Colorectal Neoplasms,Neoplasms,Ovarian Neoplasms,Pancreatic Neoplasms and Uterine Cervical Neoplasms", rs: "rs25487", gene: "XRCC1", label: "carboplatin卡铂"}
-  - {drug: "奥沙利铂（oxaliplatin）", annotation: "oxaliplatin,Platinum compounds,Carcinoma,Non-Small-Cell Lung,Colorectal Neoplasms,Gastrointestinal Neoplasms and Ovarian Neoplasms", rs: "rs1695", gene: "GSTP1", label: "oxaliplatin奥沙利铂"}
-  - {drug: "奥沙利铂（oxaliplatin）", annotation: "cisplatin,oxaliplatin and Neoplasms", rs: "-", gene: "GSTM1", label: "oxaliplatin奥沙利铂"}
-  - {drug: "奥沙利铂（oxaliplatin）", annotation: "carboplatin,cisplatin,oxaliplatin,platinum,Platinum compounds,Carcinoma,Non-Small-Cell Lung,Colorectal Neoplasms,Esophageal Neoplasms,Mesothelioma,Neoplasms,Ovarian Neoplasms and Pancreatic Neoplasms", rs: "rs11615", gene: "ERCC1", label: "oxaliplatin奥沙利铂"}
-  - {drug: "奥沙利铂（oxaliplatin）", annotation: "carboplatin,cisplatin,oxaliplatin,platinum,Platinum compounds,Carcinoma,Non-Small-Cell Lung,Colorectal Neoplasms,Neoplasms,Ovarian Neoplasms,Pancreatic Neoplasms and Uterine Cervical Neoplasms", rs: "rs25487", gene: "XRCC1", label: "oxaliplatin奥沙利铂"}
-  - {drug: "奥沙利铂（oxaliplatin）", annotation: "fluorouracil and oxaliplatin", rs: "rs1695", gene: "GSTP1", label: "fluorouracil and oxaliplatin氟尿嘧啶+奥沙利铂"}
-  - {drug: "铂类化合物（platinum compounds）", annotation: "Platinum compounds and Neoplasms", rs: "rs1695", gene: "GSTP1", label: "platinum compounds铂类化合物"}
-  - {drug: "铂类化合物（platinum compounds）", annotation: "Alkylating Agents,anthracyclines and related substances,fluorouracil,Platinum compounds,Breast Neoplasms,Carcinoma,Non-Small-Cell Lung,Neoplasms,Ovarian Neoplasms and Stomach Neoplasms", rs: "rs1800566", gene: "NQO1", label: "platinum compounds铂类化合物"}
-  - {drug: "铂类化合物（platinum compounds）", annotation: "cisplatin,platinum,Platinum compounds,Neoplasms and Ovarian Neoplasms", rs: "rs3212986", gene: "ERCC1", label: "platinum compounds铂类化合物"}
-  - {drug: "铂类化合物（platinum compounds）", annotation: "carboplatin,cisplatin,oxaliplatin,platinum,Platinum compounds,Carcinoma,Non-Small-Cell Lung,Colorectal Neoplasms,Esophageal Neoplasms,Mesothelioma,Neoplasms,Ovarian Neoplasms and Pancreatic Neoplasms", rs: "rs11615", gene: "ERCC1", label: "platinum compounds铂类化合物"}
-  - {drug: "铂类化合物（platinum compounds）", annotation: "carboplatin,cisplatin,oxaliplatin,platinum,Platinum compounds,Carcinoma,Non-Small-Cell Lung,Colorectal Neoplasms,Neoplasms,Ovarian Neoplasms,Pancreatic Neoplasms and Uterine Cervical Neoplasms", rs: "rs25487", gene: "XRCC1", label: "platinum compounds铂类化合物"}
-  - {drug: "甲氨蝶呤（methotrexate）", annotation: "methotrexate,Arthritis,Juvenile Rheumatoid,Arthritis,Psoriatic,Arthritis,Rheumatoid and Drug Toxicity", rs: "rs1801133", gene: "MTHFR", label: "methotrexate甲氨蝶呤"}
-  - {drug: "甲氨蝶呤（methotrexate）", annotation: "methotrexate and Precursor Cell Lymphoblastic Leukemia-Lymphoma", rs: "rs11045879", gene: "SLCO1B1", label: "methotrexate甲氨蝶呤"}
-  - {drug: "甲氨蝶呤（methotrexate）", annotation: "methotrexate and Precursor Cell Lymphoblastic Leukemia-Lymphoma", rs: "rs1801394", gene: "MTRR", label: "methotrexate甲氨蝶呤"}
-  - {drug: "甲氨蝶呤（methotrexate）", annotation: "methotrexate,Burkitt Lymphoma,Drug Toxicity,Lymphoma,T-Cell,Precursor Cell Lymphoblastic Leukemia-Lymphoma and Toxic liver disease", rs: "rs1045642", gene: "ABCB1", label: "methotrexate甲氨蝶呤"}
-  - {drug: "紫杉醇（paclitaxel）", annotation: "paclitaxel and Breast Neoplasms", rs: "rs3212986", gene: "ERCC1", label: "paclitaxel紫杉醇"}
-  - {drug: "紫杉醇（paclitaxel）", annotation: "paclitaxel and Breast Neoplasms", rs: "rs1045642", gene: "ABCB1", label: "paclitaxel紫杉醇"}
-  - {drug: "紫杉醇（paclitaxel）", annotation: "paclitaxel,Breast Neoplasms and Ovarian Neoplasms", rs: "rs2032582", gene: "ABCB1", label: "paclitaxel紫杉醇"}
-  - {drug: "紫杉醇（paclitaxel)", annotation: "paclitaxel and Breast Neoplasms", rs: "rs4880", gene: "SOD2", label: "paclitaxel紫杉醇"}
-  - {drug: "紫杉醇（paclitaxel）", annotation: "antineoplastic agents,cisplatin,cyclophosphamide,fluorouracil,paclitaxel,Breast Neoplasms,Neoplasms,Neutropenia,Ovarian Neoplasms and Stomach Neoplasms", rs: "rs1042522", gene: "TP53", label: "paclitaxel and cisplatin紫杉醇联合顺铂"}
-  - {drug: "环磷酰胺（cyclophosphamide）", annotation: "cyclophosphamide,Neoplasms and Ovarian Neoplasms", rs: "rs25487", gene: "XRCC1", label: "FAC5-氟尿嘧啶、多柔比星、环磷酰胺"}
-  - {drug: "环磷酰胺（cyclophosphamide）", annotation: "cyclophosphamide and Breast Neoplasms", rs: "rs4880", gene: "SOD2", label: "cyclophosphamide环磷酰胺"}
-  - {drug: "环磷酰胺（cyclophosphamide）", annotation: "cyclophosphamide,doxorubicin and Breast Neoplasms", rs: "rs2032582", gene: "ABCB1", label: "cyclophosphamide doxorubicin环磷酰胺+多柔比星"}
-  - {drug: "环磷酰胺（cyclophosphamide）", annotation: "cyclophosphamide,epirubicin and Breast Neoplasms", rs: "rs1695", gene: "GSTP1", label: "cyclophosphamide epirubicin环磷酰胺+表柔比星"}
-  - {drug: "异环磷酰胺（ifosfamide）", annotation: "", rs: "rs13181", gene: "ERCC2", label: "ifosfamide异环磷酰胺"}
-  - {drug: "异环磷酰胺（ifosfamide）", annotation: "", rs: "rs1799793", gene: "ERCC2", label: "ifosfamide异环磷酰胺"}
-  - {drug: "伊立替康（irinotecan）", annotation: "irinotecan and Neoplasms", rs: "rs8175347", gene: "UGT1A1", label: "irinotecan伊立替康"}
-  - {drug: "伊立替康（irinotecan）", annotation: "irinotecan and Neoplasms", rs: "rs4148323", gene: "UGT1A1", label: "irinotecan伊立替康"}
-  - {drug: "伊立替康（irinotecan）", annotation: "irinotecan and Carcinoma,Non-Small-Cell Lung", rs: "rs1517114", gene: "C8orf34", label: "irinotecan伊立替康"}
-  - {drug: "伊立替康（irinotecan）", annotation: "irinotecan and Carcinoma,Non-Small-Cell Lung", rs: "rs7779029", gene: "SEMA3C", label: "irinotecan伊立替康"}
-  - {drug: "依托泊苷（etoposide）", annotation: "cytarabine,daunorubicin,etoposide,mitoxantrone and Leukemia,Myeloid,Acute", rs: "rs2291075", gene: "SLCO1B1", label: "cytarabine, daunorubicin, etoposide,mitoxantrone阿糖胞苷+柔红霉素+依托泊苷+米托蒽醌"}
-  - {drug: "依托泊苷（etoposide）", annotation: "etoposide and Platinum compounds", rs: "rs716274", gene: "DYNC2H1", label: "etoposide,platinum compounds依托泊苷+铂类化合物"}
-  - {drug: "达卡巴嗪（Dacarbazine）", annotation: "", rs: "-", gene: "GSTM1", label: "ABVD博来霉素、达卡巴嗪、阿霉素、长春碱"}
-  - {drug: "蒽环类（anthracyclines and related substances）", annotation: "anthracyclines and related substances,Heart Failure and Neoplasms", rs: "rs1056892", gene: "CBR3", label: "anthracyclines and related substances蒽环类：阿霉素、表阿霉素、柔红霉素等"}
-  - {drug: "蒽环类（anthracyclines and related substances）", annotation: "anthracyclines and related substances and Neoplasms", rs: "rs7853758", gene: "SLC28A3", label: "anthracyclines and related substances蒽环类：阿霉素、表阿霉素、柔红霉素等"}
-  - {drug: "蒽环类（anthracyclines and related substances）", annotation: "Alkylating Agents,anthracyclines and related substances,fluorouracil,Platinum compounds,Breast Neoplasms,Carcinoma,Non-Small-Cell Lung,Neoplasms,Ovarian Neoplasms and Stomach Neoplasms", rs: "rs1800566", gene: "NQO1", label: "anthracyclines and related substances蒽环类：阿霉素、表阿霉素、柔红霉素等"}
-  - {drug: "博来霉素（Bleomycin）", annotation: "bleomycin,cyclophosphamide,doxorubicin,prednisone,rituximab,vincristine,vindesine and Lymphoma,Non-Hodgkin", rs: "rs3212986", gene: "ERCC1", label: "bleomycin, cisplatin,etoposide博来霉素+顺铂+依托泊苷"}
-  - {drug: "博来霉素（Bleomycin）", annotation: "", rs: "-", gene: "GSTM1", label: "ABVD博来霉素、达卡巴嗪、阿霉素、长春碱"}
-  - {drug: "卡培他滨（capecitabine）", annotation: "capecitabine,fluorouracil and Neoplasms", rs: "rs75017182", gene: "DPYD", label: "capecitabine卡培他滨"}
-  - {drug: "卡培他滨（capecitabine）", annotation: "capecitabine,fluorouracil,Pyrimidine analogues,tegafur and Neoplasms", rs: "rs3918290", gene: "DPYD", label: "capecitabine卡培他滨"}
-  - {drug: "卡培他滨（capecitabine）", annotation: "capecitabine,fluorouracil,Pyrimidine analogues,tegafur and Neoplasms", rs: "rs67376798", gene: "DPYD", label: "capecitabine卡培他滨"}
-  - {drug: "卡培他滨（capecitabine）", annotation: "capecitabine,fluorouracil,Pyrimidine analogues,tegafur and Neoplasms", rs: "rs55886062", gene: "DPYD", label: "capecitabine卡培他滨"}
-  - {drug: "5-FU、氟尿嘧啶（fluorouracil）", annotation: "fluorouracil,leucovorin,oxaliplatin and Colorectal Neoplasms", rs: "rs11615", gene: "ERCC1", label: "FOLFOX氟尿嘧啶、亚叶酸钙、奥沙利铂"}
-  - {drug: "5-FU、氟尿嘧啶（fluorouracil）", annotation: "fluorouracilleucovorinoxaliplatin", rs: "rs1801133", gene: "MTHFR", label: "FOLFOX氟尿嘧啶、亚叶酸钙、奥沙利铂"}
-  - {drug: "5-FU、氟尿嘧啶（fluorouracil）", annotation: "fluorouracil and oxaliplatin", rs: "rs1695", gene: "GSTP1", label: "fluorouracil, oxaliplatin5-Fu+奥沙利铂"}
-  - {drug: "5-FU、氟尿嘧啶（fluorouracil）", annotation: "Alkylating Agents,anthracyclines and related substances,fluorouracil,Platinum compounds,Breast Neoplasms,Carcinoma,Non-Small-Cell Lung,Neoplasms,Ovarian Neoplasms and Stomach Neoplasms", rs: "rs1800566", gene: "NQO1", label: "fluorouracil氟尿嘧啶"}
-  - {drug: "5-FU、氟尿嘧啶（fluorouracil）", annotation: "capecitabine,fluorouracil,Pyrimidine analogues,s 1 (combination) and Neoplasms", rs: "rs2297595", gene: "DPYD", label: "fluorouracil氟尿嘧啶"}
-  - {drug: "5-FU、氟尿嘧啶（fluorouracil）", annotation: "capecitabine,fluorouracil,leucovorin,tegafur and Drug Toxicity", rs: "rs1801019", gene: "UMPS", label: "fluorouracil, leucovorin, tegafur5-Fu+亚叶酸钙或替加氟+亚叶酸钙"}
-  - {drug: "5-FU、氟尿嘧啶（fluorouracil）", annotation: "capecitabine,fluorouracil,Pyrimidine analogues,tegafur and Neoplasms", rs: "rs3918290", gene: "DPYD", label: "capecitabine, fluorouracil, Pyrimidine analogues, tegafur氟嘧啶为基础治疗"}
-  - {drug: "5-FU、氟尿嘧啶（fluorouracil）", annotation: "capecitabine,fluorouracil,Pyrimidine analogues,tegafur and Neoplasms", rs: "rs67376798", gene: "DPYD", label: "capecitabine, fluorouracil, Pyrimidine analogues, tegafur氟嘧啶为基础治疗"}
-  - {drug: "5-FU、氟尿嘧啶（fluorouracil）", annotation: "capecitabine,fluorouracil,Pyrimidine analogues,tegafur and Neoplasms", rs: "rs55886062", gene: "DPYD", label: "capecitabine, fluorouracil, Pyrimidine analogues, tegafur氟嘧啶为基础治疗"}
-  - {drug: "曲氟尿苷盐酸/替吡嘧啶", annotation: "trifluridine/tipiracil", rs: "rs9394992", gene: "SLC29A1", label: "trifluridine/tipiracil曲氟尿苷盐酸/替吡嘧啶"}
-  - {drug: "曲氟尿苷盐酸/替吡嘧啶", annotation: "trifluridine/tipiracil", rs: "rs760370", gene: "SLC29A1", label: "trifluridine/tipiracil曲氟尿苷盐酸/替吡嘧啶"}
-  - {drug: "替莫唑胺（temozolomide）", annotation: "temozolomide", rs: "rs2229109", gene: "ABCB1", label: "temozolomide替莫唑胺"}
-  - {drug: "吉西他滨（gemcitabine）", annotation: "gemcitabine,Carcinoma,Non-Small-Cell Lung,Mesothelioma and Pancreatic Neoplasms", rs: "rs2072671", gene: "CDA", label: "gemcitabine吉西他滨"}
-  - {drug: "吉西他滨（gemcitabine）", annotation: "gemcitabine,Neoplasms and Neutropenia", rs: "rs60369023", gene: "CDA", label: "gemcitabine吉西他滨"}
-  - {drug: "吉西他滨（gemcitabine）", annotation: "gemcitabine and Neoplasms", rs: "rs9937", gene: "RRM1", label: "gemcitabine吉西他滨"}
-  - {drug: "多西他赛（Docetaxel）", annotation: "docetaxel and Breast Neoplasms", rs: "rs3212986", gene: "ERCC1", label: "docetaxel多西他赛"}
-  - {drug: "多西他赛（Docetaxel）", annotation: "docetaxel and Breast Neoplasms", rs: "rs11615", gene: "ERCC1", label: "docetaxel多西他赛"}
-  - {drug: "多西他赛（Docetaxel）", annotation: "docetaxel and Breast Neoplasms", rs: "rs13207351", gene: "VEGFA", label: "docetaxel多西他赛"}
-  - {drug: "培美曲塞（pemetrexed）", annotation: "pemetrexed,Carcinoma,Non-Small-Cell Lung and Mesothelioma", rs: "rs1051298", gene: "SLC19A1", label: "pemetrexed培美曲塞"}
-  - {drug: "培美曲塞（pemetrexed）", annotation: "pemetrexed and Carcinoma,Non-Small-Cell Lung", rs: "rs11545078", gene: "GGH", label: "pemetrexed培美曲塞"}
-  - {drug: "长春新碱（vincristine）", annotation: "vincristine and Precursor Cell Lymphoblastic Leukemia-Lymphoma", rs: "rs1045642", gene: "ABCB1", label: "vinblastine,vincristine,vinorelbine长春碱、长春新碱、长春瑞滨"}
-  - {drug: "长春新碱（Vincristine）", annotation: "vincristine，Precursor Cell Lymphoblastic Leukemia-Lymphoma Precursor Cell Lymphoblastic Leukemia-Lymphoma", rs: "rs924607", gene: "CEP72", label: "vinblastine,vincristine,vinorelbine长春碱、长春新碱、长春瑞滨"}
-  - {drug: "长春新碱（vincristine）", annotation: "dexamethasone,doxorubicin,vincristine and Multiple Myeloma", rs: "rs2032582", gene: "ABCB1", label: "dexamethasone,doxorubicin,vincristine地塞米松+多柔比星+长春新碱"}
-  - {drug: "米托蒽醌（Mitoxantrone ）", annotation: "cisplatin,fluorouracil,mitoxantrone and Carcinoma,Hepatocellular", rs: "rs12613732", gene: "GALNT14", label: "cisplatin, fluorouracil,mitoxantrone米托蒽醌+顺铂+氟尿嘧啶"}
-  - {drug: "米托蒽醌（Mitoxantrone ）", annotation: "cisplatin,fluorouracil,mitoxantrone and Carcinoma,Hepatocellular", rs: "rs2291075", gene: "SLCO1B1", label: "cytarabine, daunorubicin, etoposide,mitoxantrone阿糖胞苷+柔红霉素+依托泊苷+米托蒽醌"}
-  - {drug: "三胺硫磷（thiotepa）", annotation: "thiotepa", rs: "rs6151031", gene: "ALDH1A1", label: "carboplatin, cyclophosphamide, thiotepa卡铂+环磷酰胺+三胺硫磷"}
-  - {drug: "马法兰（melphalan）", annotation: "马法兰（melphalan）", rs: "rs4553808", gene: "CTLA4", label: "bortezomib,melphalan,prednisone硼替佐米+马法兰+强的松"}
-  - {drug: "替加氟（tegafur）", annotation: "capecitabine,fluorouracil,Pyrimidine analogues,tegafur and Neoplasms", rs: "rs3918290", gene: "DPYD", label: "tegafur替加氟/替吉奥"}
-  - {drug: "替加氟（tegafur）", annotation: "capecitabine,fluorouracil,Pyrimidine analogues,tegafur and Neoplasms", rs: "rs67376798", gene: "DPYD", label: "tegafur替加氟/替吉奥"}
-  - {drug: "替加氟（tegafur）", annotation: "capecitabine,fluorouracil,Pyrimidine analogues,tegafur and Neoplasms", rs: "rs55886062", gene: "DPYD", label: "tegafur替加氟/替吉奥"}
-  - {drug: "替加氟（tegafur）", annotation: "capecitabine,fluorouracil,leucovorin,tegafur and Drug Toxicity", rs: "rs1801019", gene: "UMPS", label: "fluorouracil, leucovorin, tegafur5-Fu+亚叶酸钙或替加氟+亚叶酸钙"}
-  - {drug: "阿糖胞苷（Cytarabine）", annotation: "cyclophosphamide,cytarabine,daunorubicin,dexamethasone,doxorubicin,methotrexate,pegaspargase,prednisone,thioguanine,vincristine,Osteonecrosis and Precursor Cell Lymphoblastic Leukemia-Lymphoma", rs: "rs117532069", gene: "DOK5", label: "cytarabine阿糖胞苷"}
-  - {drug: "阿糖胞苷（Cytarabine）", annotation: "cytarabine and Leukemia,Myeloid,Acute", rs: "rs1128503", gene: "ABCB1", label: "cytarabine阿糖胞苷"}
-  - {drug: "来曲唑（letrozole）", annotation: "anastrozole,letrozole and Neoplasms", rs: "rs2234693", gene: "ESR1", label: "letrozole/anastrozole来曲唑/阿那曲唑"}
-  - {drug: "来曲唑（letrozole）", annotation: "anastrozole,letrozole and Neoplasms", rs: "rs9340799", gene: "ESR1", label: "letrozole/anastrozole来曲唑/阿那曲唑"}
-  - {drug: "来曲唑（letrozole）", annotation: "anastrozole,exemestane,letrozole and Breast Neoplasms", rs: "rs6493497", gene: "CYP19A1", label: "letrozole/anastrozole来曲唑/阿那曲唑"}
-  - {drug: "来曲唑（letrozole）", annotation: "anastrozole,cyclophosphamide,docetaxel,doxorubicin,epirubicin,exemestane,fluorouracil,letrozole,paclitaxel,radiotherapy,tamoxifen,Breast Neoplasms and Menopause", rs: "rs4646", gene: "CYP19A1", label: "tamoxifen (with or without anastrozole, exemestane, letrozole）他莫昔芬±来曲唑/阿那曲唑/依西美坦"}
-  - {drug: "地塞米松（dexamethasone）", annotation: "cyclophosphamide,cytarabine,daunorubicin,dexamethasone,doxorubicin,methotrexate,pegaspargase,prednisone,thioguanine,vincristine,Osteonecrosis and Precursor Cell Lymphoblastic Leukemia-Lymphoma", rs: "rs117532069", gene: "DOK5", label: "dexamethasone地塞米松"}
-  - {drug: "地塞米松（dexamethasone）", annotation: "dexamethasone,doxorubicin,vincristine and Multiple Myeloma", rs: "rs2032582", gene: "ABCB1", label: "dexamethasone,doxorubicin,vincristine地塞米松+多柔比星+长春新碱"}
-  - {drug: "强的松（Prednisone）", annotation: "alemtuzumab,chlorambucil,cyclophosphamide,fludarabine,prednisone,rituximab,vincristine and Leukemia,Lymphocytic,Chronic,B-Cell", rs: "rs1801157", gene: "CXCL12", label: "prednisone强的松"}
-  - {drug: "强的松（Prednisone）", annotation: "asparaginase,cyclophosphamide,cytarabine,daunorubicin,dexamethasone,doxorubicin,leucovorin,mercaptopurine,methotrexate,pegaspargase,prednisone,thioguanine and vincristine", rs: "rs3824662", gene: "GATA3", label: "prednisone强的松"}
-  - {drug: "强的松（Prednisone）", annotation: "bleomycin,cyclophosphamide,doxorubicin,prednisone,rituximab,vincristine,vindesine and Lymphoma,Non-Hodgkin", rs: "rs2229109", gene: "ABCB1", label: "CHOP利妥昔单抗、环磷酰胺、阿霉素、长春新碱、强的松"}
-  - {drug: "他莫昔芬（tamoxifen）", annotation: "tamoxifen", rs: "rs4986938", gene: "ESR2", label: "tamoxifen他莫昔芬"}
-  - {drug: "他莫昔芬（tamoxifen）", annotation: "tamoxifen and Breast Neoplasms", rs: "rs3892097", gene: "CYP2D6", label: "tamoxifen他莫昔芬"}
-  - {drug: "他莫昔芬（tamoxifen）", annotation: "tamoxifen and Breast Neoplasms", rs: "rs1045642", gene: "ABCB1", label: "tamoxifen他莫昔芬"}
-  - {drug: "他莫昔芬（tamoxifen）", annotation: "anastrozole,cyclophosphamide,docetaxel,doxorubicin,epirubicin,exemestane,fluorouracil,letrozole, paclitaxel,radiotherapy,tamoxifen,Breast Neoplasms and Menopause", rs: "rs4646", gene: "CYP19A1", label: "tamoxifen (with or without anastrozole, exemestane, letrozole）他莫昔芬±来曲唑/阿那曲唑/依西美坦"}
-  - {drug: "依西美坦（exemestane ）", annotation: "exemestane and Breast Neoplasms", rs: "rs2813543", gene: "ESR1", label: "exemestane依西美坦"}
-  - {drug: "依西美坦（exemestane ）", annotation: "anastrozole,exemestane,letrozole and Breast Neoplasms", rs: "rs6493497", gene: "CYP19A1", label: "exemestane依西美坦"}
-  - {drug: "依西美坦（exemestane ）", annotation: "anastrozole,cyclophosphamide,docetaxel,doxorubicin,epirubicin,exemestane,fluorouracil,paclitaxel,radiotherapy,tamoxifen and Breast Neoplasms", rs: "rs4646", gene: "CYP19A1", label: "tamoxifen (with or without anastrozole, exemestane, letrozole）他莫昔芬±来曲唑/阿那曲唑/依西美坦"}
-  - {drug: "伊达比星（Idarubicin）", annotation: "cytarabine,idarubicin and Leukemia,Myeloid,Acute", rs: "rs2306744", gene: "DCK", label: "cytarabine and idarubicin 阿糖胞苷+伊达比星"}
-  - {drug: "伊达比星（Idarubicin）", annotation: "cytarabine,idarubicin and Leukemia,Myeloid,Acute", rs: "rs3750117", gene: "NT5C3A", label: "cytarabine and idarubicin 阿糖胞苷+伊达比星"}
-  - {drug: "伊达比星（Idarubicin）", annotation: "cytarabine,fludarabine,gemtuzumab ozogamicin,idarubicin and Leukemia,Myeloid,Acute", rs: "rs2070673", gene: "CYP2E1", label: "cytarabine, fludarabine, gemtuzumab ozogamicin and idarubicin阿糖胞苷+氟达拉滨+吉妥珠单抗+伊达比星"}
-  - {drug: "伊达比星（Idarubicin）", annotation: "cytarabine,fludarabine,gemtuzumab ozogamicin,idarubicin and Leukemia,Myeloid,Acute", rs: "rs11231825", gene: "SLC22A12", label: "cytarabine, fludarabine, gemtuzumab ozogamicin and idarubicin阿糖胞苷+氟达拉滨+吉妥珠单抗+伊达比星"}
+  - {drug: "顺铂（cisplatin）", annotation: "cisplatin,Neoplasms,Osteosarcoma,Testicular Neoplasms and Urinary Bladder Neoplasms", rs: "rs2228001", gene: "XPC", label: "cisplatin\n顺铂"}
+  - {drug: "顺铂（cisplatin）", annotation: "cisplatin", rs: "rs1801133", gene: "MTHFR", label: "cisplatin\n顺铂"}
+  - {drug: "顺铂（cisplatin）", annotation: "cisplatin,Medulloblastoma and Testicular Neoplasms", rs: "rs1695", gene: "GSTP1", label: "cisplatin\n顺铂"}
+  - {drug: "顺铂（cisplatin）", annotation: "cisplatin,platinum,Platinum compounds,Neoplasms and Ovarian Neoplasms", rs: "rs3212986", gene: "ERCC1", label: "cisplatin\n顺铂"}
+  - {drug: "顺铂（cisplatin）", annotation: "carboplatin,cisplatin,oxaliplatin,platinum,Platinum compounds,Carcinoma,Non-Small-Cell Lung,Colorectal Neoplasms,Esophageal Neoplasms,Mesothelioma,Neoplasms,Ovarian Neoplasms and Pancreatic Neoplasms", rs: "rs11615", gene: "ERCC1", label: "cisplatin\n顺铂"}
+  - {drug: "顺铂（cisplatin）", annotation: "carboplatin,cisplatin,oxaliplatin,platinum,Platinum compounds,Carcinoma,Non-Small-Cell Lung,Colorectal Neoplasms,Neoplasms,Ovarian Neoplasms,Pancreatic Neoplasms and Uterine Cervical Neoplasms", rs: "rs25487", gene: "XRCC1", label: "cisplatin\n顺铂"}
+  - {drug: "顺铂（cisplatin）", annotation: "cisplatin,oxaliplatin and Neoplasms", rs: "-", gene: "GSTM1", label: "cisplatin\n顺铂"}
+  - {drug: "卡铂（carboplatin）", annotation: "carboplatin and Carcinoma,Non-Small-Cell Lung", rs: "rs1801133", gene: "MTHFR", label: "carboplatin\n卡铂"}
+  - {drug: "卡铂（carboplatin）", annotation: "carboplatin,cisplatin,oxaliplatin,platinum,Platinum compounds,Carcinoma,Non-Small-Cell Lung,Colorectal Neoplasms,Esophageal Neoplasms,Mesothelioma,Neoplasms,Ovarian Neoplasms and Pancreatic Neoplasms", rs: "rs11615", gene: "ERCC1", label: "carboplatin\n卡铂"}
+  - {drug: "卡铂（carboplatin）", annotation: "carboplatin,cisplatin,oxaliplatin,platinum,Platinum compounds,Carcinoma,Non-Small-Cell Lung,Colorectal Neoplasms,Neoplasms,Ovarian Neoplasms,Pancreatic Neoplasms and Uterine Cervical Neoplasms", rs: "rs25487", gene: "XRCC1", label: "carboplatin\n卡铂"}
+  - {drug: "奥沙利铂（oxaliplatin）", annotation: "oxaliplatin,Platinum compounds,Carcinoma,Non-Small-Cell Lung,Colorectal Neoplasms,Gastrointestinal Neoplasms and Ovarian Neoplasms", rs: "rs1695", gene: "GSTP1", label: "oxaliplatin\n奥沙利铂"}
+  - {drug: "奥沙利铂（oxaliplatin）", annotation: "cisplatin,oxaliplatin and Neoplasms", rs: "-", gene: "GSTM1", label: "oxaliplatin\n奥沙利铂"}
+  - {drug: "奥沙利铂（oxaliplatin）", annotation: "carboplatin,cisplatin,oxaliplatin,platinum,Platinum compounds,Carcinoma,Non-Small-Cell Lung,Colorectal Neoplasms,Esophageal Neoplasms,Mesothelioma,Neoplasms,Ovarian Neoplasms and Pancreatic Neoplasms", rs: "rs11615", gene: "ERCC1", label: "oxaliplatin\n奥沙利铂"}
+  - {drug: "奥沙利铂（oxaliplatin）", annotation: "carboplatin,cisplatin,oxaliplatin,platinum,Platinum compounds,Carcinoma,Non-Small-Cell Lung,Colorectal Neoplasms,Neoplasms,Ovarian Neoplasms,Pancreatic Neoplasms and Uterine Cervical Neoplasms", rs: "rs25487", gene: "XRCC1", label: "oxaliplatin\n奥沙利铂"}
+  - {drug: "奥沙利铂（oxaliplatin）", annotation: "fluorouracil and oxaliplatin", rs: "rs1695", gene: "GSTP1", label: "fluorouracil and oxaliplatin\n氟尿嘧啶+奥沙利铂"}
+  - {drug: "铂类化合物（platinum compounds）", annotation: "Platinum compounds and Neoplasms", rs: "rs1695", gene: "GSTP1", label: "platinum compounds\n铂类化合物"}
+  - {drug: "铂类化合物（platinum compounds）", annotation: "Alkylating Agents,anthracyclines and related substances,fluorouracil,Platinum compounds,Breast Neoplasms,Carcinoma,Non-Small-Cell Lung,Neoplasms,Ovarian Neoplasms and Stomach Neoplasms", rs: "rs1800566", gene: "NQO1", label: "platinum compounds\n铂类化合物"}
+  - {drug: "铂类化合物（platinum compounds）", annotation: "cisplatin,platinum,Platinum compounds,Neoplasms and Ovarian Neoplasms", rs: "rs3212986", gene: "ERCC1", label: "platinum compounds\n铂类化合物"}
+  - {drug: "铂类化合物（platinum compounds）", annotation: "carboplatin,cisplatin,oxaliplatin,platinum,Platinum compounds,Carcinoma,Non-Small-Cell Lung,Colorectal Neoplasms,Esophageal Neoplasms,Mesothelioma,Neoplasms,Ovarian Neoplasms and Pancreatic Neoplasms", rs: "rs11615", gene: "ERCC1", label: "platinum compounds\n铂类化合物"}
+  - {drug: "铂类化合物（platinum compounds）", annotation: "carboplatin,cisplatin,oxaliplatin,platinum,Platinum compounds,Carcinoma,Non-Small-Cell Lung,Colorectal Neoplasms,Neoplasms,Ovarian Neoplasms,Pancreatic Neoplasms and Uterine Cervical Neoplasms", rs: "rs25487", gene: "XRCC1", label: "platinum compounds\n铂类化合物"}
+  - {drug: "甲氨蝶呤（methotrexate）", annotation: "methotrexate,Arthritis,Juvenile Rheumatoid,Arthritis,Psoriatic,Arthritis,Rheumatoid and Drug Toxicity", rs: "rs1801133", gene: "MTHFR", label: "methotrexate\n甲氨蝶呤"}
+  - {drug: "甲氨蝶呤（methotrexate）", annotation: "methotrexate and Precursor Cell Lymphoblastic Leukemia-Lymphoma", rs: "rs11045879", gene: "SLCO1B1", label: "methotrexate\n甲氨蝶呤"}
+  - {drug: "甲氨蝶呤（methotrexate）", annotation: "methotrexate and Precursor Cell Lymphoblastic Leukemia-Lymphoma", rs: "rs1801394", gene: "MTRR", label: "methotrexate\n甲氨蝶呤"}
+  - {drug: "甲氨蝶呤（methotrexate）", annotation: "methotrexate,Burkitt Lymphoma,Drug Toxicity,Lymphoma,T-Cell,Precursor Cell Lymphoblastic Leukemia-Lymphoma and Toxic liver disease", rs: "rs1045642", gene: "ABCB1", label: "methotrexate\n甲氨蝶呤"}
+  - {drug: "紫杉醇（paclitaxel）", annotation: "paclitaxel and Breast Neoplasms", rs: "rs3212986", gene: "ERCC1", label: "paclitaxel\n紫杉醇"}
+  - {drug: "紫杉醇（paclitaxel）", annotation: "paclitaxel and Breast Neoplasms", rs: "rs1045642", gene: "ABCB1", label: "paclitaxel\n紫杉醇"}
+  - {drug: "紫杉醇（paclitaxel）", annotation: "paclitaxel,Breast Neoplasms and Ovarian Neoplasms", rs: "rs2032582", gene: "ABCB1", label: "paclitaxel\n紫杉醇"}
+  - {drug: "紫杉醇（paclitaxel)", annotation: "paclitaxel and Breast Neoplasms", rs: "rs4880", gene: "SOD2", label: "paclitaxel\n紫杉醇"}
+  - {drug: "紫杉醇（paclitaxel）", annotation: "antineoplastic agents,cisplatin,cyclophosphamide,fluorouracil,paclitaxel,Breast Neoplasms,Neoplasms,Neutropenia,Ovarian Neoplasms and Stomach Neoplasms", rs: "rs1042522", gene: "TP53", label: "paclitaxel and cisplatin\n紫杉醇联合顺铂"}
+  - {drug: "环磷酰胺（cyclophosphamide）", annotation: "cyclophosphamide,Neoplasms and Ovarian Neoplasms", rs: "rs25487", gene: "XRCC1", label: "FAC\n5-氟尿嘧啶、多柔比星、环磷酰胺"}
+  - {drug: "环磷酰胺（cyclophosphamide）", annotation: "cyclophosphamide and Breast Neoplasms", rs: "rs4880", gene: "SOD2", label: "cyclophosphamide\n环磷酰胺"}
+  - {drug: "环磷酰胺（cyclophosphamide）", annotation: "cyclophosphamide,doxorubicin and Breast Neoplasms", rs: "rs2032582", gene: "ABCB1", label: "cyclophosphamide doxorubicin\n环磷酰胺+多柔比星"}
+  - {drug: "环磷酰胺（cyclophosphamide）", annotation: "cyclophosphamide,epirubicin and Breast Neoplasms", rs: "rs1695", gene: "GSTP1", label: "cyclophosphamide epirubicin\n环磷酰胺+表柔比星"}
+  - {drug: "异环磷酰胺（ifosfamide）", annotation: "", rs: "rs13181", gene: "ERCC2", label: "ifosfamide\n异环磷酰胺"}
+  - {drug: "异环磷酰胺（ifosfamide）", annotation: "", rs: "rs1799793", gene: "ERCC2", label: "ifosfamide\n异环磷酰胺"}
+  - {drug: "伊立替康（irinotecan）", annotation: "irinotecan and Neoplasms", rs: "rs8175347", gene: "UGT1A1", label: "irinotecan\n伊立替康"}
+  - {drug: "伊立替康（irinotecan）", annotation: "irinotecan and Neoplasms", rs: "rs4148323", gene: "UGT1A1", label: "irinotecan\n伊立替康"}
+  - {drug: "伊立替康（irinotecan）", annotation: "irinotecan and Carcinoma,Non-Small-Cell Lung", rs: "rs1517114", gene: "C8orf34", label: "irinotecan\n伊立替康"}
+  - {drug: "伊立替康（irinotecan）", annotation: "irinotecan and Carcinoma,Non-Small-Cell Lung", rs: "rs7779029", gene: "SEMA3C", label: "irinotecan\n伊立替康"}
+  - {drug: "依托泊苷（etoposide）", annotation: "cytarabine,daunorubicin,etoposide,mitoxantrone and Leukemia,Myeloid,Acute", rs: "rs2291075", gene: "SLCO1B1", label: "cytarabine, daunorubicin, etoposide,mitoxantrone\n阿糖胞苷+柔红霉素+依托泊苷+米托蒽醌"}
+  - {drug: "依托泊苷（etoposide）", annotation: "etoposide and Platinum compounds", rs: "rs716274", gene: "DYNC2H1", label: "etoposide,platinum compounds\n依托泊苷+铂类化合物"}
+  - {drug: "达卡巴嗪（Dacarbazine）", annotation: "", rs: "-", gene: "GSTM1", label: "ABVD\n博来霉素、达卡巴嗪、阿霉素、长春碱"}
+  - {drug: "蒽环类（anthracyclines and related substances）", annotation: "anthracyclines and related substances,Heart Failure and Neoplasms", rs: "rs1056892", gene: "CBR3", label: "anthracyclines and related substances\n蒽环类：阿霉素、表阿霉素、柔红霉素等"}
+  - {drug: "蒽环类（anthracyclines and related substances）", annotation: "anthracyclines and related substances and Neoplasms", rs: "rs7853758", gene: "SLC28A3", label: "anthracyclines and related substances\n蒽环类：阿霉素、表阿霉素、柔红霉素等"}
+  - {drug: "蒽环类（anthracyclines and related substances）", annotation: "Alkylating Agents,anthracyclines and related substances,fluorouracil,Platinum compounds,Breast Neoplasms,Carcinoma,Non-Small-Cell Lung,Neoplasms,Ovarian Neoplasms and Stomach Neoplasms", rs: "rs1800566", gene: "NQO1", label: "anthracyclines and related substances\n蒽环类：阿霉素、表阿霉素、柔红霉素等"}
+  - {drug: "博来霉素（Bleomycin）", annotation: "bleomycin,cyclophosphamide,doxorubicin,prednisone,rituximab,vincristine,vindesine and Lymphoma,Non-Hodgkin", rs: "rs3212986", gene: "ERCC1", label: "bleomycin, cisplatin,etoposide\n博来霉素+顺铂+依托泊苷"}
+  - {drug: "博来霉素（Bleomycin）", annotation: "", rs: "-", gene: "GSTM1", label: "ABVD\n博来霉素、达卡巴嗪、阿霉素、长春碱"}
+  - {drug: "卡培他滨（capecitabine）", annotation: "capecitabine,fluorouracil and Neoplasms", rs: "rs75017182", gene: "DPYD", label: "capecitabine\n卡培他滨"}
+  - {drug: "卡培他滨（capecitabine）", annotation: "capecitabine,fluorouracil,Pyrimidine analogues,tegafur and Neoplasms", rs: "rs3918290", gene: "DPYD", label: "capecitabine\n卡培他滨"}
+  - {drug: "卡培他滨（capecitabine）", annotation: "capecitabine,fluorouracil,Pyrimidine analogues,tegafur and Neoplasms", rs: "rs67376798", gene: "DPYD", label: "capecitabine\n卡培他滨"}
+  - {drug: "卡培他滨（capecitabine）", annotation: "capecitabine,fluorouracil,Pyrimidine analogues,tegafur and Neoplasms", rs: "rs55886062", gene: "DPYD", label: "capecitabine\n卡培他滨"}
+  - {drug: "5-FU、氟尿嘧啶（fluorouracil）", annotation: "fluorouracil,leucovorin,oxaliplatin and Colorectal Neoplasms", rs: "rs11615", gene: "ERCC1", label: "FOLFOX\n氟尿嘧啶、亚叶酸钙、奥沙利铂"}
+  - {drug: "5-FU、氟尿嘧啶（fluorouracil）", annotation: "fluorouracilleucovorinoxaliplatin", rs: "rs1801133", gene: "MTHFR", label: "FOLFOX\n氟尿嘧啶、亚叶酸钙、奥沙利铂"}
+  - {drug: "5-FU、氟尿嘧啶（fluorouracil）", annotation: "fluorouracil and oxaliplatin", rs: "rs1695", gene: "GSTP1", label: "fluorouracil, oxaliplatin\n5-Fu+奥沙利铂"}
+  - {drug: "5-FU、氟尿嘧啶（fluorouracil）", annotation: "Alkylating Agents,anthracyclines and related substances,fluorouracil,Platinum compounds,Breast Neoplasms,Carcinoma,Non-Small-Cell Lung,Neoplasms,Ovarian Neoplasms and Stomach Neoplasms", rs: "rs1800566", gene: "NQO1", label: "fluorouracil\n氟尿嘧啶"}
+  - {drug: "5-FU、氟尿嘧啶（fluorouracil）", annotation: "capecitabine,fluorouracil,Pyrimidine analogues,s 1 (combination) and Neoplasms", rs: "rs2297595", gene: "DPYD", label: "fluorouracil\n氟尿嘧啶"}
+  - {drug: "5-FU、氟尿嘧啶（fluorouracil）", annotation: "capecitabine,fluorouracil,leucovorin,tegafur and Drug Toxicity", rs: "rs1801019", gene: "UMPS", label: "fluorouracil, leucovorin, tegafur\n5-Fu+亚叶酸钙或替加氟+亚叶酸钙"}
+  - {drug: "5-FU、氟尿嘧啶（fluorouracil）", annotation: "capecitabine,fluorouracil,Pyrimidine analogues,tegafur and Neoplasms", rs: "rs3918290", gene: "DPYD", label: "capecitabine, fluorouracil, Pyrimidine analogues, tegafur\n氟嘧啶为基础治疗"}
+  - {drug: "5-FU、氟尿嘧啶（fluorouracil）", annotation: "capecitabine,fluorouracil,Pyrimidine analogues,tegafur and Neoplasms", rs: "rs67376798", gene: "DPYD", label: "capecitabine, fluorouracil, Pyrimidine analogues, tegafur\n氟嘧啶为基础治疗"}
+  - {drug: "5-FU、氟尿嘧啶（fluorouracil）", annotation: "capecitabine,fluorouracil,Pyrimidine analogues,tegafur and Neoplasms", rs: "rs55886062", gene: "DPYD", label: "capecitabine, fluorouracil, Pyrimidine analogues, tegafur\n氟嘧啶为基础治疗"}
+  - {drug: "曲氟尿苷盐酸/替吡嘧啶", annotation: "trifluridine/tipiracil", rs: "rs9394992", gene: "SLC29A1", label: "trifluridine/tipiracil\n曲氟尿苷盐酸/替吡嘧啶"}
+  - {drug: "曲氟尿苷盐酸/替吡嘧啶", annotation: "trifluridine/tipiracil", rs: "rs760370", gene: "SLC29A1", label: "trifluridine/tipiracil\n曲氟尿苷盐酸/替吡嘧啶"}
+  - {drug: "替莫唑胺（temozolomide）", annotation: "temozolomide", rs: "rs2229109", gene: "ABCB1", label: "temozolomide\n替莫唑胺"}
+  - {drug: "吉西他滨（gemcitabine）", annotation: "gemcitabine,Carcinoma,Non-Small-Cell Lung,Mesothelioma and Pancreatic Neoplasms", rs: "rs2072671", gene: "CDA", label: "gemcitabine\n吉西他滨"}
+  - {drug: "吉西他滨（gemcitabine）", annotation: "gemcitabine,Neoplasms and Neutropenia", rs: "rs60369023", gene: "CDA", label: "gemcitabine\n吉西他滨"}
+  - {drug: "吉西他滨（gemcitabine）", annotation: "gemcitabine and Neoplasms", rs: "rs9937", gene: "RRM1", label: "gemcitabine\n吉西他滨"}
+  - {drug: "多西他赛（Docetaxel）", annotation: "docetaxel and Breast Neoplasms", rs: "rs3212986", gene: "ERCC1", label: "docetaxel\n多西他赛"}
+  - {drug: "多西他赛（Docetaxel）", annotation: "docetaxel and Breast Neoplasms", rs: "rs11615", gene: "ERCC1", label: "docetaxel\n多西他赛"}
+  - {drug: "多西他赛（Docetaxel）", annotation: "docetaxel and Breast Neoplasms", rs: "rs13207351", gene: "VEGFA", label: "docetaxel\n多西他赛"}
+  - {drug: "培美曲塞（pemetrexed）", annotation: "pemetrexed,Carcinoma,Non-Small-Cell Lung and Mesothelioma", rs: "rs1051298", gene: "SLC19A1", label: "pemetrexed\n培美曲塞"}
+  - {drug: "培美曲塞（pemetrexed）", annotation: "pemetrexed and Carcinoma,Non-Small-Cell Lung", rs: "rs11545078", gene: "GGH", label: "pemetrexed\n培美曲塞"}
+  - {drug: "长春新碱（vincristine）", annotation: "vincristine and Precursor Cell Lymphoblastic Leukemia-Lymphoma", rs: "rs1045642", gene: "ABCB1", label: "vinblastine,vincristine,vinorelbine\n长春碱、长春新碱、长春瑞滨"}
+  - {drug: "长春新碱（Vincristine）", annotation: "vincristine，Precursor Cell Lymphoblastic Leukemia-Lymphoma Precursor Cell Lymphoblastic Leukemia-Lymphoma", rs: "rs924607", gene: "CEP72", label: "vinblastine,vincristine,vinorelbine\n长春碱、长春新碱、长春瑞滨"}
+  - {drug: "长春新碱（vincristine）", annotation: "dexamethasone,doxorubicin,vincristine and Multiple Myeloma", rs: "rs2032582", gene: "ABCB1", label: "dexamethasone,doxorubicin,vincristine\n地塞米松+多柔比星+长春新碱"}
+  - {drug: "米托蒽醌（Mitoxantrone ）", annotation: "cisplatin,fluorouracil,mitoxantrone and Carcinoma,Hepatocellular", rs: "rs12613732", gene: "GALNT14", label: "cisplatin, fluorouracil,mitoxantrone\n米托蒽醌+顺铂+氟尿嘧啶"}
+  - {drug: "米托蒽醌（Mitoxantrone ）", annotation: "cisplatin,fluorouracil,mitoxantrone and Carcinoma,Hepatocellular", rs: "rs2291075", gene: "SLCO1B1", label: "cytarabine, daunorubicin, etoposide,mitoxantrone\n阿糖胞苷+柔红霉素+依托泊苷+米托蒽醌"}
+  - {drug: "三胺硫磷（thiotepa）", annotation: "thiotepa", rs: "rs6151031", gene: "ALDH1A1", label: "carboplatin, cyclophosphamide, thiotepa\n卡铂+环磷酰胺+三胺硫磷"}
+  - {drug: "马法兰（melphalan）", annotation: "马法兰（melphalan）", rs: "rs4553808", gene: "CTLA4", label: "bortezomib,melphalan,prednisone\n硼替佐米+马法兰+强的松"}
+  - {drug: "替加氟（tegafur）", annotation: "capecitabine,fluorouracil,Pyrimidine analogues,tegafur and Neoplasms", rs: "rs3918290", gene: "DPYD", label: "tegafur\n替加氟/替吉奥"}
+  - {drug: "替加氟（tegafur）", annotation: "capecitabine,fluorouracil,Pyrimidine analogues,tegafur and Neoplasms", rs: "rs67376798", gene: "DPYD", label: "tegafur\n替加氟/替吉奥"}
+  - {drug: "替加氟（tegafur）", annotation: "capecitabine,fluorouracil,Pyrimidine analogues,tegafur and Neoplasms", rs: "rs55886062", gene: "DPYD", label: "tegafur\n替加氟/替吉奥"}
+  - {drug: "替加氟（tegafur）", annotation: "capecitabine,fluorouracil,leucovorin,tegafur and Drug Toxicity", rs: "rs1801019", gene: "UMPS", label: "fluorouracil, leucovorin, tegafur\n5-Fu+亚叶酸钙或替加氟+亚叶酸钙"}
+  - {drug: "阿糖胞苷（Cytarabine）", annotation: "cyclophosphamide,cytarabine,daunorubicin,dexamethasone,doxorubicin,methotrexate,pegaspargase,prednisone,thioguanine,vincristine,Osteonecrosis and Precursor Cell Lymphoblastic Leukemia-Lymphoma", rs: "rs117532069", gene: "DOK5", label: "cytarabine\n阿糖胞苷"}
+  - {drug: "阿糖胞苷（Cytarabine）", annotation: "cytarabine and Leukemia,Myeloid,Acute", rs: "rs1128503", gene: "ABCB1", label: "cytarabine\n阿糖胞苷"}
+  - {drug: "来曲唑（letrozole）", annotation: "anastrozole,letrozole and Neoplasms", rs: "rs2234693", gene: "ESR1", label: "letrozole/anastrozole\n来曲唑/阿那曲唑"}
+  - {drug: "来曲唑（letrozole）", annotation: "anastrozole,letrozole and Neoplasms", rs: "rs9340799", gene: "ESR1", label: "letrozole/anastrozole\n来曲唑/阿那曲唑"}
+  - {drug: "来曲唑（letrozole）", annotation: "anastrozole,exemestane,letrozole and Breast Neoplasms", rs: "rs6493497", gene: "CYP19A1", label: "letrozole/anastrozole\n来曲唑/阿那曲唑"}
+  - {drug: "来曲唑（letrozole）", annotation: "anastrozole,cyclophosphamide,docetaxel,doxorubicin,epirubicin,exemestane,fluorouracil,letrozole,paclitaxel,radiotherapy,tamoxifen,Breast Neoplasms and Menopause", rs: "rs4646", gene: "CYP19A1", label: "tamoxifen (with or without anastrozole, exemestane, letrozole）\n他莫昔芬±来曲唑/阿那曲唑/依西美坦"}
+  - {drug: "地塞米松（dexamethasone）", annotation: "cyclophosphamide,cytarabine,daunorubicin,dexamethasone,doxorubicin,methotrexate,pegaspargase,prednisone,thioguanine,vincristine,Osteonecrosis and Precursor Cell Lymphoblastic Leukemia-Lymphoma", rs: "rs117532069", gene: "DOK5", label: "dexamethasone\n地塞米松"}
+  - {drug: "地塞米松（dexamethasone）", annotation: "dexamethasone,doxorubicin,vincristine and Multiple Myeloma", rs: "rs2032582", gene: "ABCB1", label: "dexamethasone,doxorubicin,vincristine\n地塞米松+多柔比星+长春新碱"}
+  - {drug: "强的松（Prednisone）", annotation: "alemtuzumab,chlorambucil,cyclophosphamide,fludarabine,prednisone,rituximab,vincristine and Leukemia,Lymphocytic,Chronic,B-Cell", rs: "rs1801157", gene: "CXCL12", label: "prednisone\n强的松"}
+  - {drug: "强的松（Prednisone）", annotation: "asparaginase,cyclophosphamide,cytarabine,daunorubicin,dexamethasone,doxorubicin,leucovorin,mercaptopurine,methotrexate,pegaspargase,prednisone,thioguanine and vincristine", rs: "rs3824662", gene: "GATA3", label: "prednisone\n强的松"}
+  - {drug: "强的松（Prednisone）", annotation: "bleomycin,cyclophosphamide,doxorubicin,prednisone,rituximab,vincristine,vindesine and Lymphoma,Non-Hodgkin", rs: "rs2229109", gene: "ABCB1", label: "CHOP\n利妥昔单抗、环磷酰胺、阿霉素、长春新碱、强的松"}
+  - {drug: "他莫昔芬（tamoxifen）", annotation: "tamoxifen", rs: "rs4986938", gene: "ESR2", label: "tamoxifen\n他莫昔芬"}
+  - {drug: "他莫昔芬（tamoxifen）", annotation: "tamoxifen and Breast Neoplasms", rs: "rs3892097", gene: "CYP2D6", label: "tamoxifen\n他莫昔芬"}
+  - {drug: "他莫昔芬（tamoxifen）", annotation: "tamoxifen and Breast Neoplasms", rs: "rs1045642", gene: "ABCB1", label: "tamoxifen\n他莫昔芬"}
+  - {drug: "他莫昔芬（tamoxifen）", annotation: "anastrozole,cyclophosphamide,docetaxel,doxorubicin,epirubicin,exemestane,fluorouracil,letrozole, paclitaxel,radiotherapy,tamoxifen,Breast Neoplasms and Menopause", rs: "rs4646", gene: "CYP19A1", label: "tamoxifen (with or without anastrozole, exemestane, letrozole）\n他莫昔芬±来曲唑/阿那曲唑/依西美坦"}
+  - {drug: "依西美坦（exemestane ）", annotation: "exemestane and Breast Neoplasms", rs: "rs2813543", gene: "ESR1", label: "exemestane\n依西美坦"}
+  - {drug: "依西美坦（exemestane ）", annotation: "anastrozole,exemestane,letrozole and Breast Neoplasms", rs: "rs6493497", gene: "CYP19A1", label: "exemestane\n依西美坦"}
+  - {drug: "依西美坦（exemestane ）", annotation: "anastrozole,cyclophosphamide,docetaxel,doxorubicin,epirubicin,exemestane,fluorouracil,paclitaxel,radiotherapy,tamoxifen and Breast Neoplasms", rs: "rs4646", gene: "CYP19A1", label: "tamoxifen (with or without anastrozole, exemestane, letrozole）\n他莫昔芬±来曲唑/阿那曲唑/依西美坦"}
+  - {drug: "伊达比星（Idarubicin）", annotation: "cytarabine,idarubicin and Leukemia,Myeloid,Acute", rs: "rs2306744", gene: "DCK", label: "cytarabine and idarubicin \n阿糖胞苷+伊达比星"}
+  - {drug: "伊达比星（Idarubicin）", annotation: "cytarabine,idarubicin and Leukemia,Myeloid,Acute", rs: "rs3750117", gene: "NT5C3A", label: "cytarabine and idarubicin \n阿糖胞苷+伊达比星"}
+  - {drug: "伊达比星（Idarubicin）", annotation: "cytarabine,fludarabine,gemtuzumab ozogamicin,idarubicin and Leukemia,Myeloid,Acute", rs: "rs2070673", gene: "CYP2E1", label: "cytarabine, fludarabine, gemtuzumab ozogamicin and idarubicin\n阿糖胞苷+氟达拉滨+吉妥珠单抗+伊达比星"}
+  - {drug: "伊达比星（Idarubicin）", annotation: "cytarabine,fludarabine,gemtuzumab ozogamicin,idarubicin and Leukemia,Myeloid,Acute", rs: "rs11231825", gene: "SLC22A12", label: "cytarabine, fludarabine, gemtuzumab ozogamicin and idarubicin\n阿糖胞苷+氟达拉滨+吉妥珠单抗+伊达比星"}

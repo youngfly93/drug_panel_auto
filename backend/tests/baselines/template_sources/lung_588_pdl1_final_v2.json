@@ -1,5 +1,5 @@
 {
-  "aggregate_sha256": "470e7c61458f94b794e638a0a242f5b8e5ada38c0d24692ce36ee04f9bcb50af",
+  "aggregate_sha256": "c3c00bbb93e5e16e135f7e32629c0ff48fb089a3e0b8000fb726a3098b23b8fb",
   "metrics": {
     "drawing_count": 96,
     "inline_shape_count": 26,
@@ -15,7 +15,7 @@
     "word/_rels/header3.xml.rels": "a134ffb58bad658becad1362f28a7fcb92904a928e5a686fbae9bed93092e9d8",
     "word/_rels/header5.xml.rels": "569493eafa803d6fe04269b6441054a5352499b5648fc25e50520894ffd1dc41",
     "word/_rels/header6.xml.rels": "569493eafa803d6fe04269b6441054a5352499b5648fc25e50520894ffd1dc41",
-    "word/document.xml": "9c05c265185447368f108c91ca385c342446ed3dbf508b79fdad37227b780968",
+    "word/document.xml": "5e7055b68aff4c01ab7065dadf5cc32ac547c4edb67e2640690bab93db6cf4e8",
     "word/fontTable.xml": "d661b6d54716ac707faa3565b7390768f800839e6f9a9306dcac29247a5bfb7a",
     "word/footer1.xml": "e098db010869059dad4d91bd1683ad02a84ac56b97c1f1a0e678bac4903ffe95",
     "word/footer2.xml": "5d94eac436121a1a57e1f75370d35acb2cf945ececd3e1d14f40e6903409b6e6",

@@ -926,7 +926,7 @@ def test_final_chemo_tables_follow_ct1000_rows_labels_and_marker_analysis():
 
     shunbo = data.get_table("drug_shunbo")
     assert [(r["DrugDisplay"], r["DrugMerge"], r["Locus"]) for r in shunbo] == [
-        ("cisplatin顺铂", "restart", "rs2228001"), ("", "continue", "-"),
+        ("cisplatin\n顺铂", "restart", "rs2228001"), ("", "continue", "-"),
     ]
     assert data.get_field("drug_shunbo_analysis").endswith(
         "根据基因检测结果， 提示您在接受顺铂化合物治疗时，"
@@ -935,7 +935,7 @@ def test_final_chemo_tables_follow_ct1000_rows_labels_and_marker_analysis():
     # 重复药块只出一次；未登记注释回退为“英文名+中文名”；空位显示“-”；两个标记都列出。
     tam = data.get_table("drug_tamoxifen")
     assert [(r["DrugDisplay"], r["Level"], r["Result"]) for r in tam] == [
-        ("tamoxifen他莫昔芬", "-", "-"),
+        ("tamoxifen\n他莫昔芬", "-", "-"),
     ]
     assert data.get_field("drug_tamoxifen_analysis").endswith(
         "药物敏感性可能较低/较高，毒副作用风险可能较高。"
@@ -1085,3 +1085,33 @@ def test_final_layout_shows_frequency_as_excel_value():
     assert [r["af_pct"] for r in data.get_table("variants_2_1")] == ["0.7", "23.13", "10"]
     (row,) = data.get_table("gene_knowledge_sections")
     assert row["header"].endswith("；0.7%") and row["mutation_desc"].endswith("丰度为0.7%。")
+
+
+def test_final_reference_list_follows_first_citation_with_uniform_pmid_prefix(tmp_path):
+    from docx import Document
+    from reportgen.core.template_renderer import TemplateRenderer
+
+    path = tmp_path / "refs.docx"
+    doc = Document()
+    doc.add_paragraph("先引[24579064，CTR20201234]，再引[20664172，NCT04305496]。")
+    doc.add_paragraph("5. 参考文献")
+    doc.add_paragraph("PMID:0000001 stale")
+    doc.save(path)
+    ctx = {
+        "reference_lookup": {
+            "pmid": {"24579064": "PMID:24579064 BRCA paper", "20664172": "PMID: 20664172 PI3K"},
+            "trial": {},
+            "other": [],
+        },
+        "reference_section_display": {"order": "appearance", "pmid_prefix": "PMID: "},
+    }
+    TemplateRenderer(log_level="ERROR")._rebuild_reference_section(str(path), ctx)
+    texts = [(p.text or "").strip() for p in Document(path).paragraphs]
+    refs = [t for t in texts[texts.index("5. 参考文献") + 1:] if t]
+    assert refs == [
+        "PMID: 24579064 BRCA paper",
+        "PMID: 20664172 PI3K",
+        "CTR20201234 https://chinadrugtrials.org.cn.",
+        "NCT04305496 https://clinicaltrials.gov.",
+    ]
+
