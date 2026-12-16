@@ -382,13 +382,15 @@ def apply_pdl1_product_display_fields(
             "4、未提供可核验的病例专属PD-L1来源记录，当前不进行结果分级。",
         )
         report_data.set_field("pdl1_use_reviewed_grading", False)
+        report_data.set_field("pdl1_assay_reviewed", False)
     else:
         # Only a profile explicitly marked as reviewed may show a template's
         # fixed TPS/CPS grading paragraph; others keep the governed notice.
-        report_data.set_field(
-            "pdl1_use_reviewed_grading",
-            profile.get("report_reviewed_grading_text") is True,
-        )
+        # pdl1_assay_reviewed carries the assay decision (QA, inference);
+        # pdl1_use_reviewed_grading is only the template paragraph switch.
+        reviewed = profile.get("report_reviewed_grading_text") is True
+        report_data.set_field("pdl1_use_reviewed_grading", reviewed)
+        report_data.set_field("pdl1_assay_reviewed", reviewed)
         assay_name = _clean(profile.get("assay_name"))
         clone = _clean(profile.get("antibody_clone"))
         platform = _clean(profile.get("staining_platform"))
@@ -436,6 +438,7 @@ def apply_ihc_record(report_data: Any, record: Mapping[str, Any] | None) -> None
     clone = _clean(record.get("clone")) or "未提供"
     report_data.set_field("pdl1_antibody_clone", clone)
     report_data.set_field("pdl1_use_reviewed_grading", False)
+    report_data.set_field("pdl1_assay_reviewed", False)
     report_data.set_field(
         "pdl1_assay_provenance",
         f"抗体克隆取自病例送样表第{record['sheet']}张表第{record['row']}行，记录为{clone}。"

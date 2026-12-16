@@ -55,9 +55,16 @@ def cnv_observation(source: ExcelDataSource, gene: str) -> dict[str, Any]:
         elif parse.get("status") == "unavailable" or "Cnv" not in source.table_data:
             state = "unavailable"
         else:
-            # 报告组 12-09 反馈：Cnv 工作表存在（含表头）但未列出该基因，
-            # 即本次检测未检出该基因 CNV，按“未见变异”展示。
-            return {"state": "no_match" if table else "empty", "records": [], "review": ""}
+            state = "no_match" if table else "empty"
+            # 阴性定义（报告组 12-09 反馈）：导出含 Status 列的 CNV 调用表头，说明调用步骤
+            # 已输出结果；调用表中没有该基因即未检出。只有汇总块、没有调用表头时仍待复核。
+            calls = [b for b in parse.get("blocks") or [] if b.get("kind") == "calls"]
+            if parse.get("status") == "parsed" and calls:
+                return {"state": state, "records": [], "review": "", "negative_basis": {
+                    "rule": "calls_block_without_gene",
+                    "header_rows": [b.get("header_row") for b in calls],
+                    "call_rows": parse.get("call_rows", 0),
+                }}
         return {"state": state, "records": [], "review": f"CNV未提供（{_NO_EVIDENCE[state]}），无法判定；待复核"}
 
     # The reader gives calls precedence. Retain separate summary coordinates
@@ -121,6 +128,9 @@ def cnv_source_summary(observations: Mapping[str, dict[str, Any]]) -> dict[str, 
         "sheet": "Cnv", "review_genes": pending, "message": "；".join(messages),
         "conflict_genes": [g for g in pending if observations[g]["state"] == "conflict"],
         "state": (next(iter(reasons)) if len(reasons) == 1 else "mixed" if pending else "neutral"),
-        "genes": {gene: {"state": item["state"], "records": item["records"]}
+        "genes": {gene: {"state": item["state"], "records": item["records"],
+                         **({"negative_basis": item["negative_basis"]}
+                            if item.get("negative_basis") else {})}
                   for gene, item in observations.items()},
+        "negative_genes": [g for g, item in observations.items() if item.get("negative_basis")],
     }

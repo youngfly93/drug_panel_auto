@@ -117,29 +117,77 @@ def test_diagnosis_compares_only_same_record_without_overwriting_form(tmp_path, 
     assert qa["checks"]["diagnosis_sources"]["state"] == state
     codes = {i["code"] for i in qa["issues"]}
     assert ("DIAGNOSIS_SOURCE_REVIEW" in codes) == (state != "consistent")
-    # 报告组 12-09 第 23 条：判定标准整段固定展示，不再提示“仅转录”。
-    assert "PDL1_ASSAY_REVIEW" not in codes
+    # 检测方案未审定：QA 提示保留（固定段落展示与方案审定分开）。
+    assert "PDL1_ASSAY_REVIEW" in codes
 
 
 @pytest.mark.parametrize(("clinical", "ihc", "shown", "state"), [
-    ("肺癌", "肺腺癌", "肺腺癌", "consistent"),
+    ("肺癌", "肺腺癌", "肺腺癌", "refined"),
+    ("肺癌", "肺鳞状细胞癌", "肺鳞状细胞癌", "refined"),
     ("肺鳞癌", "肺腺癌", "肺鳞癌（与送样表不一致，待复核）", "conflict"),
     ("肺癌", "乳腺癌", "肺癌（与送样表不一致，待复核）", "conflict"),
+    ("肺癌", "肺部转移，原发乳腺癌", "肺癌（与送样表不一致，待复核）", "conflict"),
+    ("肺癌", "肺癌待排", "肺癌（与送样表不一致，待复核）", "conflict"),
 ])
-def test_generic_lung_diagnosis_takes_ihc_subtype(clinical, ihc, shown, state):
-    """报告组 12-09 修改版：临床信息只写“肺癌”时采用送样表的病理亚型。"""
+def test_generic_lung_diagnosis_takes_ihc_subtype(tmp_path, clinical, ihc, shown, state):
+    """报告组 12-09 修改版：临床只写“肺癌”时，仅采用送样表中明确的肺癌病理亚型。"""
     raw = _workbook([*RECORD, ihc], headers=[*HEADERS, "临床诊断"])
     form = _read(raw, {"clinical_diagnosis": clinical})
     data = ReportData()
     data.set_field("clinical_diagnosis", clinical)
-    data.set_field("pdl1_result", "阴性")
     apply_ihc_record(data, form["_ihc_record"])
     apply_lung_final_layout(data, base_path=str(ROOT))
     assert TemplateRenderer(log_level="ERROR").build_context(data)["clinical_diagnosis"] == shown
-    assert data.get_field("diagnosis_review")["state"] == state
-    # 第 23 条：判定标准固定展示；阴性提示匹配度可能较低。
+    review = data.get_field("diagnosis_review")
+    assert review["state"] == state
+    # 原始临床填写值保留，展示值另存。
+    assert data.get_field("clinical_diagnosis") == review["clinical"] == clinical
+    assert review.get("display") == (ihc if state == "refined" else None)
+    path = tmp_path / "example.docx"
+    Document().save(path)
+    qa = build_docx_qa_report(output_file=str(path), report_data=data, project_type=PANEL)
+    codes = {i["code"] for i in qa["issues"]}
+    assert ("DIAGNOSIS_SOURCE_REVIEW" in codes) == (state == "conflict")
+    assert "diagnosis" not in qa["checks"]["ihc_source"]["record"]
+
+
+@pytest.mark.parametrize(("clone", "result", "hint"), [
+    ("22C3", "TPS＜1%，CPS=1，阴性", "匹配度可能较低"),
+    ("22C3", "TPS 60%，CPS=70，阳性", "匹配度可能较高"),
+    ("SP263", "TPS＜1%，CPS=1，阴性", None),
+    ("", "TPS＜1%，CPS=1，阴性", None),
+])
+def test_pdl1_fixed_text_transcription_and_match_hint_are_separate(tmp_path, clone, result, hint):
+    """第 23 条：固定段落总展示；匹配度提示只在送样表克隆获准时生成；方案审定标记不变。"""
+    from reportgen.panels.loader import load_panel_package
+
+    raw = _workbook([*RECORD[:2], result, clone, *RECORD[4:]])
+    form = _read(raw)
+    data = ReportData()
+    for key in form["_ihc_record"]["fields"]:
+        data.set_field(key, form[key])
+    apply_ihc_record(data, form["_ihc_record"])
+    apply_pdl1_display_fields(data)
+    apply_final_report_display_fields(data)
+    package = load_panel_package(PANEL, project_root=ROOT)
+    apply_lung_final_layout(data, base_path=str(ROOT), panel_package=package)
+    analysis = data.get_field("pdl1_comprehensive_analysis")
     assert data.get_field("pdl1_use_reviewed_grading") is True
-    assert "匹配度可能较低" in data.get_field("pdl1_comprehensive_analysis")
+    assert data.get_field("pdl1_assay_reviewed") is False
+    if hint:
+        assert hint in analysis
+        assert data.get_field("pdl1_match_hint_basis")["clone"] == clone
+    else:
+        assert "匹配度" not in analysis
+        assert data.get_field("pdl1_result") in analysis
+        assert data.get_field("pdl1_match_hint_basis") is None
+    path = tmp_path / "example.docx"
+    Document().save(path)
+    qa = build_docx_qa_report(output_file=str(path), report_data=data, project_type=PANEL)
+    assert qa["checks"]["pdl1_assay_review"]["mode"] == (
+        "clone_match_hint" if hint else "transcription_only"
+    )
+    assert "PDL1_ASSAY_REVIEW" in {i["code"] for i in qa["issues"]}
 
 
 @pytest.mark.parametrize(("result", "phrase"), [
@@ -486,7 +534,7 @@ def test_exact_literature_review_does_not_populate_treatment_columns():
 
     package = load_panel_package(PANEL, project_root=ROOT)
     catalog = load_rule_yaml(package.resolve_rule_file("drugs"))["review_only_associations"]
-    assert {r["gene"] for r in catalog} == {"HRAS", "EGFR", "NF1"}
+    assert {r["gene"] for r in catalog} == {"HRAS", "EGFR"}
     for item in catalog:
         site = f"{item['c_hgvs']},\n{item['p_hgvs']}"
         cases = [(item["transcript"], True), ("", False), ("NM_000000.0", False)]
@@ -504,7 +552,7 @@ def test_exact_literature_review_does_not_populate_treatment_columns():
             if expected:
                 assert sources[0]["citation"] == item["citation"]
                 assert sources[0]["review"]["status"] == {
-                    "HRAS": "other_cancer", "NF1": "insufficient_variant_evidence",
+                    "HRAS": "other_cancer",
                     "EGFR": "context_pending",
                 }[item["gene"]]
             assert not data.get_table("targeted_drug_tips")
@@ -596,3 +644,66 @@ def test_lung_aliases_require_an_actual_drug_and_keep_crc_order_separate():
         renderer._apply_targeted_drug_brand_summary_to_doc(doc, data.context, require_marker=True)
         assert "商品名或别名" in doc.paragraphs[0].text
         assert "已上市" not in doc.paragraphs[0].text
+
+
+@pytest.mark.parametrize(("panel", "transcript", "c_hgvs", "p_hgvs", "level", "drugs"), [
+    (PANEL, "NM_001042492.3", "c.6226del", "p.D2076Mfs*6", "Ⅱ类", 7),
+    (PANEL, "NM_001042492.3", "c.6226delG", "p.D2076Mfs*6", "Ⅱ类", 7),
+    (PANEL, "NM_000267.3", "c.6226del", "p.D2076Mfs*6", "Ⅱ类", 0),
+    (PANEL, "NM_001042492.3", "c.6855C>A", "p.Y2285*", "Ⅱ类", 0),
+    (PANEL, "NM_001042492.3", "c.1A>G", "p.M1V", "Ⅰ类", 0),
+    ("lung_329_pdl1", "NM_001042492.3", "c.6226del", "p.D2076Mfs*6", "Ⅱ类", 0),
+    ("lung_329_pdl1", "NM_001042492.3", "c.6855C>A", "p.Y2285*", "Ⅱ类", 0),
+])
+def test_nf1_report_group_drugs_stay_on_the_exact_588_locus(
+    panel, transcript, c_hgvs, p_hgvs, level, drugs,
+):
+    """报告组修改版只给了一个 NF1 位点的药物列，不外推到其他位点或 329。"""
+    from reportgen.core.field_mapper import FieldMapper
+    from reportgen.panels.loader import load_panel_package
+    from reportgen.rules.targeted_drugs import load_targeted_drug_rule_context
+
+    context = load_targeted_drug_rule_context(load_panel_package(panel, project_root=ROOT))
+    assert "NF1" not in context["gene_level_review_pending"]["allowed_genes"]
+    mapper = FieldMapper(config_dir=str(ROOT / "config"), log_level="ERROR")
+    benefit, caution, _ = mapper._lookup_targeted_drugs_for_variant(
+        "NF1", c_point=c_hgvs, p_point=p_hgvs, variant_level=level,
+        transcript=transcript, cancer_type="肺癌", targeted_drug_rules=context,
+    )
+    items = [x for x in benefit.splitlines() if x.strip() and x != "--"]
+    assert len(items) == drugs
+    if drugs:
+        assert items[2] == "曲美替尼（C）" and caution == "--"
+
+
+@pytest.mark.parametrize(("variations", "expected"), [
+    ([("c.1799T>A", "p.V600E")], "c.1799T>A,p.V600E"),
+    ([("c.1798G>A", "p.V600M")], "未见V600E变异"),
+    ([("c.1781A>G", "p.D594G")], "未见V600E变异"),
+    ([], "未见变异"),
+])
+def test_braf_row_never_claims_whole_gene_negative_when_other_braf_found(
+    tmp_path, variations, expected,
+):
+    from reportgen.core.template_bridge_358 import (
+        _build_nccn_and_immune_fields,
+        load_panel_config,
+    )
+    from reportgen.models.excel_data import ExcelDataSource
+    from reportgen.panels.loader import load_panel_package
+
+    config = load_panel_config(
+        base_path=str(ROOT), panel_package=load_panel_package(PANEL, project_root=ROOT),
+        template_id=TEMPLATE.stem,
+    )
+    path = tmp_path / "synthetic.xlsx"
+    path.write_bytes(b"synthetic")
+    excel = ExcelDataSource(file_path=str(path), table_data={}, sheet_names=[])
+    variants = [
+        {"gene": "BRAF", "cHGVS": c, "pHGVS": p, "gene_class": "Ⅱ类"}
+        for c, p in variations
+    ]
+    data = ReportData()
+    _build_nccn_and_immune_fields(data, variants, excel, panel_config=config)
+    row = next(r for r in data.get_table("lung_guideline_drug_results") if r["key"] == "BRAF")
+    assert row["result"] == expected

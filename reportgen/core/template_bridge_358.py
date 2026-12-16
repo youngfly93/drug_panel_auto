@@ -2993,6 +2993,13 @@ def _build_nccn_and_immune_fields(
                 found.append(f"{gene}：{value}" if len(genes) > 1 else value)
         if not found and row.get("require_fusion_source") and not fusion_data:
             return "未提供可核对的融合记录"
+        if not found and patterns and any(
+            variant.get("cnv_kind") != "neutral"
+            for gene in genes
+            for variant in gene_variants.get(gene.upper(), [])
+        ):
+            # 只评估指定位点：该基因有其他记录时不能写整基因阴性。
+            return f"未见{'/'.join(patterns)}变异"
         return "；".join(found) if found else missing
 
     lung_guideline_rows: List[Dict[str, str]] = []

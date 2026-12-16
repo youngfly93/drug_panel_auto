@@ -316,6 +316,12 @@ def pdl1_match_analysis(result: Any) -> str:
         )
     if result.startswith("阳性"):
         return f"根据该样本PD-L1表达检测结果，匹配度可能较高的药物：{_PDL1_COMPREHENSIVE_DRUGS}。"
+    return pdl1_transcription_analysis(result)
+
+
+def pdl1_transcription_analysis(result: Any) -> str:
+    """只转录结果、不判断匹配度时的用药提示框文字。"""
+    result = str(result or "").strip()
     return (
         f"根据该样本PD-L1表达检测结果（{result or '结果未填写'}），"
         "可供患者选择的抗PD-1/PD-L1肿瘤药物见下表。"
@@ -1197,7 +1203,7 @@ class ReportGenerator:
             treatment_inference_allowed=(
                 governance.get("treatment_inference_allowed") is True
                 and governance.get("promotion_blocked") is False
-                and state.report_data.get_field("pdl1_use_reviewed_grading") is True
+                and state.report_data.get_field("pdl1_assay_reviewed") is True
             ),
         )
         if (state.template_identity or {}).get("template_id") == "lung_588_pdl1_final_v2":

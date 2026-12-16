@@ -150,12 +150,19 @@ def build_docx_qa_report(
             "status": "PASS",
             "record": {k: v for k, v in record.items() if k not in {"diagnosis", "ngs_diagnoses"}},
         }
-        if record.get("source") == "ihc_workbook" and not context.get("pdl1_use_reviewed_grading"):
-            checks["pdl1_assay_review"] = {"status": "WARN", "mode": "transcription_only"}
-            issue("warning", "PDL1_ASSAY_REVIEW",
-                  "送样表仅用于转录原始结果。请核对检测平台、评分方法和判定标准。")
+        if record.get("source") == "ihc_workbook" and not context.get("pdl1_assay_reviewed"):
+            if basis := context.get("pdl1_match_hint_basis"):
+                checks["pdl1_assay_review"] = {"status": "WARN", "mode": "clone_match_hint",
+                                               "basis": dict(basis)}
+                issue("warning", "PDL1_ASSAY_REVIEW",
+                      f"用药提示按送样表原始判定（抗体克隆 {basis.get('clone')}）写匹配度；"
+                      "染色平台和评分方法未在送样表中记录，请核对。")
+            else:
+                checks["pdl1_assay_review"] = {"status": "WARN", "mode": "transcription_only"}
+                issue("warning", "PDL1_ASSAY_REVIEW",
+                      "送样表仅用于转录原始结果。请核对检测平台、评分方法和判定标准。")
     if diagnosis := context.get("diagnosis_review"):
-        aligned = diagnosis["state"] == "consistent"
+        aligned = diagnosis["state"] in {"consistent", "refined"}
         checks["diagnosis_sources"] = {
             "status": "PASS" if aligned else "WARN",
             **{k: diagnosis[k] for k in ("state", "sheet", "row")},
@@ -2239,6 +2246,10 @@ def _build_business_checks(
                 cnv.get("message") or ("请复核 CNV 原始记录。" if pending else "")
             ),
         }
+        if negatives := cnv.get("negative_genes"):
+            checks["cnv_source_review"]["negative_basis"] = (
+                "CNV 调用表已导出且无以下基因记录，按未检出展示：" + "、".join(negatives)
+            )
     residual_scan = context.get("part3_cross_cancer_residual_scan")
     if isinstance(residual_scan, Mapping) and residual_scan.get("enabled"):
         configured_terms = [

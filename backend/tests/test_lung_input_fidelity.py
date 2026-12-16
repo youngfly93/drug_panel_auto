@@ -377,34 +377,43 @@ def test_short_lung_drug_analysis_keeps_review_tail_with_its_source_block(
     assert not result.paragraphs[8].paragraph_format.keep_with_next
 
 
-@pytest.mark.parametrize("rows, expected", [
-    (None, "missing_sheet"),
-    ([], "unavailable"),
-    ([["Gene", "Status"]], "empty"),
-    ([["Gene", "Status"], ["OTHER", "neutral"]], "no_match"),
-    ([["Gene", "Status"], ["MET", "neutral"]], "neutral"),
-    ([["Gene", "Status"], ["MET", "gain"]], "gain"),
-    ([["Gene", "Status"], ["MET", 0]], "unknown"),
-    ([["Gene", "Status"], ["MET", "loss"], ["MET", "neutral"]], "conflict"),
-    ([["Gene", "Cnvkit"], ["MET", "gain"], ["Gene", "Status"], ["MET", "neutral"]], "conflict"),
+@pytest.mark.parametrize("rows, expected, negative", [
+    (None, "missing_sheet", False),
+    ([], "unavailable", False),
+    # 调用表（含 Status 列）表头已导出、无该基因 → 未检出。
+    ([["Gene", "Status"]], "empty", True),
+    ([["Gene", "Status"], ["OTHER", "neutral"]], "no_match", True),
+    # 只有汇总块、没有调用表 → 不能当阴性。
+    ([["Gene", "Cnvkit"]], "empty", False),
+    ([["Gene", "Cnvkit"], ["OTHER", "gain"]], "no_match", False),
+    ([["Gene", "Status"], ["MET", "neutral"]], "neutral", False),
+    ([["Gene", "Status"], ["MET", "gain"]], "gain", False),
+    ([["Gene", "Status"], ["MET", 0]], "unknown", False),
+    ([["Gene", "Status"], ["MET", "loss"], ["MET", "neutral"]], "conflict", False),
+    ([["Gene", "Cnvkit"], ["MET", "gain"], ["Gene", "Status"], ["MET", "neutral"]],
+     "conflict", False),
 ])
-def test_cnv_source_summary_preserves_empty_missing_and_conflict(tmp_path, rows, expected):
+def test_cnv_source_summary_preserves_empty_missing_and_conflict(
+    tmp_path, rows, expected, negative,
+):
     from reportgen.rules.cnv import cnv_observation, cnv_source_summary
 
     source = _xlsx(tmp_path, cnv=rows)
     observation = cnv_observation(source, "MET")
     summary = cnv_source_summary({"MET": observation})
     assert observation["state"] == expected
-    assert summary["state"] == ("neutral" if expected in {"empty", "no_match"} else expected)
-    # 报告组 12-09：Cnv 表存在但未列出该基因（含仅有表头）＝未检出，不再待复核。
-    assert bool(summary["review_genes"]) == (expected not in {"neutral", "empty", "no_match"})
+    assert bool(observation.get("negative_basis")) == negative
+    assert summary["negative_genes"] == (["MET"] if negative else [])
+    reviewed = expected != "neutral" and not negative
+    assert bool(summary["review_genes"]) == reviewed
+    assert summary["state"] == (expected if reviewed or expected == "neutral" else "neutral")
     if expected in {"missing_sheet", "unavailable", "empty", "no_match"}:
         assert not summary["genes"]["MET"]["records"]
         assert "有待核对的记录" not in summary["message"]
-    if expected in {"missing_sheet", "unavailable"}:
-        assert "无法判定" in observation["review"]
-    if expected in {"empty", "no_match"}:
+        assert ("无法判定" in observation["review"]) == (not negative)
+    if negative:
         assert observation["review"] == ""
+        assert observation["negative_basis"]["rule"] == "calls_block_without_gene"
     if expected == "conflict":
         assert len(summary["genes"]["MET"]["records"]) == 2
         assert "状态不一致" in observation["review"]

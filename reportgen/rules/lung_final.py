@@ -140,6 +140,14 @@ def _attach_review_sources(data: ReportData, rules: dict, contract: dict) -> Non
     data.set_table("targeted_evidence_gaps", gaps)
 
 
+# 可由“肺癌”细化展示的明确病理亚型（送样表/原始资料须一致）。
+_LUNG_SUBTYPES = frozenset({
+    "肺腺癌", "肺鳞癌", "肺鳞状细胞癌", "肺腺鳞癌", "肺大细胞癌", "肺小细胞癌",
+    "小细胞肺癌", "非小细胞肺癌", "肺浸润性腺癌", "肺浸润性黏液腺癌", "肺黏液腺癌",
+    "肺肉瘤样癌", "肺大细胞神经内分泌癌",
+})
+
+
 def _check_diagnosis(data: ReportData) -> None:
     receipt = data.get_field("ihc_record") or {}
     if receipt.get("source") != "ihc_workbook":
@@ -155,25 +163,29 @@ def _check_diagnosis(data: ReportData) -> None:
         return
     clinical = value(data.get_field("clinical_diagnosis"))
     sources = {re.sub(r"\s+", "", x) for x in [ihc, *originals] if x}
-    # 报告组 12-09 修改版：临床信息只写“肺癌”、送样表写明病理亚型（如肺腺癌）时，
-    # 以送样表的细分诊断展示；两个具体诊断互相矛盾时仍标记待复核。
-    if re.sub(r"\s+", "", clinical) == "肺癌" and len(sources) == 1:
-        refined = next(iter(sources))
-        if refined.startswith("肺") and refined.endswith("癌") and refined != "肺癌":
-            data.set_field("clinical_diagnosis_display", refined)
-            clinical = refined
-    distinct = {re.sub(r"\s+", "", x) for x in [clinical, ihc, *originals] if x}
-    if not clinical:
-        status = "missing"
-    elif len(distinct) == 1:
-        status = "consistent"
+    # 报告组 12-09 修改版：临床信息只写“肺癌”、各来源一致写明明确的肺癌病理亚型时，
+    # 以该亚型展示。转移、待排、其他癌种等描述不细化，仍进入复核。
+    refined = next(iter(sources)) if len(sources) == 1 else ""
+    if re.sub(r"\s+", "", clinical) == "肺癌" and refined in _LUNG_SUBTYPES:
+        status = "refined"
+        data.set_field("clinical_diagnosis_display", refined)
     else:
-        status = "conflict"
+        refined = ""
+        distinct = {re.sub(r"\s+", "", x) for x in [clinical, ihc, *originals] if x}
+        if not clinical:
+            status = "missing"
+        elif len(distinct) == 1:
+            status = "consistent"
+        else:
+            status = "conflict"
     data.set_field("diagnosis_review", {
         "state": status, "clinical": clinical, "ihc": ihc,
         "sheet": receipt.get("sheet"), "row": receipt.get("row"),
+        **({"display": refined} if refined else {}),
         **({"ngs": originals} if originals else {}),
     })
+    if status == "refined":
+        return
     if status != "consistent":
         source = "原始资料" if originals else "送样表"
         data.set_field("clinical_diagnosis_display", (
@@ -184,6 +196,7 @@ def _check_diagnosis(data: ReportData) -> None:
 def apply_lung_final_layout(data: ReportData, *, base_path: str, panel_package=None) -> None:
     rules = {}
     contract = {}
+    pdl1_display: dict = {}
     if getattr(panel_package, "panel_id", None) == "lung_588_pdl1":
         rules = dict(load_rule_yaml(panel_package.resolve_rule_file("drugs")))
         if rules.get("panel_id") != panel_package.panel_id:
@@ -192,6 +205,10 @@ def apply_lung_final_layout(data: ReportData, *, base_path: str, panel_package=N
         if raw.get("panel_id") != panel_package.panel_id:
             raise ValueError("临床条件与项目不一致")
         contract = raw["clinical_context_contract"]
+        pdl1_raw = load_rule_yaml(panel_package.resolve_rule_file("pdl1_product_contract"))
+        if pdl1_raw.get("panel_id") != panel_package.panel_id:
+            raise ValueError("PD-L1 合同与项目不一致")
+        pdl1_display = dict(pdl1_raw.get("final_template_display") or {})
     _add_summary_rows(
         data, base_path=base_path,
         brand_display=rules.get("drug_rules", {}).get("brand_display", {}),
@@ -208,14 +225,39 @@ def apply_lung_final_layout(data: ReportData, *, base_path: str, panel_package=N
     for row in data.get_table("chemotherapy_summary_rows") or []:
         if isinstance(row.get("summary_list"), str):
             row["summary_list"] = row["summary_list"].removeprefix("有")
-    # 报告组 12-09 第 23 条：无论是否判定，“4、定性结果判定标准”整段固定展示；
-    # 用药提示框内容都保留，阴性显示匹配度可能较低，阳性显示匹配度可能较高。
-    data.set_field("pdl1_use_reviewed_grading", True)
-    result = str(data.get_field("pdl1_result") or "").strip()
-    if result and result not in {"未提供", "待补充"}:
-        from reportgen.core.report_generator import pdl1_match_analysis
+    _apply_pdl1_final_display(data, pdl1_display)
 
+
+def _apply_pdl1_final_display(data: ReportData, display: dict) -> None:
+    """报告组 12-09 第 23 条。固定文字、原值转录、个体匹配度提示分开控制。"""
+    from reportgen.core.report_generator import (
+        pdl1_match_analysis,
+        pdl1_transcription_analysis,
+    )
+
+    if display.get("show_fixed_grading_paragraph") is True:
+        # 终版模板的段落开关，只控制固定文字是否展示；
+        # 检测方案是否审定看 pdl1_assay_reviewed（QA、个体推断用），这里不改。
+        data.set_field("pdl1_use_reviewed_grading", True)
+    result = str(data.get_field("pdl1_result") or "").strip()
+    if not result or result in {"未提供", "待补充"}:
+        return
+    hint = display.get("match_hint") or {}
+    record = data.get_field("ihc_record") or {}
+    clone = re.sub(r"\s+", "", str(record.get("clone") or "")).upper()
+    allowed = {re.sub(r"\s+", "", str(x)).upper() for x in hint.get("allowed_clones") or []}
+    if (
+        record.get("source") == hint.get("source")
+        and "pdl1_result" in (record.get("fields") or [])
+        and clone in allowed
+    ):
+        data.set_field("pdl1_match_hint_basis", {
+            "clone": record.get("clone"), "sheet": record.get("sheet"),
+            "row": record.get("row"), "result": result,
+        })
         data.set_field("pdl1_comprehensive_analysis", pdl1_match_analysis(result))
+    else:
+        data.set_field("pdl1_comprehensive_analysis", pdl1_transcription_analysis(result))
 
 
 def revise_reference_columns(rows: list[dict], revision: dict) -> list[dict]:

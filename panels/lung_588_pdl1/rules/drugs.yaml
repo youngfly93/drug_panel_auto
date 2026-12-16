@@ -81,7 +81,6 @@ targeted_drug_rules:
       - "TSC2"
       - "BRIP1"
       - "PIK3CA"
-      - "NF1"
     # 2026-12-02 报告组终版模板不在药物列显示审核后缀。
     notice: ""
     fallback_overrides:
@@ -184,20 +183,48 @@ targeted_drug_rules:
           - "WX390（C）"
           - "Dactolisib（D）"
         caution_drugs: ["--"]
-      # 来源：报告组 2026-12-09《自动化问题12.9》第 2 条截图（LZ261403 修改版，
-      # NF1 c.6226del p.D2076Mfs*6 行），按报告组药物列原样转录。
-      NF1:
-        benefit_drugs:
-          - "依维莫司（C）"
-          - "替西罗莫司（C）"
-          - "曲美替尼（C）"
-          - "贝美替尼（C）"
-          - "Buparlisib+依维莫司（C）"
-          - "LY3214996+阿贝西利（C）"
-          - "OKI-179+贝美替尼（C）"
-        caution_drugs: ["--"]
   overrides: {}
   reviewed_variant_overrides:
+    # 只限本位点、本转录本、588 项目：报告组 12-09《自动化问题12.9》图 8（修改版终稿）
+    # 在该位点药物列给出的 7 项 C 级药物，原样转录。不外推到 NF1 其他位点或 329。
+    - rule_id: "lung588_nf1_d2076mfs_report_group_revised_final"
+      panels: ["lung_588_pdl1"]
+      gene: "NF1"
+      transcript: "NM_001042492.3"
+      c_hgvs: ["c.6226del", "c.6226delG"]
+      p_hgvs: "p.D2076Mfs*6"
+      variant_level: ["Ⅱ类"]
+      benefit_drugs:
+        - "依维莫司（C）"
+        - "替西罗莫司（C）"
+        - "曲美替尼（C）"
+        - "贝美替尼（C）"
+        - "Buparlisib+依维莫司（C）"
+        - "LY3214996+阿贝西利（C）"
+        - "OKI-179+贝美替尼（C）"
+      caution_drugs: ["--"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_revised_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final_c_level"
+      evidence_as_of: "2026-12-09"
+      cancer_scope: "lung_cancer_nf1_d2076mfs_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      # 原 review_only 条目 lung_nf1_d2076mfs_trametinib 的结论并入此处：
+      # NCI-MATCH NF1 队列未达主要终点，C 级证据不支持外推到其他 NF1 位点。
+      evidence_caveat: "NCI-MATCH NF1 队列（PMID 37053535）未达预设主要终点；本条仅按报告组修改版终稿转录该位点药物列。"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_revised_final"
+        reviewed_at: "2026-12-09"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_revised_final"
+          id: "wechat-20261209-automation-issues-fig8"
+        - type: "pubmed"
+          id: "PMID:37053535"
+          url: "https://pubmed.ncbi.nlm.nih.gov/37053535/"
     - rule_id: "lung_braf_v600e_regulatory_combinations"
       panels: ["lung_329_pdl1", "lung_588_pdl1"]
       gene: "BRAF"
@@ -324,18 +351,4 @@ review_only_associations:
     citation: "DailyMed GILOTRIF 1.1、14.1 表 6"
     url: "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=fd638e5e-8032-e7ca-0179-95e96ab5d387"
     reason: "美国说明书表 6 列有该位点。需按 1.1 节核对一线治疗条件，并复核当地说明书、检测依据及二审记录。"
-    runtime_eligible: false
-  - gene: NF1
-    review_id: lung_nf1_d2076mfs_trametinib
-    evidence_scope: insufficient_variant_evidence
-    reviewed_on: "2026-12-15"
-    transcript: NM_001042492.3
-    c_hgvs: c.6226del
-    p_hgvs: p.D2076Mfs*6
-    variant_level: ["Ⅱ类"]
-    source: "12 月 9 日反馈 · 图 8"
-    candidate: "曲美替尼"
-    citation: "PMID 37053535"
-    url: "https://pubmed.ncbi.nlm.nih.gov/37053535/"
-    reason: "NCI-MATCH 的 NF1 队列未达到预设的主要终点，不能据此确认本肺癌移码位点的用药关系。"
     runtime_eligible: false

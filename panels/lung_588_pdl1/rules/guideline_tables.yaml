@@ -72,7 +72,10 @@ guideline_tables:
           KRAS: ["https://www.zhongliujie.com/index.php/news/show/id/1918.shtml"]
           ERBB2: ["https://www.fda.gov/drugs/cancer-approvals/fda-grants-accelerated-approval-sevabertinib-locally-advanced-or-metastatic-non-squamous-non-small"]
           MET_EGFR_JOINT: ["https://www.nhsa.gov.cn/attach/Ypsn2025/YPSN202500179/YPSN202500179.pdf"]
-          NRG1: ["https://www.fda.gov/drugs/drug-trials-snapshots/drug-trials-snapshots-bizengri"]
+          # 临床提示文字以报告组修改版为准（报告组的医学表述）；FDA 链接为药物批准依据。
+          NRG1:
+            - "微信群「肿瘤自动化报告」#110《自动化问题12.9》截图 12 右侧（修改版）"
+            - "https://www.fda.gov/drugs/drug-trials-snapshots/drug-trials-snapshots-bizengri"
           BRAF: ["微信群「肿瘤自动化报告」#110《自动化问题12.9》截图 11 右侧（修改版）"]
         fixed_columns:
           BRAF:
