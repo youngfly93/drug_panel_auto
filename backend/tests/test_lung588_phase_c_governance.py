@@ -443,8 +443,9 @@ def test_lung588_runtime_exact_drug_rules_show_review_and_missing_context_notice
     )
     assert rules is not None
     assert rules["enabled"] is True
-    # BRAF、ERBB2 两条带临床条件；NF1、EGFR L861Q 两条为报告组修改版的精确位点转录（仅 588）。
-    assert len(rules["reviewed_variant_overrides"]) == 4
+    # BRAF、ERBB2 两条带临床条件；NF1、EGFR L861Q（12-09 修改版）与 HRAS A146V（12-02 终版）
+    # 三条为报告组终稿的精确位点转录（仅 588）。
+    assert len(rules["reviewed_variant_overrides"]) == 5
     assert rules["blocked_reviewed_variant_overrides"] == []
 
     mapper = FieldMapper(config_dir=str(ROOT / "config"), log_level="ERROR")
@@ -467,6 +468,13 @@ def test_lung588_runtime_exact_drug_rules_show_review_and_missing_context_notice
         "NM_004448.4",
         targeted_drug_rules=rules,
     ) == ("德曲妥珠单抗（A）", "--")
+    hras = mapper._lookup_reviewed_variant_override_drugs(
+        "HRAS", "c.437C>T", "p.A146V", "Ⅱ类", "NM_005343.4", targeted_drug_rules=rules,
+    )
+    assert hras is not None and hras[0].split("\n")[0] == "曲美替尼（C）"
+    assert mapper._lookup_reviewed_variant_override_drugs(
+        "HRAS", "c.437C>T", "p.A146V", "Ⅱ类", "NM_005343.3", targeted_drug_rules=rules,
+    ) is None
 
     partial_rules = load_targeted_drug_rule_context(
         package,
@@ -481,6 +489,7 @@ def test_lung588_runtime_exact_drug_rules_show_review_and_missing_context_notice
         "ERBB2": "疾病范围/分期、既往系统治疗情况、伴随诊断状态未提供",
         "NF1": None,
         "EGFR": None,
+        "HRAS": None,
     }
     assert mapper._lookup_reviewed_variant_override_drugs(
         "BRAF",
@@ -504,7 +513,7 @@ def test_lung588_runtime_exact_drug_rules_show_review_and_missing_context_notice
         clinical_context={},
     )
     assert missing is not None
-    assert len(missing["reviewed_variant_overrides"]) == 4
+    assert len(missing["reviewed_variant_overrides"]) == 5
     assert missing["blocked_reviewed_variant_overrides"] == []
     missing_braf = mapper._lookup_reviewed_variant_override_drugs(
         "BRAF",
@@ -523,7 +532,7 @@ def test_lung588_runtime_exact_drug_rules_show_review_and_missing_context_notice
         clinical_context={**context, "companion_diagnostic_status": "待确认"},
     )
     assert uncertain is not None
-    assert len(uncertain["reviewed_variant_overrides"]) == 4
+    assert len(uncertain["reviewed_variant_overrides"]) == 5
     assert uncertain["blocked_reviewed_variant_overrides"] == []
     assert {
         row["gene"]: row.get("_clinical_context_display_notice")
@@ -533,6 +542,7 @@ def test_lung588_runtime_exact_drug_rules_show_review_and_missing_context_notice
         "ERBB2": "伴随诊断状态未明确",
         "NF1": None,
         "EGFR": None,
+        "HRAS": None,
     }
 
     blocked = load_targeted_drug_rule_context(
@@ -540,8 +550,10 @@ def test_lung588_runtime_exact_drug_rules_show_review_and_missing_context_notice
         clinical_context={**context, "disease_extent": "可切除早期"},
     )
     assert blocked is not None
-    # NF1、EGFR 精确位点条目不带临床条件；带分期条件的 BRAF/ERBB2 被拦截。
-    assert [row["gene"] for row in blocked["reviewed_variant_overrides"]] == ["NF1", "EGFR"]
+    # NF1、HRAS、EGFR 精确位点条目不带临床条件；带分期条件的 BRAF/ERBB2 被拦截。
+    assert [row["gene"] for row in blocked["reviewed_variant_overrides"]] == [
+        "NF1", "HRAS", "EGFR",
+    ]
     assert len(blocked["blocked_reviewed_variant_overrides"]) == 2
 
 

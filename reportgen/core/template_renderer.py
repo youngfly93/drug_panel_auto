@@ -5134,11 +5134,22 @@ class TemplateRenderer:
                 if head and head in ptext and ref not in cited_other:
                     cited_other.append(ref)
 
+        # 默认按编号排序；模板可声明按正文首次引用顺序排、统一 PMID 前缀（肺癌 588 终稿）。
+        display = context.get("reference_section_display") or {}
+        appearance = display.get("order") == "appearance"
+        pmid_prefix = str(display.get("pmid_prefix") or "")
         refs: list[str] = []
-        for key in sorted(cited_pmids, key=int):
-            refs.append(pmid_map.get(key) or f"PMID:{key}")
-        for key in sorted(cited_trials):
-            refs.append(trial_map.get(key) or f"{key} https://clinicaltrials.gov.")
+        for key in cited_pmids if appearance else sorted(cited_pmids, key=int):
+            ref = pmid_map.get(key) or f"PMID:{key}"
+            if pmid_prefix:
+                ref = re.sub(r"^PMID\s*[:：]?\s*", pmid_prefix, ref, flags=re.I)
+            refs.append(ref)
+        for key in cited_trials if appearance else sorted(cited_trials):
+            # CTR 是国家药监局药物临床试验登记号，不在 clinicaltrials.gov。
+            site = "https://chinadrugtrials.org.cn." if key.startswith("CTR") else (
+                "https://clinicaltrials.gov."
+            )
+            refs.append(trial_map.get(key) or f"{key} {site}")
         refs.extend(cited_other)
         if not refs:
             # A historical golden report's static reference list is commonly

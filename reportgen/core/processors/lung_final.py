@@ -329,6 +329,7 @@ def finish_layout(path, renderer, template_path):
         label, _, drugs = p.text.partition("：")
         if not drugs:
             continue
+        label = re.sub(r"^(\d+)[.．]\s*", r"\1. ", label)  # 报告组终稿写“2. 上表…”
         size = next((r.font.size for r in p.runs if r.font.size), Pt(9))
         p.clear()
         for text, bold in ((label + "：", False), (drugs, True)):

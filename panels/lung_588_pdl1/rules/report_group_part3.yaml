@@ -7,7 +7,7 @@ updated: '2026-12-16'
 source: report_group_finals_20261202_20261209_part3
 templates:
 - lung_588_pdl1_final_v2
-description: 第三部分报告组原文层：逐字转录报告组两份肺癌 588 终稿（12-02 终版、12-09 修改版）第三部分。基因简介按基因复用；TP53 肺癌段落报告组在四个不同位点原样使用过，按基因替换历史跨癌种段落，且仅在原结论句相同时生效；其余变异解析与用药块只对转录本+c.+p. 完全一致的位点（用药块要求同组位点完全一致、药物名行一致）生效。本文件所引 65 个 PMID 已在 PubMed 核对存在且标题一致，35 个 NCT 号已在 ClinicalTrials.gov 核对存在；13 个国内 CTR 登记号无公开接口，未在线核对。
+description: 第三部分报告组原文层：逐字转录报告组两份肺癌 588 终稿（12-02 终版、12-09 修改版）第三部分。基因简介按基因复用；TP53 肺癌段落报告组在四个不同位点原样使用过，按基因替换历史跨癌种段落，且仅在原结论句相同时生效；其余变异解析与用药块只对转录本+c.+p. 完全一致的位点（用药块要求同组位点完全一致、药物名行一致）生效。参考文献 74 条取自两份终稿参考文献原文（覆盖本文件所引 65 个 PMID），已在 PubMed 核对存在且标题一致，41 个 NCT 号已在 ClinicalTrials.gov 核对存在；14 个国内 CTR 登记号无公开接口，未在线核对。
 gene_intros:
   EGFR: EGFR是人表皮生长因子受体，属于受体酪氨酸激酶家族成员。EGFR主要位于细胞膜表面，通过与配体的结合激活自身酪氨酸磷酸化，自磷酸化引发下游信号传导，包括MAPK、PI3K和JNK通路等从而诱导细胞增殖、分化等。在许多实体肿瘤中存在EGFR的突变或异常表达。临床研究表明，EGFR突变阳性（18号外显子突变、19号外显子缺失、21号外显子突变）的患者对EGFR-TKIs敏感[24743704]，而野生型患者基本无效[23883922]；20号外显子的突变（T790M为主、插入突变）则与EGFR-TKIs继发性耐药相关[22263058]。
   FH: FH 基因编码富马酸水合酶，是三羧酸（TCA）循环或Krebs循环的酶组分，能够催化富马酸盐形成L-苹果酸盐，在能量产生中发挥重要作用。FH基因以胞质形式和线粒体形式存在，其中胞质形式能够利用不同来源的富马酸盐，线粒体形式则是TCA循环的一部分。FH基因是一种肿瘤抑制因子，其功能缺失与肿瘤发生相关。FH基因的缺乏引起能量产生受损，可导致富马酸水合酶缺乏症和进行性脑病。FH基因最常见的突变类型包括错义突变、移码和无义突变等[16892081，21445611]。遗传性平滑肌瘤病和肾细胞癌（HLRCC）中存在FH基因的胚系突变，包括FH基因的全部缺失和部分缺失[28196407]。
@@ -222,6 +222,18 @@ drug_blocks:
     - 该样本检出TP53基因c.853G>A，p.E285K错义突变，研究表明，该突变导致蛋白表达和反转录活性降低，从而导致蛋白功能降低[25119136]。该样本同时检出TP53基因c.722C>T，p.S241F错义突变，研究表明，该突变为失活突变[21383700]。Eprenetapopt（APR-246）又名PRIMA-1MET，是第一个处于临床阶段的p53突变体激活剂，并能诱导细胞凋亡[26086967]。Eprenetapopt是一种前体药物，被转变为Michael acceptor methylene quinuclidinone （MQ）后与p53 蛋白的丝氨酸结合，重折叠后恢复野生p53蛋白的活性，另外MQ通过抑制 TrxR1 酶的活性和消耗谷胱甘肽来维持胞内的氧化还原平衡，具有双重作用机制。从而 Eprenetapopt 能有效的诱导肿瘤细胞死亡，还能克服对其他抗肿瘤药物的耐药性，对p53失活或突变的患者有效[26870698]。目前该药正处于临床期。
     clinical:
     - 体外研究显示，Eprenetapopt能抑制肿瘤细胞生长。在体内不同的肿瘤类型和模型中，Eprenetapopt能以p53依赖的方式诱导细胞凋亡。Eprenetapopt用于治疗恶性血液肿瘤和前列腺癌患者的研究显示，Eprenetapopt可有效的增强肿瘤细胞的凋亡，细胞周期停滞及上调TP53基因[NCT02098343，22965953]。研究显示，在p53突变的胰腺癌细胞系中，Eprenetapopt可通过重激活p53诱导细胞凋亡，在联合治疗中，Eprenetapopt可增加多种化疗药物对胰腺癌细胞系的抗肿瘤活性[24838627]。有研究表明，Eprenetapopt能够在具有突变型p53的结直肠癌细胞中强烈诱导细胞凋亡。在人类异种移植肿瘤模型中，Eprenetapopt能有效抑制结直肠癌肿瘤的生长[26452133]。一项Ib/II期试验显示，Eprenetapopt联合阿扎胞苷（azacitidine）治疗TP53突变型骨髓增生异常综合征（MDS）和少突细胞急性髓细胞白血病（AML）患者时，耐受性良好，并产生了高临床缓解率和分子缓解率[NCT03072043]。
+- variants:
+  - gene: HRAS
+    transcript: NM_005343.4
+    c_hgvs: c.437C>T
+    p_hgvs: p.A146V
+  header: HRAS：c.437C>T，p.A146V突变相应靶向药物
+  items:
+  - drug_name: 替吡法尼（Tipifarnib）、曲美替尼（Trametinib）、贝美替尼（Binimetinib）、司美替尼（Selumetinib）、索拉非尼（Sorafenib）、D3S-002、Mirdametinib+Lifirafenib、贝美替尼+阿培利司（Binimetinib+Alpelisib）
+    relation:
+    - 该样本检出HRAS基因c.437C>T，p.A146V错义突变，体外研究表明，与野生型相比，该突变具有活化作用[24224811]。替吡法尼是一种有效的，特异性法尼基转移酶抑制剂，作用于HRAS或NRAS突变细胞，具有显著的抗增殖作用效果。目前正处于临床期，FDA已将替吡法尼纳入快速通道药物。曲美替尼是MEK1/2激酶抑制剂，能够靶向抑制RAS/RAF/MEK/ERK信号通路。FDA批准曲美替尼单药用于治疗黑色素瘤，还批准曲美替尼与达拉非尼联合用于治疗黑色素瘤、非小细胞肺癌和间变性甲状腺癌；NMPA 批准曲美替尼与达拉非尼联合用于治疗黑色素瘤。贝美替尼（MEK162）是 MEK1/2的抑制剂，FDA批准贝美替尼与康奈非尼联合用于治疗BRAF V600E或 V600K 突变的不可切除或转移性黑色素瘤患者。阿培利司是PI3K的抑制剂，FDA批准阿培利司联合氟维司群用于治疗HR阳性、HER2阴性、PIK3CA突变的晚期或转移性乳腺癌的绝经后女性患者和男性患者。司美替尼是一种小分子抑制剂，可抑制 RAS/RAF/MEK/ERK信号通路下游MEK1/2的激酶活性，对携带RAS/RAF/MEK/ERK 信号通路异常激活的肿瘤特别有效。司美替尼已获FDA和NMPA批准用于治疗1型神经纤维瘤。索拉非尼是一种新型多靶向性的治疗肿瘤的口服药物，靶点包括CRAF、BRAF和BRAF突变体、KIT、FLT-3、RET、RET/PTC、VEGFR-1、VEGFR-2、VEGFR-3、PDGFR-β。FDA批准索拉非尼用于治疗肝细胞癌、肾癌以及甲状腺癌。NMPA批准索拉非尼用于治疗肝细胞癌、肾癌。D3S-002是一种ERK1/2小分子选择性抑制剂，目前处于临床期。Lifirafenib（BGB-283）是一款具有RAF单体和二聚体抑制活性的新型在研小分子激酶抑制剂。Mirdametinib是一种口服变构小分子MEK抑制剂，旨在抑制在MAPK通路中起关键作用的MEK1和MEK2。FDA批准Mirdametinib用于治疗年龄不低于2岁的1型神经纤维瘤病相关丛状神经纤维瘤（NF1-PN）肿瘤无法完全切除的成人和儿童患者。
+    clinical:
+    - 替吡法尼用于治疗携带 HRAS 突变的晚期实体瘤患者的 II 期临床试验，正在招募中[NCT04284774]。曲美替尼用于标准治疗失败后的携带 HRAS 突变黑色素瘤的后续治疗的II期临床试验，正在招募中[NCT02645149]。贝美替尼联合化疗用于治疗晚期 RAS（HRAS、NRAS 或 KRAS）阳性的转移性结直肠癌患者的 I 期临床试验，正在招募中[NCT02613650]。一项旨在评估司美替尼用于治疗携带 KRAS、BRAF、HRAS 或 NRAF 基因突变的晚期非小细胞肺癌、小细胞肺癌和胸腺恶性肿瘤患者疗效的 II 期临床试验正在进行，暂不招募患者[NCT01306045]。索拉非尼用于治疗具有 HRAS 突变或扩增的恶性实体瘤的临床 II 期试验正在招募患者[NCT02029001]。一项在携带MAPK通路突变（如RAS、RAF 和MAPKK 突变）的晚期实体瘤成人受试者中评价D3S-002单药治疗的安全性、耐受性、药代动力学和2期推荐剂量的开放标签、剂量递增1期研究正在进行中[CTR20233589]。一项Ib期开放性、剂量递增和扩展研究性临床试验，旨在评估Mirdametinib与RAF二聚体抑制剂Lifirafenib联合用于携带RAS突变、RAF突变和其他MAPK通路异常的晚期或难治性实体瘤患者的安全性、药代动力学（PK）和抗肿瘤活性研究，目前正在招募患者[NCT03905148，AACR 2023]。一项Ib期临床试验（CMEK162X2109）显示，PI3K抑制剂阿培利司（BYL719）联合MEK抑制剂贝美替尼 用于治疗RAS突变的实体瘤患者，显示了初步的安全性和有效性，包括卵巢癌患者[J Clin Oncol32:5s, 2014 (suppl; abstr 9051)]。
 references:
 - 'PMID:3670300 Identification of the principal promoter sequence of the c-H-ras transforming oncogene: deletion analysis of the 5''-flanking region by focus formation assay.'
 - PMID:7542586 Ras recruits Raf-1 to the plasma membrane for activation by tyrosine phosphorylation.
@@ -237,25 +249,31 @@ references:
 - 'PMID:15118125 EGFR mutations in lung cancer: correlation with clinical response to gefitinib therapy.'
 - PMID:15329413 EGF receptor gene mutations are common in lung cancers from "never smokers" and are associated with sensitivity of tumors to gefitinib and erlotinib.
 - PMID:15937108 The NF1 tumor suppressor critically regulates TSC2 and mTOR.
+- PMID:16261189 The diverse functions of histone lysine methylation.
 - 'PMID:16419085 PTCH mutations: distribution and analyses.'
 - PMID:16885347 MLH3 mutation in endometrial cancer.
 - 'PMID:16892081 Succinate dehydrogenase and fumarate hydratase: linking mitochondrial dysfunction and cancer.'
 - PMID:18297205 Identification of growth hormone receptor in plexiform neurofibromas of patients with neurofibromatosis type 1.
 - PMID:19047117 A phase II trial of erlotinib in combination with bevacizumab in patients with metastatic breast cancer.
 - PMID:19336573 High incidence of protein-truncating TP53 mutations in BRCA1-related breast cancer
+- PMID:19380279 Neurofibromatosis.
+- PMID:19407794 Cytoplasmic functions of the tumour suppressor p53.
 - PMID:19470762 Fumarate hydratase deficiency in renal cancer induces glycolytic addiction and hypoxia-inducible transcription factor 1alpha stabilization by glucose-dependent generation of reactive oxygen species.
 - PMID:19573811 Proteasomal and genetic inactivation of the NF1 tumor suppressor in gliomagenesis.
 - PMID:19810096 Combination of p53 codon 72 polymorphism and inactive p53 mutation predicts chemosensitivity to 5-fluorouracil in colorectal cancer.
 - PMID:21383700 p53 inhibits mRNA 3' processing through its interaction with the CstF/BARD1 complex.
 - PMID:21445611 Structural basis of fumarate hydratase deficiency.
 - PMID:21670455 Biomarker analyses and final overall survival results from a phase III, randomized, open-label, first-line study of gefitinib versus carboplatin/paclitaxel in clinically selected patients with advanced non-small-cell lung cancer in Asia (IPASS).
+- PMID:21728981 Anti-cancer peptides from ras-p21 and p53 proteins.
 - 'PMID:21775419 Hedgehog signaling: networking to nurture a promalignant tumor microenvironment.'
 - 'PMID:22263058 T790M and acquired resistance of EGFR TKI: a literature review of clinical reports.'
 - 'PMID:22285168 Erlotinib versus standard chemotherapy as first-line treatment for European patients with advanced EGFR mutation-positive non-small-cell lung cancer (EURTAC): a multicentre, open-label, randomised phase 3 trial.'
 - PMID:22753585 Phase I pharmacokinetic/pharmacodynamic study of MLN8237, an investigational, oral, selective aurora a kinase inhibitor, in patients with advanced solid tumors
+- PMID:22872685 Combination treatment in vitro with Nutlin, a small-molecule antagonist of MDM2, and pegylated interferon-α 2a specifically targets JAK2V617F-positive polycythemia vera cells.
 - 'PMID:22965953 Targeting p53 in vivo: a first-in-human study with p53-targeting compound APR-246 in refractory hematologic malignancies and prostate cancer.'
 - PMID:23816960 Phase III study of afatinib or cisplatin plus pemetrexed in patients with metastatic lung adenocarcinoma with EGFR mutations.
 - 'PMID:23883922 Erlotinib versus docetaxel as second-line treatment of patients with advanced non-small-cell lung cancer and wild-type EGFR tumours (TAILOR): a randomised controlled trial.'
+- PMID:24081332 The MLL3/MLL4 branches of the COMPASS family function as major histone H3K4 monomethylases at enhancers.
 - PMID:24224811 Kinetic mechanisms of mutation-dependent Harvey Ras activation and their relevance for the development of Costello syndrome.
 - PMID:24240169 KMT2D maintains neoplastic cell proliferation and global histone H3 lysine 4 monomethylation.
 - PMID:24368541 A loss-of-function mutation in PTCH1 suggests a role for autocrine hedgehog signaling in colorectal tumorigenesis.
@@ -266,6 +284,7 @@ references:
 - PMID:25261231 A single-arm, multicenter, safety-monitoring, phase IV study of icotinib in treating advanced non-small cell lung cancer (NSCLC).
 - PMID:25793983 Hepatocyte nuclear factor 1A (HNF1A) as a possible tumor suppressor in pancreatic cancer.
 - 'PMID:25987188 Aurora kinase A in gastrointestinal cancers: time to target.'
+- 'PMID:26007649 Gene target specificity of the Super Elongation Complex (SEC) family: how HIV-1 Tat employs selected SEC members to activate viral transcription.'
 - PMID:26086967 APR-246 overcomes resistance to cisplatin and doxorubicin in ovarian cancer cells.
 - PMID:26452133 PRIMA-1met (APR-246) inhibits growth of colorectal cancer cells with different p53 status through distinct mechanisms
 - PMID:26870698 Targeting of Mutant p53 and the Cellular Redox Balance by APR-246 as a Strategy for Efficient Cancer Therapy.
@@ -277,9 +296,11 @@ references:
 - PMID:27601554 Phase I Study Evaluating WEE1 Inhibitor AZD1775 As Monotherapy and in Combination With Gemcitabine, Cisplatin, or Carboplatin in Patients With Advanced Solid Tumors.
 - PMID:27750091 Hedgehog signaling in the stomach.
 - PMID:28196407 Comprehensive genomic and phenotypic characterization of germline FH deletion in hereditary leiomyomatosis and renal cell carcinoma.
+- PMID:28637487 The NF1 somatic mutational landscape in sporadic human cancers.
 - PMID:28841389 Osimertinib As First-Line Treatment of EGFR Mutation-Positive Advanced Non-Small-Cell Lung Cancer.
 - 'PMID:28958502 Dacomitinib versus gefitinib as first-line treatment for patients with EGFR-mutation-positive non-small-cell lung cancer (ARCHER 1050): a randomised, open-label, phase 3 trial.'
 - PMID:28978051 Mutational status of TP53 defines the efficacy of Wee1 inhibitor AZD1775 in KRAS-mutant non-small cell lung cancer.
+- 'PMID:30562755 Loss of Tumor Suppressor Gene Function in Human Cancer: An Overview.'
 - PMID:30665488 Microsatellite Instability Predicts Response to Anti-PD1 Immunotherapy in Metastatic Melanoma.
 - PMID:30755439 Combined Aurora Kinase A (AURKA) and WEE1 Inhibition Demonstrates Synergistic Antitumor Effect in Squamous Cell Carcinoma of the Head and Neck.
 - 'PMID:30975627 Erlotinib plus bevacizumab versus erlotinib alone in patients with EGFR-positive advanced non-squamous non-small-cell lung cancer (NEJ026): interim analysis of an open-label, randomised, multicentre, phase 3 trial.'

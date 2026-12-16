@@ -254,6 +254,45 @@ targeted_drug_rules:
         - type: "pubmed"
           id: "PMID:37053535"
           url: "https://pubmed.ncbi.nlm.nih.gov/37053535/"
+    # 只限本位点、本转录本、588 项目：报告组 12-02 终版 2.1 表该位点药物列 8 项 C 级药物原样转录
+    # （含顺序）。取代原 review_only 条目 lung_hras_a146v_tipifarnib，其证据提示保留在 evidence_caveat。
+    - rule_id: "lung588_hras_a146v_report_group_final_1202"
+      panels: ["lung_588_pdl1"]
+      gene: "HRAS"
+      transcript: "NM_005343.4"
+      c_hgvs: "c.437C>T"
+      p_hgvs: "p.A146V"
+      variant_level: ["Ⅱ类"]
+      benefit_drugs:
+        - "曲美替尼（C）"
+        - "贝美替尼（C）"
+        - "司美替尼（C）"
+        - "替吡法尼（C）"
+        - "索拉非尼（C）"
+        - "D3S-002（C）"
+        - "Mirdametinib+Lifirafenib（C）"
+        - "贝美替尼+阿培利司（C）"
+      caution_drugs: ["--"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final_c_level"
+      evidence_as_of: "2026-12-02"
+      cancer_scope: "lung_cancer_hras_a146v_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      evidence_caveat: "替吡法尼依据（PMID 33750196）为头颈部鳞癌研究，不能单独确定本肺癌位点的用药关系；本条仅按报告组 12-02 终版转录该位点药物列。"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_final"
+        reviewed_at: "2026-12-02"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_final"
+          id: "report-group-final-20261202-table-2-1"
+        - type: "pubmed"
+          id: "PMID:33750196"
+          url: "https://pubmed.ncbi.nlm.nih.gov/33750196/"
     # 只限本位点、本转录本、588 项目：报告组 12-09 修改版终稿（12-16 收到 Word 原件）
     # 「靶向药物相关体细胞变异用药提示」与 2.1 表该位点药物列一致，45 项原样转录（含证据等级与顺序）。
     # 取代原 review_only 条目 lung_egfr_l861q_afatinib。不外推到 EGFR 其他位点或 329。
@@ -421,18 +460,4 @@ approved_drug_rows: []
 
 # Source-review metadata only. Never loaded by the treatment rule engine.
 # Normalized HGVS keys follow the output of format_variant_site.
-review_only_associations:
-  - gene: HRAS
-    review_id: lung_hras_a146v_tipifarnib
-    evidence_scope: other_cancer
-    reviewed_on: "2026-12-15"
-    transcript: NM_005343.4
-    c_hgvs: c.437C>T
-    p_hgvs: p.A146V
-    variant_level: ["Ⅱ类"]
-    source: "12 月 2 日客户终版 · 靶向药物小结"
-    candidate: "替吡法尼"
-    citation: "PMID 33750196"
-    url: "https://pubmed.ncbi.nlm.nih.gov/33750196/"
-    reason: "该研究针对头颈部鳞癌，不能据此确定本肺癌位点的用药关系。"
-    runtime_eligible: false
+review_only_associations: []

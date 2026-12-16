@@ -544,13 +544,24 @@ def test_review_selectors_cannot_match_a_prefix_or_conflicting_structured_input(
 
 def test_exact_literature_review_does_not_populate_treatment_columns():
     from reportgen.panels.loader import load_panel_package
+    from reportgen.rules.lung_final import _add_summary_rows, _attach_review_sources
     from reportgen.rules.schema import load_rule_yaml
 
     package = load_panel_package(PANEL, project_root=ROOT)
     catalog = load_rule_yaml(package.resolve_rule_file("drugs"))["review_only_associations"]
-    # EGFR L861Q 已由报告组修改版终稿给出用药，转为精确位点规则，不再留在待核对清单。
-    assert {r["gene"] for r in catalog} == {"HRAS"}
-    for item in catalog:
+    # EGFR L861Q、HRAS A146V 已按报告组终稿转为精确位点规则，待核对清单为空；
+    # 下面用合成的其他癌种条目继续锁住“只标注、不给药”。
+    assert catalog == []
+    contract = load_rule_yaml(
+        package.resolve_rule_file("clinical_context"))["clinical_context_contract"]
+    synthetic = {
+        "gene": "SYN", "review_id": "synthetic_other_cancer", "evidence_scope": "other_cancer",
+        "reviewed_on": "2026-12-16", "transcript": "NM_000000.1", "c_hgvs": "c.100A>T",
+        "p_hgvs": "p.K34*", "variant_level": ["Ⅱ类"], "source": "synthetic",
+        "candidate": "合成药", "citation": "PMID 1", "url": "https://example.invalid/1",
+        "reason": "synthetic", "runtime_eligible": False,
+    }
+    for item in [synthetic]:
         site = f"{item['c_hgvs']},\n{item['p_hgvs']}"
         cases = [(item["transcript"], True), ("", False), ("NM_000000.0", False)]
         for transcript, expected in cases:
@@ -560,7 +571,8 @@ def test_exact_literature_review_does_not_populate_treatment_columns():
                 "gene_class": "Ⅱ类", "locus": site,
             }
             data.set_table("variants_2_1", [row])
-            apply_lung_final_layout(data, base_path=str(ROOT), panel_package=package)
+            _add_summary_rows(data, base_path=str(ROOT), brand_display={})
+            _attach_review_sources(data, {"review_only_associations": [item]}, contract)
             gap = data.get_table("targeted_evidence_gaps")[0]
             sources = gap.get("review_sources") or []
             assert bool(sources) == expected
@@ -960,7 +972,8 @@ def _group_part3_rules():
     }
 
 
-def _group_part3_data(*, part2_drugs="甲药（A）\n乙药（C）\n丙药（C）", transcript="NM_005228.5"):
+def _group_part3_data(*, part2_drugs="甲药（A）\n乙药（C）\n丙药（C）", transcript="NM_005228.5",
+                      placeholder=False):
     data = ReportData()
     data.set_table("variants", [{"gene": "EGFR", "transcript": transcript, "cHGVS": "c.1A>T",
                                  "pHGVS": "p.M1L", "benefit_drugs": part2_drugs}])
@@ -981,7 +994,10 @@ def _group_part3_data(*, part2_drugs="甲药（A）\n乙药（C）\n丙药（C�
          "mutation_analysis": "结直肠癌旧段落。因此，该突变为致病突变。",
          "mutation_narrative": "结直肠癌旧段落。因此，该突变为致病突变。"},
     ])
-    data.set_table("drug_analysis_sections", [])
+    data.set_table("drug_analysis_sections", [{
+        "gene": "EGFR", "c_hgvs": "c.1A>T", "p_hgvs": "p.M1L", "drug_type": "benefit",
+        "drug_name": "甲药（A）\n【待报告组审】", "relation": "占位。", "clinical": "占位。",
+    }] if placeholder else [])
     data.set_field("reference_lookup", {"pmid": {}, "trial": {}, "other": []})
     return data
 
@@ -1006,6 +1022,12 @@ def test_report_group_part3_applies_only_to_exact_loci_and_reviewed_reuse():
     assert block["clinical"] == "临床段一。\n临床段二。"
     assert data.get_field("reference_lookup")["pmid"]["123"] == "PMID:123 Example title."
     assert applied["inserted_blocks"] == 1 and applied["analyses"] == 1
+
+    # 桥接层的“待报告组审”占位块由报告组原文取代。
+    data = _group_part3_data(placeholder=True)
+    apply_report_group_part3(data, _group_part3_rules())
+    (block,) = data.get_table("drug_analysis_sections")
+    assert block["relation"] == "关联段。" and "【待报告组审】" not in block["drug_name"]
 
     # 转录本不同、或用药块列了第二部分没有的药，都不生效。
     for kwargs in ({"transcript": "NM_000000.1"}, {"part2_drugs": "甲药（A）"}):
@@ -1047,4 +1069,19 @@ def test_report_group_part3_rule_is_verbatim_scoped_and_cited():
     cited = {x for b in re.findall(r"\[([^\]]+)\]", text)
              for x in re.split(r"[，,、;；\s]+", b) if re.fullmatch(r"\d{6,9}", x)}
     listed = {re.match(r"PMID:(\d+)", ref).group(1) for ref in rules["references"]}
-    assert cited == listed
+    assert cited <= listed
+
+
+def test_final_layout_shows_frequency_as_excel_value():
+    from reportgen.rules.lung_final import _excel_frequency_display
+
+    data = ReportData()
+    data.set_table("variants_2_1", [{"af_pct": "0.70"}, {"af_pct": "23.13"}, {"af_pct": "10"}])
+    data.set_table("gene_knowledge_sections", [{
+        "header": "HRAS：c.437C>T，p.A146V；0.70%",
+        "mutation_desc": "……此突变在样本中的突变丰度为0.70%。",
+    }])
+    _excel_frequency_display(data)
+    assert [r["af_pct"] for r in data.get_table("variants_2_1")] == ["0.7", "23.13", "10"]
+    (row,) = data.get_table("gene_knowledge_sections")
+    assert row["header"].endswith("；0.7%") and row["mutation_desc"].endswith("丰度为0.7%。")

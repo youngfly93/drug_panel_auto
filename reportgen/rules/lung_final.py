@@ -358,6 +358,9 @@ def apply_report_group_part3(data: ReportData, rules: dict) -> dict:
         loci = frozenset(_locus(v["gene"], v["transcript"], v["c_hgvs"], v["p_hgvs"]) for v in block["variants"])
         items = {_norm(item["drug_name"]): item for item in block["items"]}
         matched = [r for r in rows if r.get("drug_type", "benefit") == "benefit" and row_loci(r) == loci]
+        # 桥接层给无知识库药物块的位点插的“待报告组审”占位块，可由报告组原文取代。
+        placeholders = [r for r in matched if "【待报告组审】" in str(r.get("drug_name") or "")]
+        matched = [r for r in matched if r not in placeholders]
         for row in matched:
             item = items.get(_norm(row.get("drug_name")))
             if item:
@@ -373,6 +376,7 @@ def apply_report_group_part3(data: ReportData, rules: dict) -> dict:
         if not offered or not all(names and set(names) <= offered for names in listed):
             continue
         first = block["variants"][0]
+        rows = [r for r in rows if not any(r is p for p in placeholders)]
         for item in block["items"]:
             rows.append({
                 "gene": first["gene"], "c_hgvs": source.get("cHGVS"), "p_hgvs": source.get("pHGVS"),
@@ -396,10 +400,25 @@ def apply_report_group_part3(data: ReportData, rules: dict) -> dict:
         for ref in rules.get("references") or []:
             found = re.match(r"PMID\s*[:：]?\s*0*(\d+)", str(ref))
             if found:
-                pmids.setdefault(found.group(1), str(ref))
+                # 终稿参考文献原文（只写标题）优先于知识库条目（带期刊、年份）。
+                pmids[found.group(1)] = str(ref)
     data.set_field("part3_report_group_paragraphs", report_group_paragraphs(rules))
     data.set_field("part3_report_group_applied", applied)
     return applied
+
+
+def _excel_frequency_display(data: ReportData) -> None:
+    """报告组终稿按 Excel 原值显示丰度（0.7%），不补两位小数的尾零（0.70%）。"""
+    trim = re.compile(r"(\d+\.\d)0(?=%|$)")
+    for row in data.get_table("variants_2_1") or []:
+        if isinstance(row.get("af_pct"), str):
+            row["af_pct"] = trim.sub(r"\1", row["af_pct"])
+    sections = data.get_table("gene_knowledge_sections") or []
+    for row in sections:
+        if isinstance(row.get("header"), str):
+            row["header"] = re.sub(r"(；\d+\.\d)0%$", r"\1%", row["header"])
+        if isinstance(row.get("mutation_desc"), str):
+            row["mutation_desc"] = re.sub(r"(丰度为\d+\.\d)0%", r"\1%", row["mutation_desc"])
 
 
 def load_report_group_part3(panel_package) -> dict:
@@ -439,6 +458,9 @@ def apply_lung_final_layout(
     )
     _check_diagnosis(data)
     _attach_review_sources(data, rules, contract)
+    _excel_frequency_display(data)
+    # 报告组终稿参考文献按正文首次引用顺序排列，统一写作“PMID: 编号”。
+    data.set_field("reference_section_display", {"order": "appearance", "pmid_prefix": "PMID: "})
     sample = str(data.get_field("sample_type") or "").strip()
     parts = [x.strip() for x in re.split(r"[,，、;；]", sample) if x.strip()]
     aliases = {"石蜡包埋组织": "组织", "外周血": "血液"}
