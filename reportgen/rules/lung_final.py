@@ -200,7 +200,73 @@ def _check_diagnosis(data: ReportData) -> None:
         ))
 
 
-def apply_lung_final_layout(data: ReportData, *, base_path: str, panel_package=None) -> None:
+def _dash(value) -> str:
+    return str(value or "").strip() or "-"
+
+
+def _ct1000_default_label(drug: str) -> str:
+    match = re.match(r"^(.*?)[（(](.*?)[）)]?\s*$", drug)
+    return f"{match.group(2).strip()}{match.group(1).strip()}" if match else drug
+
+
+def apply_ct1000_detail(data: ReportData, summaries: list, rules: dict) -> None:
+    """终稿 4.3：按 Ct1000 原行出化疗药物表，并按药块标记写“结果解析”。"""
+    labels = {
+        tuple(_dash(r[name]) for name in ("drug", "annotation", "rs", "gene")): r["label"]
+        for r in rules.get("row_labels") or []
+    }
+    level_labels = rules.get("level_labels") or {}
+    if rules.get("irinotecan_drug_display"):
+        for row in data.get_table("irinotecan_safety_rows") or []:
+            row["drug"] = rules["irinotecan_drug_display"]
+    for table in rules.get("tables") or []:
+        collection = table["collection"]
+        blocks = [
+            item for item in summaries or []
+            if isinstance(item, dict) and item.get("source_drug") in table["source_drugs"]
+        ]
+        data.set_field(f"{collection}_analysis", "")
+        if not blocks:
+            if not data.has_table(collection):
+                data.set_table(collection, [])
+            continue
+        rows, seen, previous = [], set(), None
+        for block in blocks:
+            for row in block.get("rows") or []:
+                # 读表时“-”会被当作空值；终稿空位一律显示“-”。
+                key = tuple(_dash(row.get(name)) for name in (
+                    "drug", "annotation", "rs", "gene", "level", "genotype", "result"))
+                if key in seen:
+                    continue
+                seen.add(key)
+                label = labels.get(key[:4]) or _ct1000_default_label(key[0])
+                rows.append({
+                    "DrugDisplay": "" if label == previous else label,
+                    "DrugMerge": "continue" if label == previous else "restart",
+                    "Gene": key[3], "Locus": key[2], "Level": key[4],
+                    "Genotype": key[5], "Result": key[6],
+                })
+                previous = label
+        data.set_table(collection, rows)
+        parts = []
+        for code_key, prefix in (("efficacy_code", "药物敏感性可能"), ("toxicity_code", "毒副作用风险可能")):
+            values = []
+            for block in blocks:
+                value = level_labels.get(str(block.get(code_key) or ""))
+                if value and value not in values:
+                    values.append(value)
+            if values:
+                parts.append(prefix + "/".join(values))
+        if parts:
+            data.set_field(
+                f"{collection}_analysis",
+                f"{table['intro']}提示您在接受{table['title']}化合物治疗时，{'，'.join(parts)}。",
+            )
+
+
+def apply_lung_final_layout(
+    data: ReportData, *, base_path: str, panel_package=None, ct1000_summaries=None,
+) -> None:
     rules = {}
     contract = {}
     pdl1_display: dict = {}
@@ -216,6 +282,10 @@ def apply_lung_final_layout(data: ReportData, *, base_path: str, panel_package=N
         if pdl1_raw.get("panel_id") != panel_package.panel_id:
             raise ValueError("PD-L1 合同与项目不一致")
         pdl1_display = dict(pdl1_raw.get("final_template_display") or {})
+        chemo = load_rule_yaml(panel_package.resolve_rule_file("chemotherapy_detail"))
+        if chemo.get("panel_id") != panel_package.panel_id:
+            raise ValueError("化疗明细与项目不一致")
+        apply_ct1000_detail(data, ct1000_summaries or [], chemo)
     _add_summary_rows(
         data, base_path=base_path,
         brand_display=rules.get("drug_rules", {}).get("brand_display", {}),

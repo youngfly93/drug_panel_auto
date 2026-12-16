@@ -104,10 +104,10 @@ default_template: "lung_588_pdl1_final_v2"
 templates:
   - id: "lung_588_pdl1_final_v2"
     file: "templates/lung_588_pdl1_final_v2.docx"
-    version: "0.6.0-review.1"
+    version: "0.6.1-review.1"
     status: "pilot"
     description: >
-      Report-group final template (2026-12-02, LZ261351 final report) distilled
+      Report-group final template (2026-12-02) distilled
       by scripts/build_lung588_final_template.py. Fixed template text, tables
       and page breaks are kept verbatim; only case-specific regions are fields.
     processors:
@@ -179,6 +179,7 @@ rules:
   report_text: "rules/report_text.yaml"
   biomarkers: "rules/biomarkers.yaml"
   guideline_tables: "rules/guideline_tables.yaml"
+  chemotherapy_detail: "rules/chemotherapy_detail.yaml"
   drugs: "rules/drugs.yaml"
   pdl1_product_contract: "rules/pdl1_product_contract.yaml"
   clinical_context: "rules/clinical_context.yaml"

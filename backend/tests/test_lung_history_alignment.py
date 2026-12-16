@@ -574,6 +574,7 @@ def test_ct1000_parser_keeps_source_gene_order_and_explicit_ratings():
     )
 
     rows = ExcelReader._extract_ct1000_summaries(frame)
+    assert [row.pop("rows")[0]["rs"] for row in rows] == ["rs1", "rs3"]
 
     assert rows == [
         {

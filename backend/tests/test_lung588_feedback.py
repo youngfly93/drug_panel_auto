@@ -28,8 +28,9 @@ from reportgen.core.report_generator import (
 from reportgen.core.report_summary import build_report_summary
 from reportgen.core.template_renderer import TemplateRenderer
 from reportgen.models.report_data import ReportData
-from reportgen.rules.lung_final import apply_lung_final_layout
+from reportgen.rules.lung_final import apply_ct1000_detail, apply_lung_final_layout
 from reportgen.rules.pdl1 import apply_ihc_record
+from reportgen.rules.schema import load_rule_yaml
 
 from app.api import report as report_api
 from app.models.task import Task
@@ -878,3 +879,61 @@ def test_guideline_and_nccn_labels_follow_report_group_originals(tmp_path):
     assert results[(PANEL, TEMPLATE.stem)] == "c.2582T>A，p.L861Q"
     assert results[(PANEL, "")] == "c.2582T>A,p.L861Q"
     assert results[("lung_329_pdl1", TEMPLATE.stem)] == "c.2582T>A,p.L861Q"
+
+
+def _ct1000_rows(drug, *rows):
+    keys = ("annotation", "rs", "gene", "level", "genotype", "result")
+    return [{"drug": drug, **dict(zip(keys, row))} for row in rows]
+
+
+def test_final_chemo_tables_follow_ct1000_rows_labels_and_marker_analysis():
+    rules = load_rule_yaml(ROOT / "panels" / PANEL / "rules" / "chemotherapy_detail.yaml")
+    assert len(rules["tables"]) == 32 and len(rules["row_labels"]) == 104
+    cis = "顺铂（cisplatin）"
+    summaries = [
+        {"source_drug": cis, "efficacy_code": "H", "toxicity_code": "H", "rows": _ct1000_rows(
+            cis,
+            ("cisplatin,Neoplasms,Osteosarcoma,Testicular Neoplasms and Urinary Bladder Neoplasms",
+             "rs2228001", "XPC", "1B", "GT", "相比TT基因型，毒副作用风险可能较高"),
+            ("cisplatin,oxaliplatin and Neoplasms", "", "GSTM1", "2B", "non-null/null", "示例"),
+        )},
+        {"source_drug": "他莫昔芬（tamoxifen）", "efficacy_code": "L", "toxicity_code": "H",
+         "rows": _ct1000_rows("他莫昔芬（tamoxifen）", ("新注释", "rs1", "CYP2D6", "", "AA", ""))},
+        {"source_drug": "他莫昔芬（tamoxifen）", "efficacy_code": "H", "toxicity_code": "H",
+         "rows": _ct1000_rows("他莫昔芬（tamoxifen）", ("新注释", "rs1", "CYP2D6", "", "AA", ""))},
+    ]
+    data = ReportData()
+    data.set_table("drug_kabo", [{"DrugDisplay": "卡铂", "Gene": "旧CtDrug行"}])
+    data.set_table("irinotecan_safety_rows", [{"drug": "伊立替康剂量安全性"}])
+    apply_ct1000_detail(data, summaries, rules)
+
+    shunbo = data.get_table("drug_shunbo")
+    assert [(r["DrugDisplay"], r["DrugMerge"], r["Locus"]) for r in shunbo] == [
+        ("cisplatin顺铂", "restart", "rs2228001"), ("", "continue", "-"),
+    ]
+    assert data.get_field("drug_shunbo_analysis").endswith(
+        "根据基因检测结果， 提示您在接受顺铂化合物治疗时，"
+        "药物敏感性可能较高，毒副作用风险可能较高。"
+    )
+    # 重复药块只出一次；未登记注释回退为“英文名+中文名”；空位显示“-”；两个标记都列出。
+    tam = data.get_table("drug_tamoxifen")
+    assert [(r["DrugDisplay"], r["Level"], r["Result"]) for r in tam] == [
+        ("tamoxifen他莫昔芬", "-", "-"),
+    ]
+    assert data.get_field("drug_tamoxifen_analysis").endswith(
+        "药物敏感性可能较低/较高，毒副作用风险可能较高。"
+    )
+    # 没有 Ct1000 的药保留原表、不出结果解析；新增的两张表为空循环。
+    assert data.get_table("drug_kabo")[0]["Gene"] == "旧CtDrug行"
+    assert data.get_field("drug_kabo_analysis") == ""
+    assert data.get_table("drug_temozolomide") == []
+    assert data.get_table("irinotecan_safety_rows")[0]["drug"] == "伊立替康"
+
+
+def test_pdl1_summary_keeps_colon_before_comparators():
+    data = ReportData()
+    data.set_field("pdl1_result", "阴性")
+    data.set_field("pdl1_tps_display", "<1%")
+    data.set_field("pdl1_cps_display", "1")
+    apply_final_report_display_fields(data)
+    assert data.get_field("pdl1_summary_display") == "阴性\n（TPS：＜1%；CPS：1）"

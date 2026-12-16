@@ -191,10 +191,10 @@ def test_lung588_review_candidate_contract_freezes_default_template(tmp_path):
     assert identity == {
         "panel_id": "lung_588_pdl1",
         "template_id": "lung_588_pdl1_final_v2",
-        "version": "0.6.0-review.1",
+        "version": "0.6.1-review.1",
         "status": "pilot",
         "filename": "lung_588_pdl1_final_v2.docx",
-        "sha256": "03e75ef29e40264c345d7f8f7607dd39a2b30a0466059c5a5adee8affe846942",
+        "sha256": "87bac39282f30c5c7910f280995ce1260e9d7a25303e7f5ebe11c8cb4adf9d78",
         "is_default": True,
     }
     assert contract["lifecycle"]["clinical_release_status"] == "blocked"
@@ -412,7 +412,11 @@ def test_lung588_template_is_hardened_and_byte_reproducible(tmp_path):
         document_xml = archive.read("word/document.xml")
     xml_visible = re.sub(rb"<[^>]+>", b"", document_xml).decode("utf-8", "ignore")
     assert "肺癌588基因+PD-L1检测项目" in "".join(xml_visible.split())
-    assert document_xml.count(b"{%tr for row in drug_") == 30
+    assert document_xml.count(b"{%tr for row in drug_") == 32
+    # 4.3 的 32 张药物表：首列逐行合并、表尾按需出“结果解析”（报告组 12-09 修改版）。
+    assert document_xml.count(b"{{ row.DrugMerge or 'restart' }}") == 32
+    assert document_xml.count(b"_analysis %}") == 32
+    assert "项目编码：" in visible and "样本编号" not in visible
 
     template = DocxTemplate(str(TEMPLATE))
     context = {
@@ -1254,7 +1258,7 @@ def test_lung588_generation_without_pdl1_or_image_creates_review_draft(tmp_path)
     assert result["qa_status"] == "WARN"
     assert result["template_identity"]["template_id"] == ("lung_588_pdl1_final_v2")
     assert result["template_identity"]["sha256"] == (
-        "03e75ef29e40264c345d7f8f7607dd39a2b30a0466059c5a5adee8affe846942"
+        "87bac39282f30c5c7910f280995ce1260e9d7a25303e7f5ebe11c8cb4adf9d78"
     )
     assert result["report_summary"]["template"]["id"] == ("lung_588_pdl1_final_v2")
     assert any("PD-L1逐病例结果" in warning for warning in result["warnings"])

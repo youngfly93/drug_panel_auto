@@ -352,8 +352,9 @@ def apply_final_report_display_fields(
         )
     else:
         def _fmt(label: str, value: str) -> str:
+            # 报告组 12-09 修改版统一写“TPS：＜1%；CPS：1”，比较符前也保留冒号。
             value = value.replace("<", "＜").replace(">", "＞")
-            return f"{label}{value}" if value[:1] in "＜＞≥≤" else f"{label}：{value}"
+            return f"{label}：{value}"
 
         parts = []
         if tps and tps != "未提供":
@@ -1212,6 +1213,7 @@ class ReportGenerator:
             apply_lung_final_layout(
                 state.report_data, base_path=str(Path(self.config_dir).parent),
                 panel_package=state.panel_package,
+                ct1000_summaries=state.excel_data.get_table_data("Ct1000_summary"),
             )
         self._apply_clinical_diagnosis_for_display(state.report_data)
         self.logger.log_event(

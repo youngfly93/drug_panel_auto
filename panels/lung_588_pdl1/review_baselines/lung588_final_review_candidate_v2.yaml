@@ -21,9 +21,9 @@ privacy:
 
 template:
   id: "lung_588_pdl1_final_v2"
-  version: "0.6.0-review.1"
+  version: "0.6.1-review.1"
   status: "pilot"
-  sha256: "03e75ef29e40264c345d7f8f7607dd39a2b30a0466059c5a5adee8affe846942"
+  sha256: "87bac39282f30c5c7910f280995ce1260e9d7a25303e7f5ebe11c8cb4adf9d78"
   structure:
     table_count: 70
     section_count: 5
