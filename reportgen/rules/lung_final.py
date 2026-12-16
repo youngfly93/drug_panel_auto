@@ -65,6 +65,13 @@ def _add_summary_rows(data: ReportData, *, base_path: str, brand_display: dict) 
     data.set_table("targeted_summary_rows", rows)
     data.set_table("targeted_evidence_gaps", gaps)
     data.set_table("variants_2_1", sorted(details, key=_priority))
+    # 第三部分基因解析与 2.1 表同序：有 A 级药物的基因排在前面（报告组 12-09 修改版终稿）。
+    a_genes = {row.get("gene") for row in rows if _priority(row) == 0}
+    sections = data.get_table("gene_knowledge_sections") or []
+    if a_genes and sections:
+        data.set_table("gene_knowledge_sections", sorted(
+            sections, key=lambda section: 0 if section.get("gene") in a_genes else 1,
+        ))
     summary, warnings = _build_targeted_drug_brand_summary_result(
         [{key: row.get(key + "_full") or row.get(key)
           for key in ("benefit_drugs", "caution_drugs")} for row in rows],
@@ -284,7 +291,12 @@ def revise_reference_columns(rows: list[dict], revision: dict) -> list[dict]:
         if key in indexed or not refs.get(key) or "result" in row or "检测结果" in row:
             raise ValueError(f"固定参考表 {key} 行重复、缺少来源或带入预填检测结果")
         indexed[key] = dict(row)
+    separator = revision.get("result_hgvs_separator")
+    if separator not in (None, ",", "，"):
+        raise ValueError("固定参考表检测结果分隔符只能是半角或全角逗号")
     for row in indexed.values():
         if row.get("result_mode") == "fusion":
             row["require_fusion_source"] = True
+        if separator:
+            row["result_hgvs_separator"] = separator
     return list(indexed.values())

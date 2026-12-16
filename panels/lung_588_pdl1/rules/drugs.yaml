@@ -1,8 +1,8 @@
 schema_version: "1.0"
 panel_id: "lung_588_pdl1"
 rule_id: "drugs"
-version: "0.4.2"
-updated: "2026-12-15"
+version: "0.4.3"
+updated: "2026-12-16"
 status: "pilot"
 description: >
   Exact-event lung treatment policy plus gene-level C/D drug rows transcribed
@@ -33,7 +33,36 @@ drug_rules:
   brand_lookup_source: "config/drug_brands.yaml"
   # Names only. This display overlay cannot introduce therapy rows or approval claims.
   brand_display:
-    order: ["曲美替尼", "贝美替尼", "司美替尼", "替吡法尼", "索拉非尼", "Mirdametinib", "奥拉帕利", "阿培利司"]
+    # 12-02 终版与 12-09 修改版两份报告组原件的商品名顺序合并（两份各自的相对顺序都保持不变）。
+    order: ["阿法替尼", "奥希替尼", "厄洛替尼", "达可替尼", "吉非替尼", "盐酸埃克替尼",
+            "甲磺酸阿美替尼", "甲磺酸伏美替尼", "甲磺酸贝福替尼", "芦康沙妥珠单抗", "德达博妥单抗",
+            "马来酸美凡厄替尼", "埃万妥单抗", "兰泽替尼", "盐酸佐利替尼", "甲磺酸氘申艾替尼",
+            "伦康依隆妥单抗", "舒沃替尼", "苹果酸法米替尼", "依维莫司", "替西罗莫司",
+            "曲美替尼", "贝美替尼", "司美替尼", "替吡法尼", "索拉非尼", "Mirdametinib",
+            "奥拉帕利", "阿培利司", "贝伐珠单抗", "雷莫西尤单抗", "西妥昔单抗", "阿贝西利"]
+    # 只在本项目生效的商品名（共享 config/drug_brands.yaml 不改，避免影响结直肠癌等项目）。
+    # 原样转录报告组 12-09 修改版终稿「上表涉及的已上市的药物名称及对应的商品名称」。
+    brands_source: "report_group_revised_final_20261209_targeted_brand_note"
+    brands:
+      奥希替尼: "泰瑞沙"
+      达可替尼: "多泽润"
+      吉非替尼: "易瑞沙"
+      盐酸埃克替尼: "凯美纳"
+      甲磺酸阿美替尼: "阿美乐"
+      甲磺酸伏美替尼: "艾弗沙"
+      甲磺酸贝福替尼: "赛美纳"
+      芦康沙妥珠单抗: "佳泰莱"
+      德达博妥单抗: "达卓优"
+      马来酸美凡厄替尼: "迈瑞东"
+      埃万妥单抗: "锐珂"
+      兰泽替尼: "LECLAZA"
+      盐酸佐利替尼: "泽瑞尼"
+      甲磺酸氘申艾替尼: "卡达沙"
+      伦康依隆妥单抗: "宜泽康"
+      舒沃替尼: "舒沃哲"
+      苹果酸法米替尼: "艾比特"
+      贝伐珠单抗: "安维汀"
+      雷莫西尤单抗: "希冉择"
     aliases:
       替吡法尼:
         name: ZARNESTRA
@@ -225,6 +254,85 @@ targeted_drug_rules:
         - type: "pubmed"
           id: "PMID:37053535"
           url: "https://pubmed.ncbi.nlm.nih.gov/37053535/"
+    # 只限本位点、本转录本、588 项目：报告组 12-09 修改版终稿（12-16 收到 Word 原件）
+    # 「靶向药物相关体细胞变异用药提示」与 2.1 表该位点药物列一致，45 项原样转录（含证据等级与顺序）。
+    # 取代原 review_only 条目 lung_egfr_l861q_afatinib。不外推到 EGFR 其他位点或 329。
+    - rule_id: "lung588_egfr_l861q_report_group_revised_final"
+      panels: ["lung_588_pdl1"]
+      gene: "EGFR"
+      transcript: "NM_005228.5"
+      c_hgvs: "c.2582T>A"
+      p_hgvs: "p.L861Q"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "阿法替尼（A）"
+        - "奥希替尼（A）"
+        - "厄洛替尼（A）"
+        - "达可替尼（A）"
+        - "吉非替尼（A）"
+        - "盐酸埃克替尼（A）"
+        - "甲磺酸阿美替尼（A）"
+        - "甲磺酸伏美替尼（A）"
+        - "甲磺酸贝福替尼（A）"
+        - "厄洛替尼+贝伐珠单抗（A）"
+        - "芦康沙妥珠单抗（A）"
+        - "德达博妥单抗（A）"
+        - "奥希替尼+贝伐珠单抗（C）"
+        - "马来酸美凡厄替尼（C）"
+        - "埃万妥单抗+兰泽替尼（C）"
+        - "兰泽替尼（C）"
+        - "马来酸苏特替尼（C）"
+        - "厄洛替尼+雷莫西尤单抗（C）"
+        - "HS-10241+甲磺酸阿美替尼（C）"
+        - "MCLA-129+甲磺酸贝福替尼（C）"
+        - "Alisertib+奥希替尼（C）"
+        - "Pelcitoclax+奥希替尼（C）"
+        - "Patritumab Deruxtecan（C）"
+        - "盐酸佐利替尼（C）"
+        - "TQB3804（C）"
+        - "EMB01（C）"
+        - "甲磺酸氘申艾替尼（C）"
+        - "甲磺酸贝福替尼+盐酸埃克替尼（C）"
+        - "马来酸艾维替尼（C）"
+        - "TRX-221（C）"
+        - "PLB1004（C）"
+        - "伦康依隆妥单抗（C）"
+        - "伦康依隆妥单抗+奥希替尼（C）"
+        - "JMT101+奥希替尼（C）"
+        - "舒沃替尼+AZD4205（C）"
+        - "舒沃替尼+贝伐珠单抗（C）"
+        - "阿法替尼+西妥昔单抗（C）"
+        - "芦康沙妥珠单抗+奥希替尼（C）"
+        - "芦康沙妥珠单抗+KL-A167（C）"
+        - "MCLA-129（C）"
+        - "FWD1509 MsOH（C）"
+        - "SHR-A2009（C）"
+        - "苹果酸法米替尼+甲磺酸阿美替尼（C）"
+        - "甲磺酸贝福替尼+贝伐珠单抗（C）"
+        - "伦康依隆妥单抗+甲磺酸阿美替尼（C）"
+      caution_drugs: ["--"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_revised_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final_a_and_c_level"
+      evidence_as_of: "2026-12-09"
+      cancer_scope: "lung_cancer_egfr_l861q_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      # NCCN 将 L861Q 列为 EGFR 敏感突变（一线首选阿法替尼、奥希替尼）；其余 A/C 分级是报告组的判定，按原文转录。
+      evidence_caveat: "证据等级与药物范围按报告组修改版终稿转录；美国说明书对阿法替尼的一线适用条件见 DailyMed GILOTRIF 1.1 节。"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_revised_final"
+        reviewed_at: "2026-12-09"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_revised_final"
+          id: "wechat-20261209-revised-final-targeted-summary"
+        - type: "regulatory_label"
+          authority: "FDA"
+          id: "US-DailyMed-GILOTRIF"
+          url: "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=fd638e5e-8032-e7ca-0179-95e96ab5d387"
     - rule_id: "lung_braf_v600e_regulatory_combinations"
       panels: ["lung_329_pdl1", "lung_588_pdl1"]
       gene: "BRAF"
@@ -327,28 +435,4 @@ review_only_associations:
     citation: "PMID 33750196"
     url: "https://pubmed.ncbi.nlm.nih.gov/33750196/"
     reason: "该研究针对头颈部鳞癌，不能据此确定本肺癌位点的用药关系。"
-    runtime_eligible: false
-  - gene: EGFR
-    review_id: lung_egfr_l861q_afatinib
-    evidence_scope: label_with_context
-    reviewed_on: "2026-12-15"
-    required_context_fields:
-      - lung_histology
-      - disease_extent
-      - prior_systemic_therapy
-      - companion_diagnostic_status
-    context_requirements:
-      lung_histology: ["非小细胞肺癌"]
-      disease_extent: ["转移性"]
-      prior_systemic_therapy: ["未接受"]
-      companion_diagnostic_status: ["已确认符合"]
-    transcript: NM_005228.5
-    c_hgvs: c.2582T>A
-    p_hgvs: p.L861Q
-    variant_level: ["Ⅰ类", "Ⅱ类"]
-    source: "12 月 9 日反馈 · 图 7"
-    candidate: "阿法替尼"
-    citation: "DailyMed GILOTRIF 1.1、14.1 表 6"
-    url: "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=fd638e5e-8032-e7ca-0179-95e96ab5d387"
-    reason: "美国说明书表 6 列有该位点。需按 1.1 节核对一线治疗条件，并复核当地说明书、检测依据及二审记录。"
     runtime_eligible: false

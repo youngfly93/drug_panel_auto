@@ -476,7 +476,7 @@ def test_fixed_reference_revision_is_template_scoped_and_fusion_requires_source(
     assert len(config(PANEL, "").lung_guideline_drug_rows) == 10
     assert len(config("lung_329_pdl1", TEMPLATE.stem).lung_guideline_drug_rows) == 10
     current = config(PANEL, TEMPLATE.stem)
-    assert len(current.lung_guideline_drug_rows) == 11
+    assert len(current.lung_guideline_drug_rows) == 12
     fields = {row["key"]: row for row in current.lung_guideline_drug_rows}
     # The right-hand side of feedback image 11 ends partway through KRAS.
     visible = {
@@ -484,19 +484,24 @@ def test_fixed_reference_revision_is_template_scoped_and_fusion_requires_source(
                 "伊鲁阿克 依奉阿克 地罗阿克 康特替尼 Neladalkib"),
         "ROS1": "克唑替尼 恩曲替尼 洛拉替尼 瑞普替尼 安奈克替尼 他雷替尼 Zidesamtinib",
         "BRAF": "曲美替尼+达拉非尼 维莫非尼 达拉非尼 贝美替尼+康奈非尼",
+        # 以下三行按 12-09 修改版终稿 Word 原件逐字核对。
+        "KRAS": ("索托拉西布 阿达格拉西布 索西美雷塞 氟泽雷塞 格索雷塞 戈来雷塞 "
+                 "阿法替尼 厄洛替尼 达可替尼 吉非替尼 奥希替尼 Daraxonrasib"),
+        "NTRK123": "拉罗替尼 恩曲替尼 瑞普替尼 佐来曲替尼 安瑞曲替尼",
+        "FGFR123": "厄达替尼",
     }
     for gene, expected in visible.items():
         assert fields[gene]["drugs"].split() == expected.split()
-    assert fields["KRAS"]["drugs"].split()[:4] == [
-        "索托拉西布", "阿达格拉西布", "索西美雷塞", "氟泽雷塞",
-    ]
+    assert fields["FGFR123"]["display"] == "FGFR1/2/3"
+    assert fields["EGFR"]["drugs"].splitlines()[-1] == "甲磺酸氘申艾替尼"
+    assert "氟申" not in fields["EGFR"]["drugs"]
     assert fields["NRG1"]["clinical_note"] == (
         "非小细胞肺癌NCCN推荐对NRG1基因融合进行检测。"
         "NRG1基因融合阳性的非小细胞肺癌患者推荐使用泽妥珠单抗进行治疗。"
     )
     for key, term in (
         ("ALK", "Neladalkib"), ("ALK", "康特替尼"), ("NRG1", "泽妥珠单抗"),
-        ("EGFR", "甲磺酸氟申艾替尼"), ("ROS1", "Zidesamtinib"), ("ERBB2", "塞伐艾替尼"),
+        ("EGFR", "甲磺酸氘申艾替尼"), ("ROS1", "Zidesamtinib"), ("ERBB2", "塞伐艾替尼"),
         ("KRAS", "索西美雷塞"), ("MET_EGFR_JOINT", "赛沃替尼+奥希替尼"),
     ):
         assert term in fields[key]["drugs"]
@@ -511,7 +516,10 @@ def test_fixed_reference_revision_is_template_scoped_and_fusion_requires_source(
         )
         data = ReportData()
         _build_nccn_and_immune_fields(data, [], excel, panel_config=current)
-        observed = data.get_table("lung_guideline_drug_results")[-1]
+        observed = next(
+            row for row in data.get_table("lung_guideline_drug_results")
+            if row["key"] == "NRG1"
+        )
         assert observed["gene"] == "NRG1"
         assert expected in observed["result"]
         assert observed["drugs"] == fields["NRG1"]["drugs"]
@@ -534,7 +542,8 @@ def test_exact_literature_review_does_not_populate_treatment_columns():
 
     package = load_panel_package(PANEL, project_root=ROOT)
     catalog = load_rule_yaml(package.resolve_rule_file("drugs"))["review_only_associations"]
-    assert {r["gene"] for r in catalog} == {"HRAS", "EGFR"}
+    # EGFR L861Q 已由报告组修改版终稿给出用药，转为精确位点规则，不再留在待核对清单。
+    assert {r["gene"] for r in catalog} == {"HRAS"}
     for item in catalog:
         site = f"{item['c_hgvs']},\n{item['p_hgvs']}"
         cases = [(item["transcript"], True), ("", False), ("NM_000000.0", False)]
@@ -551,10 +560,7 @@ def test_exact_literature_review_does_not_populate_treatment_columns():
             assert bool(sources) == expected
             if expected:
                 assert sources[0]["citation"] == item["citation"]
-                assert sources[0]["review"]["status"] == {
-                    "HRAS": "other_cancer",
-                    "EGFR": "context_pending",
-                }[item["gene"]]
+                assert sources[0]["review"]["status"] == "other_cancer"
             assert not data.get_table("targeted_drug_tips")
             assert data.get_table("targeted_summary_rows")[0]["benefit_drugs"] == "--"
             assert "review_sources" not in data.get_table("targeted_summary_rows")[0]
@@ -571,18 +577,47 @@ def test_exact_literature_review_does_not_populate_treatment_columns():
 ])
 def test_literature_prerequisites_never_authorize_use(change, expected):
     from reportgen.panels.loader import load_panel_package
+    from reportgen.rules.lung_final import (
+        _add_summary_rows,
+        _attach_review_sources,
+        _check_diagnosis,
+    )
     from reportgen.rules.schema import load_rule_yaml
 
     package = load_panel_package(PANEL, project_root=ROOT)
-    catalog = load_rule_yaml(package.resolve_rule_file("drugs"))["review_only_associations"]
-    item = next(r for r in catalog if r["gene"] == "EGFR")
+    contract = load_rule_yaml(
+        package.resolve_rule_file("clinical_context"))["clinical_context_contract"]
+    # 合成的说明书类待核对条目，只用于覆盖 label_with_context 分支。
+    item = {
+        "gene": "SYN", "review_id": "synthetic_label_with_context",
+        "evidence_scope": "label_with_context", "reviewed_on": "2026-12-16",
+        "required_context_fields": [
+            "lung_histology", "disease_extent", "prior_systemic_therapy",
+            "companion_diagnostic_status",
+        ],
+        "context_requirements": {
+            "lung_histology": ["非小细胞肺癌"], "disease_extent": ["转移性"],
+            "prior_systemic_therapy": ["未接受"], "companion_diagnostic_status": ["已确认符合"],
+        },
+        "transcript": "NM_000000.1", "c_hgvs": "c.100A>T", "p_hgvs": "p.K34*",
+        "variant_level": ["Ⅰ类", "Ⅱ类"], "source": "synthetic", "candidate": "合成药",
+        "citation": "synthetic", "url": "https://example.invalid/label",
+        "reason": "synthetic", "runtime_eligible": False,
+    }
+    rules = {"review_only_associations": [item]}
+
+    def run(data):
+        _add_summary_rows(data, base_path=str(ROOT), brand_display={})
+        _check_diagnosis(data)
+        _attach_review_sources(data, rules, contract)
+
     data = ReportData()
     data.context.update({key: val[0] for key, val in item["context_requirements"].items()})
     data.context.update(change)
     row = {key: item[key] for key in ("gene", "transcript", "c_hgvs", "p_hgvs")}
     row["gene_class"] = "Ⅰ类"
     data.set_table("variants_2_1", [row])
-    apply_lung_final_layout(data, base_path=str(ROOT), panel_package=package)
+    run(data)
     review = data.get_table("targeted_evidence_gaps")[0]["review_sources"][0]["review"]
     assert [x["state"] for x in review["checks"]] == expected
     assert review["status"] == ("context_pending" if expected else "secondary_review_required")
@@ -590,7 +625,7 @@ def test_literature_prerequisites_never_authorize_use(change, expected):
     assert data.get_table("targeted_summary_rows")[0]["benefit_drugs"] == "--"
     row["locus"] = f"{item['c_hgvs']},{item['p_hgvs']}"
     row["c_hgvs"] = "c.999del"
-    apply_lung_final_layout(data, base_path=str(ROOT), panel_package=package)
+    run(data)
     assert "review_sources" not in data.get_table("targeted_evidence_gaps")[0]
 
 
@@ -677,7 +712,7 @@ def test_nf1_report_group_drugs_stay_on_the_exact_588_locus(
 
 
 @pytest.mark.parametrize(("variations", "expected"), [
-    ([("c.1799T>A", "p.V600E")], "c.1799T>A,p.V600E"),
+    ([("c.1799T>A", "p.V600E")], "c.1799T>A，p.V600E"),
     ([("c.1798G>A", "p.V600M")], "未见V600E变异"),
     ([("c.1781A>G", "p.D594G")], "未见V600E变异"),
     ([], "未见变异"),
@@ -707,3 +742,139 @@ def test_braf_row_never_claims_whole_gene_negative_when_other_braf_found(
     _build_nccn_and_immune_fields(data, variants, excel, panel_config=config)
     row = next(r for r in data.get_table("lung_guideline_drug_results") if r["key"] == "BRAF")
     assert row["result"] == expected
+
+
+@pytest.mark.parametrize(("panel", "transcript", "c_hgvs", "p_hgvs", "level", "drugs"), [
+    (PANEL, "NM_005228.5", "c.2582T>A", "p.L861Q", "Ⅰ类", 45),
+    (PANEL, "NM_005228.5", "c.2582T>A", "p.L861Q", "Ⅱ类", 45),
+    (PANEL, "NM_005228.4", "c.2582T>A", "p.L861Q", "Ⅰ类", 0),
+    (PANEL, "NM_005228.5", "c.2573T>G", "p.L858R", "Ⅰ类", 0),
+    (PANEL, "NM_005228.5", "c.2582T>A", "p.L861Q", "Ⅲ类", 0),
+    ("lung_329_pdl1", "NM_005228.5", "c.2582T>A", "p.L861Q", "Ⅰ类", 0),
+])
+def test_egfr_l861q_report_group_drugs_stay_on_the_exact_588_locus(
+    panel, transcript, c_hgvs, p_hgvs, level, drugs,
+):
+    """修改版终稿只给了 L861Q 这一个 EGFR 位点的药物列。"""
+    from reportgen.core.field_mapper import FieldMapper
+    from reportgen.panels.loader import load_panel_package
+    from reportgen.rules.targeted_drugs import load_targeted_drug_rule_context
+
+    context = load_targeted_drug_rule_context(load_panel_package(panel, project_root=ROOT))
+    mapper = FieldMapper(config_dir=str(ROOT / "config"), log_level="ERROR")
+    benefit, caution, _ = mapper._lookup_targeted_drugs_for_variant(
+        "EGFR", c_point=c_hgvs, p_point=p_hgvs, variant_level=level,
+        transcript=transcript, cancer_type="肺癌", targeted_drug_rules=context,
+    )
+    items = [x for x in benefit.splitlines() if x.strip() and x != "--"]
+    assert len(items) == drugs
+    if drugs:
+        assert items[0] == "阿法替尼（A）" and items[-1] == "伦康依隆妥单抗+甲磺酸阿美替尼（C）"
+        assert sum(x.endswith("（A）") for x in items) == 12
+        assert "甲磺酸氘申艾替尼（C）" in items and caution == "--"
+
+
+_REVISED_BRANDS = (
+    "阿法替尼[吉泰瑞]、奥希替尼[泰瑞沙]、厄洛替尼[特罗凯]、达可替尼[多泽润]、吉非替尼[易瑞沙]、"
+    "盐酸埃克替尼[凯美纳]、甲磺酸阿美替尼[阿美乐]、甲磺酸伏美替尼[艾弗沙]、甲磺酸贝福替尼[赛美纳]、"
+    "芦康沙妥珠单抗[佳泰莱]、德达博妥单抗[达卓优]、马来酸美凡厄替尼[迈瑞东]、埃万妥单抗[锐珂]、"
+    "兰泽替尼[LECLAZA]、盐酸佐利替尼[泽瑞尼]、甲磺酸氘申艾替尼[卡达沙]、伦康依隆妥单抗[宜泽康]、"
+    "舒沃替尼[舒沃哲]、苹果酸法米替尼[艾比特]、依维莫司[飞尼妥]、替西罗莫司[TORISEL]、"
+    "曲美替尼[迈吉宁]、贝美替尼[MEKTOVI]、奥拉帕利[利普卓]、贝伐珠单抗[安维汀]、"
+    "雷莫西尤单抗[希冉择]、西妥昔单抗[爱必妥]、阿贝西利[唯择]。"
+)
+
+
+def test_revised_final_brand_note_order_and_a_level_first():
+    from reportgen.panels.loader import load_panel_package
+    from reportgen.rules.schema import load_rule_yaml
+
+    package = load_panel_package(PANEL, project_root=ROOT)
+    rules = load_rule_yaml(package.resolve_rule_file("drugs"))
+    egfr = next(r for r in rules["targeted_drug_rules"]["reviewed_variant_overrides"]
+                if r["gene"] == "EGFR")
+    nf1 = next(r for r in rules["targeted_drug_rules"]["reviewed_variant_overrides"]
+               if r["gene"] == "NF1")
+    tp53 = "\n".join([
+        "AZD1775（C）", "AZD1775+奥拉帕利（C）", "Alisertib（C）",
+        "Alisertib+AZD1775（C）", "Eprenetapopt（C）",
+    ])
+    data = ReportData()
+    data.set_table("targeted_drug_tips", [
+        {"gene": "TP53", "variant_site": "c.97_103del,\np.S33Cfs*9", "benefit_drugs": tp53,
+         "caution_drugs": "--"},
+        {"gene": "EGFR", "variant_site": "c.2582T>A,\np.L861Q",
+         "benefit_drugs": "\n".join(egfr["benefit_drugs"]), "caution_drugs": "--"},
+        {"gene": "NF1", "variant_site": "c.6226del,\np.D2076Mfs*6",
+         "benefit_drugs": "\n".join(nf1["benefit_drugs"]), "caution_drugs": "--"},
+    ])
+    data.set_table("gene_knowledge_sections", [{"gene": "TP53"}, {"gene": "EGFR"}, {"gene": "NF1"}])
+    apply_lung_final_layout(data, base_path=str(ROOT), panel_package=package)
+    assert data.get_field("targeted_drug_brand_summary") == _REVISED_BRANDS
+    assert not data.get_field("targeted_brand_includes_alias")
+    # 报告组 12-09：有 A 级药物的变异排最上面；第三部分同序。
+    assert [r["gene"] for r in data.get_table("targeted_summary_rows")] == ["EGFR", "TP53", "NF1"]
+    assert [r["gene"] for r in data.get_table("gene_knowledge_sections")] == ["EGFR", "TP53", "NF1"]
+    # 12-02 终版的相对顺序不受合并影响。
+    data = ReportData()
+    data.set_table("targeted_drug_tips", [{
+        "gene": "SYN", "variant_site": "c.1A>C",
+        "benefit_drugs": "\n".join([
+            "阿培利司（C）", "奥拉帕利（C）", "索拉非尼（C）",
+            "司美替尼（C）", "贝美替尼（C）", "曲美替尼（C）",
+        ]),
+        "caution_drugs": "--",
+    }])
+    apply_lung_final_layout(data, base_path=str(ROOT), panel_package=package)
+    assert data.get_field("targeted_drug_brand_summary").split("、")[0].startswith("曲美替尼")
+    assert [x.split("[")[0] for x in data.get_field("targeted_drug_brand_summary").split("、")] == [
+        "曲美替尼", "贝美替尼", "司美替尼", "索拉非尼", "奥拉帕利", "阿培利司",
+    ]
+
+
+@pytest.mark.parametrize("display", [
+    {"brands": {"阿法替尼": "改名"}, "brands_source": "x"},
+    {"brands": {"新药": ""}, "brands_source": "x"},
+    {"brands": {"新药": "新名"}},
+])
+def test_panel_brands_only_add_sourced_names_missing_from_shared_table(display):
+    from reportgen.core.template_bridge_358 import _build_targeted_drug_brand_summary_result
+
+    with pytest.raises(ValueError):
+        _build_targeted_drug_brand_summary_result(
+            [{"benefit_drugs": "阿法替尼（A）", "caution_drugs": "--"}],
+            base_path=str(ROOT), brand_display=display,
+        )
+
+
+def test_guideline_and_nccn_labels_follow_report_group_originals(tmp_path):
+    from reportgen.core.template_bridge_358 import (
+        _build_nccn_and_immune_fields,
+        load_panel_config,
+    )
+    from reportgen.models.excel_data import ExcelDataSource
+    from reportgen.panels.loader import load_panel_package
+
+    path = tmp_path / "synthetic.xlsx"
+    path.write_bytes(b"synthetic")
+    excel = ExcelDataSource(file_path=str(path), table_data={}, sheet_names=[])
+    variants = [{"gene": "EGFR", "cHGVS": "c.2582T>A", "pHGVS": "p.L861Q",
+                 "exon": "21", "gene_class": "Ⅰ类"}]
+    results = {}
+    for panel, template in ((PANEL, TEMPLATE.stem), (PANEL, ""), ("lung_329_pdl1", TEMPLATE.stem)):
+        config = load_panel_config(
+            base_path=str(ROOT), panel_package=load_panel_package(panel, project_root=ROOT),
+            template_id=template,
+        )
+        data = ReportData()
+        _build_nccn_and_immune_fields(data, variants, excel, panel_config=config)
+        row = next(r for r in data.get_table("lung_guideline_drug_results") if r["key"] == "EGFR")
+        results[(panel, template)] = row["result"]
+        if panel == PANEL:
+            labels = [r["gene"] for r in data.get_table("nccn_results") if r["gene"]]
+            for label in ("ERBB2\n（HER2）", "FGFR1/2/3", "NTRK1/2/3", "BRCA1/2", "IDH1/2"):
+                assert label in labels
+    # 只有终版模板改用全角逗号；其他模板和 329 保持原样。
+    assert results[(PANEL, TEMPLATE.stem)] == "c.2582T>A，p.L861Q"
+    assert results[(PANEL, "")] == "c.2582T>A,p.L861Q"
+    assert results[("lung_329_pdl1", TEMPLATE.stem)] == "c.2582T>A,p.L861Q"

@@ -1,8 +1,8 @@
 schema_version: "1.0"
 panel_id: "lung_588_pdl1"
 rule_id: "guideline_tables"
-version: "1.3.1"
-updated: "2026-12-15"
+version: "1.3.2"
+updated: "2026-12-16"
 status: "pilot"
 description: >
   肺癌329/588历史终版共享的固定指南展示与CtDrug化疗结构。固定药物及说明
@@ -17,6 +17,7 @@ guideline_tables:
     required_columns: ["检测基因", "检测内容", "检测结果"]
     # 仅复现 329/588 评审稿历史 2.3 表的行定义。原逻辑曾以空表触发通用默认值。
     # 两个项目的基因清单分别验收，不新增病例结论或临床放行。
+    # display 只改第一列名称，与报告组 12-02 终版、12-09 修改版终稿原件一致。
     rows:
       - {"key": "EGFR_EX18", "genes": ["EGFR"], "match": "外显子18"}
       - {"key": "EGFR_EX19", "genes": ["EGFR"], "match": "外显子19"}
@@ -28,8 +29,8 @@ guideline_tables:
       - {"key": "ALK_FUSION", "genes": ["ALK"], "match": "融合"}
       - {"key": "ROS1_FUSION", "genes": ["ROS1"], "match": "融合"}
       - {"key": "RET_FUSION", "genes": ["RET"], "match": "融合"}
-      - {"key": "ERBB2_MUT", "genes": ["ERBB2"], "match": "突变"}
-      - {"key": "ERBB2_AMP", "genes": ["ERBB2"], "match": "扩增"}
+      - {"key": "ERBB2_MUT", "genes": ["ERBB2"], "match": "突变", "display": "ERBB2\n（HER2）"}
+      - {"key": "ERBB2_AMP", "genes": ["ERBB2"], "match": "扩增", "display": "ERBB2\n（HER2）"}
       - {"key": "PIK3CA_EX10", "genes": ["PIK3CA"], "match": "外显子10"}
       - {"key": "PIK3CA_EX21", "genes": ["PIK3CA"], "match": "外显子21"}
       - {"key": "MET_EX14SKIP", "genes": ["MET"], "match": "外显子14跳跃"}
@@ -38,9 +39,9 @@ guideline_tables:
       - {"key": "NRAS_EX3", "genes": ["NRAS"], "match": "外显子3"}
       - {"key": "NRAS_EX4", "genes": ["NRAS"], "match": "外显子4"}
       - {"key": "BRAF_V600", "genes": ["BRAF"], "match": "密码子600"}
-      - {"key": "FGFR123_MUT", "genes": ["FGFR1", "FGFR2", "FGFR3"], "match": "突变"}
-      - {"key": "FGFR123_FUSION", "genes": ["FGFR1", "FGFR2", "FGFR3"], "match": "融合"}
-      - {"key": "NTRK123_FUSION", "genes": ["NTRK1", "NTRK2", "NTRK3"], "match": "融合"}
+      - {"key": "FGFR123_MUT", "genes": ["FGFR1", "FGFR2", "FGFR3"], "match": "突变", "display": "FGFR1/2/3"}
+      - {"key": "FGFR123_FUSION", "genes": ["FGFR1", "FGFR2", "FGFR3"], "match": "融合", "display": "FGFR1/2/3"}
+      - {"key": "NTRK123_FUSION", "genes": ["NTRK1", "NTRK2", "NTRK3"], "match": "融合", "display": "NTRK1/2/3"}
       - {"key": "KIT_EX9", "genes": ["KIT"], "match": "外显子9"}
       - {"key": "KIT_EX11", "genes": ["KIT"], "match": "外显子11"}
       - {"key": "KIT_EX13", "genes": ["KIT"], "match": "外显子13"}
@@ -48,8 +49,8 @@ guideline_tables:
       - {"key": "PDGFRA_EX12", "genes": ["PDGFRA"], "match": "外显子12"}
       - {"key": "PDGFRA_EX14", "genes": ["PDGFRA"], "match": "外显子14"}
       - {"key": "PDGFRA_EX18", "genes": ["PDGFRA"], "match": "外显子18"}
-      - {"key": "BRCA12_MUT", "genes": ["BRCA1", "BRCA2"], "match": "突变"}
-      - {"key": "IDH12_MUT", "genes": ["IDH1", "IDH2"], "match": "突变"}
+      - {"key": "BRCA12_MUT", "genes": ["BRCA1", "BRCA2"], "match": "突变", "display": "BRCA1/2"}
+      - {"key": "IDH12_MUT", "genes": ["IDH1", "IDH2"], "match": "突变", "display": "IDH1/2"}
 
   lung_guideline_drug_results:
     output_table: "lung_guideline_drug_results"
@@ -59,8 +60,10 @@ guideline_tables:
       lung_588_pdl1_final_v2:
         panel_id: "lung_588_pdl1"
         version: "2026-12-15"
-        source: "报告组 12 月 9 日对照图 10、11、12，右侧固定列"
+        source: "报告组 12 月 9 日对照图 10、11、12，右侧固定列；12-09 修改版终稿 Word 原件（12-16 收到）逐字核对"
         review_status: "pilot_reference_only"
+        # 检出结果列 cHGVS 与 pHGVS 之间用全角逗号，与 2.3 表及修改版终稿一致。
+        result_hgvs_separator: "，"
         source_refs:
           EGFR:
             - "https://www.avistonebio.com/news_details/112.html"
@@ -69,7 +72,13 @@ guideline_tables:
             - "https://m.cnpharm.com/c/2026-06-11/1099138.shtml"
             - "https://www.fda.gov/drugs/cancer-approvals/fda-grants-accelerated-approval-neladalkib-previously-treated-locally-advanced-or-metastatic-alk"
           ROS1: ["https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/220185s000lbl.pdf"]
-          KRAS: ["https://www.zhongliujie.com/index.php/news/show/id/1918.shtml"]
+          KRAS:
+            - "https://www.zhongliujie.com/index.php/news/show/id/1918.shtml"
+            - "报告组 12-09 修改版终稿「肺癌相关重要基因变异及药物提示」KRAS 行"
+          NTRK123: ["报告组 12-09 修改版终稿「肺癌相关重要基因变异及药物提示」NTRK1/2/3 行"]
+          FGFR123:
+            - "报告组 12-02 终版与 12-09 修改版终稿「肺癌相关重要基因变异及药物提示」FGFR1/2/3 行"
+            - "https://www.fda.gov/drugs/resources-information-approved-drugs/fda-grants-accelerated-approval-erdafitinib-metastatic-urothelial-carcinoma"
           ERBB2: ["https://www.fda.gov/drugs/cancer-approvals/fda-grants-accelerated-approval-sevabertinib-locally-advanced-or-metastatic-non-squamous-non-small"]
           MET_EGFR_JOINT: ["https://www.nhsa.gov.cn/attach/Ypsn2025/YPSN202500179/YPSN202500179.pdf"]
           # 临床提示文字以报告组修改版为准（报告组的医学表述）；FDA 链接为药物批准依据。
@@ -81,14 +90,29 @@ guideline_tables:
           BRAF:
             undetected_result: "未见变异"
           EGFR:
-            append_drugs: ["安达艾替尼", "甲磺酸氟申艾替尼"]
+            # 修改版终稿原文为“氘”（氘代奥希替尼类药物）；此前按截图误录为“氟”。
+            append_drugs: ["安达艾替尼", "甲磺酸氘申艾替尼"]
           ALK:
             append_drugs: ["康特替尼", "Neladalkib"]
           ROS1:
             append_drugs: ["Zidesamtinib"]
           KRAS:
-            insert_after: "阿达格拉西布"
-            append_drugs: ["索西美雷塞"]
+            # 修改版终稿该列全文（含 12-09 截图新增的索西美雷塞与末尾 Daraxonrasib）。
+            drugs: |-
+              索托拉西布
+              阿达格拉西布
+              索西美雷塞
+              氟泽雷塞
+              格索雷塞
+              戈来雷塞
+              阿法替尼
+              厄洛替尼
+              达可替尼
+              吉非替尼
+              奥希替尼
+              Daraxonrasib
+          NTRK123:
+            append_drugs: ["佐来曲替尼", "安瑞曲替尼"]
           ERBB2:
             append_drugs: ["塞伐艾替尼"]
           MET_EGFR_JOINT:
@@ -104,6 +128,15 @@ guideline_tables:
             drugs: "泽妥珠单抗"
             # 报告组 12-09《自动化问题12.9》截图 12 右侧（修改版）原文；第 6 条：该列为报告组提供的固定内容。
             clinical_note: "非小细胞肺癌NCCN推荐对NRG1基因融合进行检测。NRG1基因融合阳性的非小细胞肺癌患者推荐使用泽妥珠单抗进行治疗。"
+          - key: "FGFR123"
+            genes: ["FGFR1", "FGFR2", "FGFR3"]
+            display: "FGFR1/2/3"
+            result_mode: "any_variant"
+            match: "突变"
+            undetected_result: "未见变异"
+            drugs: "厄达替尼"
+            # 12-02 终版、12-09 修改版终稿该行原文一致。
+            clinical_note: "非小细胞肺癌NCCN推荐对FGFR基因进行检测。FGFR基因致癌或疑似致癌突变的非小细胞肺癌患者推荐使用厄达替尼进行治疗。"
     rows:
       - key: "EGFR"
         genes: ["EGFR"]

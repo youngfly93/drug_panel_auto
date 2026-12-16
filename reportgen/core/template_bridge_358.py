@@ -2930,13 +2930,13 @@ def _build_nccn_and_immune_fields(
     # ===== 肺癌固定指南药物提示表 =====
     # Drugs and explanatory copy are a fixed historical product contract;
     # only the final result column is derived from the current case.
-    def _matching_variant_text(gene: str, match: str) -> str:
+    def _matching_variant_text(gene: str, match: str, sep: str = ",") -> str:
         value = _format_result(gene, match)
         if value in {"", "--", "未检出"}:
             return ""
-        return value.replace("，", ",").replace(", ", ",")
+        return value.replace("，", ",").replace(", ", ",").replace(",", sep)
 
-    def _pattern_variant_text(gene: str, patterns: List[str]) -> str:
+    def _pattern_variant_text(gene: str, patterns: List[str], sep: str = ",") -> str:
         matched: List[str] = []
         for variant in gene_variants.get(gene.upper(), []):
             haystack = " ".join(
@@ -2948,7 +2948,7 @@ def _build_nccn_and_immune_fields(
             c_hgvs = str(variant.get("cHGVS") or "").strip()
             p_hgvs = str(variant.get("pHGVS") or "").strip()
             if c_hgvs and p_hgvs and p_hgvs not in {"--", "*"}:
-                matched.append(f"{c_hgvs},{p_hgvs}")
+                matched.append(f"{c_hgvs}{sep}{p_hgvs}")
             elif c_hgvs:
                 matched.append(c_hgvs)
         return "\n".join(matched)
@@ -2957,22 +2957,23 @@ def _build_nccn_and_immune_fields(
         mode = str(row.get("result_mode") or "any_variant").strip().lower()
         genes = _as_upper_gene_list(row.get("genes"))
         missing = str(row.get("undetected_result") or "未见变异").strip()
+        sep = str(row.get("result_hgvs_separator") or ",")
 
         if mode == "joint_met_amp_egfr_variant":
             met_review = _cnv_review("MET")
             if met_review:
                 return f"MET：{met_review}；无法确认联合变异"
-            met = _matching_variant_text("MET", "扩增")
-            egfr = _matching_variant_text("EGFR", "突变")
+            met = _matching_variant_text("MET", "扩增", sep)
+            egfr = _matching_variant_text("EGFR", "突变", sep)
             if met and egfr:
                 return f"MET：{met}\nEGFR：{egfr}"
             return missing
 
         if mode == "met_ex14_or_amp":
             met_ex14 = _pattern_variant_text(
-                "MET", ["EX14", "EXON14", "外显子14", "C.2888", "C.2942"]
+                "MET", ["EX14", "EXON14", "外显子14", "C.2888", "C.2942"], sep
             )
-            met_amp = _matching_variant_text("MET", "扩增")
+            met_amp = _matching_variant_text("MET", "扩增", sep)
             found = [value for value in (met_ex14, met_amp) if value]
             return "；".join(found) if found else missing
 
@@ -2985,9 +2986,9 @@ def _build_nccn_and_immune_fields(
         found: List[str] = []
         for gene in genes:
             value = (
-                _pattern_variant_text(gene, patterns)
+                _pattern_variant_text(gene, patterns, sep)
                 if patterns
-                else _matching_variant_text(gene, match)
+                else _matching_variant_text(gene, match, sep)
             )
             if value:
                 found.append(f"{gene}：{value}" if len(genes) > 1 else value)
@@ -3284,6 +3285,16 @@ def _build_targeted_drug_brand_summary_result(
             "Targeted drug rows are non-empty but drug brand config is unavailable"
         )
         return "", ["BRAND_CONFIG_MISSING"]
+
+    # 项目级商品名：只补共享表没有的药，不能改写共享表已有的商品名。
+    panel_brands = (brand_display or {}).get("brands") or {}
+    if panel_brands:
+        if not (brand_display or {}).get("brands_source") or any(
+            not str(name or "").strip() or drug in brand_map
+            for drug, name in panel_brands.items()
+        ):
+            raise ValueError("Invalid panel brand name")
+        brand_map = {**brand_map, **panel_brands}
 
     seen: Set[str] = set()
     brand_names = list(brand_map)
