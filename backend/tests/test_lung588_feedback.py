@@ -28,7 +28,12 @@ from reportgen.core.report_generator import (
 from reportgen.core.report_summary import build_report_summary
 from reportgen.core.template_renderer import TemplateRenderer
 from reportgen.models.report_data import ReportData
-from reportgen.rules.lung_final import apply_ct1000_detail, apply_lung_final_layout
+from reportgen.rules.lung_final import (
+    apply_ct1000_detail,
+    apply_lung_final_layout,
+    apply_report_group_part3,
+)
+from reportgen.rules.part3 import apply_part3_cross_cancer_policy
 from reportgen.rules.pdl1 import apply_ihc_record
 from reportgen.rules.schema import load_rule_yaml
 
@@ -937,3 +942,109 @@ def test_pdl1_summary_keeps_colon_before_comparators():
     data.set_field("pdl1_cps_display", "1")
     apply_final_report_display_fields(data)
     assert data.get_field("pdl1_summary_display") == "阴性\n（TPS：＜1%；CPS：1）"
+
+
+def _group_part3_rules():
+    locus = {"gene": "EGFR", "transcript": "NM_005228.5", "c_hgvs": "c.1A>T", "p_hgvs": "p.M1L"}
+    return {
+        "gene_intros": {"EGFR": "示例简介。"},
+        "gene_lung_paragraphs": {"TP53": {
+            "paragraph": "肺癌段落。因此，该样本检出的突变可能与疾病的发生发展相关。",
+            "conclusion": "因此，该样本检出的突变可能与疾病的发生发展相关。"}},
+        "variant_analyses": [{**locus, "paragraphs": ["结构域段。", "含结直肠癌适应症的原文段。"]}],
+        "drug_blocks": [{"variants": [locus], "header": "EGFR：c.1A>T，p.M1L突变相应靶向药物",
+                         "items": [{"drug_name": "甲药（Drug A）、乙药（Drug B）",
+                                    "relation": ["关联段。"],
+                                    "clinical": ["临床段一。", "临床段二。"]}]}],
+        "references": ["PMID:123 Example title."],
+    }
+
+
+def _group_part3_data(*, part2_drugs="甲药（A）\n乙药（C）\n丙药（C）", transcript="NM_005228.5"):
+    data = ReportData()
+    data.set_table("variants", [{"gene": "EGFR", "transcript": transcript, "cHGVS": "c.1A>T",
+                                 "pHGVS": "p.M1L", "benefit_drugs": part2_drugs}])
+    legacy = "旧结构域段。\n结直肠癌旧段落。因此，该样本检出的突变可能与疾病的发生发展相关。"
+    data.set_table("gene_knowledge_sections", [
+        {"gene": "EGFR", "transcript": transcript, "c_hgvs": "c.1A>T", "p_hgvs": "p.M1L",
+         "intro": "占位简介。", "mutation_analysis": "占位解析。",
+         "mutation_narrative": "占位解析。",
+         "fixed_domain_text": "占位结构域。"},
+        {"gene": "EGFR", "transcript": "NM_005228.5", "c_hgvs": "c.2A>T", "p_hgvs": "p.M1V",
+         "intro": "占位简介。", "mutation_analysis": "其他位点解析。",
+         "mutation_narrative": "其他位点解析。"},
+        {"gene": "TP53", "c_hgvs": "c.3G>A", "p_hgvs": "p.M1I",
+         "_legacy_cancer_source": {"source_id": "s1"},
+         "mutation_analysis": legacy, "mutation_narrative": legacy},
+        {"gene": "TP53", "c_hgvs": "c.4G>A", "p_hgvs": "p.V2I",
+         "_legacy_cancer_source": {"source_id": "s1"},
+         "mutation_analysis": "结直肠癌旧段落。因此，该突变为致病突变。",
+         "mutation_narrative": "结直肠癌旧段落。因此，该突变为致病突变。"},
+    ])
+    data.set_table("drug_analysis_sections", [])
+    data.set_field("reference_lookup", {"pmid": {}, "trial": {}, "other": []})
+    return data
+
+
+def test_report_group_part3_applies_only_to_exact_loci_and_reviewed_reuse():
+    data = _group_part3_data()
+    applied = apply_report_group_part3(data, _group_part3_rules())
+    exact, other, tp53, tp53_other = data.get_table("gene_knowledge_sections")
+    assert exact["intro"] == other["intro"] == "示例简介。"
+    assert exact["mutation_analysis"] == "结构域段。\n含结直肠癌适应症的原文段。"
+    assert exact["fixed_domain_text"] == ""
+    assert other["mutation_analysis"] == "其他位点解析。"
+    # TP53 肺癌段落只替换结论句相同的历史段落，结论不同的不动。
+    assert tp53["mutation_narrative"].endswith(
+        "肺癌段落。因此，该样本检出的突变可能与疾病的发生发展相关。"
+    )
+    assert "_legacy_cancer_source" not in tp53 and "_legacy_cancer_source" in tp53_other
+    assert tp53_other["mutation_analysis"].startswith("结直肠癌旧段落")
+    # 第二部分已列该位点药物时，才补出报告组用药块；文字按段落原样展开。
+    (block,) = data.get_table("drug_benefit_sections")
+    assert block["header"] == "EGFR：c.1A>T，p.M1L突变相应靶向药物"
+    assert block["clinical"] == "临床段一。\n临床段二。"
+    assert data.get_field("reference_lookup")["pmid"]["123"] == "PMID:123 Example title."
+    assert applied["inserted_blocks"] == 1 and applied["analyses"] == 1
+
+    # 转录本不同、或用药块列了第二部分没有的药，都不生效。
+    for kwargs in ({"transcript": "NM_000000.1"}, {"part2_drugs": "甲药（A）"}):
+        data = _group_part3_data(**kwargs)
+        apply_report_group_part3(data, _group_part3_rules())
+        assert data.get_table("drug_benefit_sections") == []
+        if "transcript" in kwargs:
+            assert data.get_table("gene_knowledge_sections")[0]["mutation_analysis"] == "占位解析。"
+
+
+def test_cross_cancer_policy_exempts_only_report_group_paragraphs():
+    data = _group_part3_data()
+    apply_report_group_part3(data, _group_part3_rules())
+    sections = data.get_table("gene_knowledge_sections")
+    sections[1]["mutation_analysis"] = "未经报告组审核的结直肠癌段落。"
+    data.set_table("gene_knowledge_sections", sections)
+    policy = {"enabled": True, "cross_cancer_residual_scan": {
+        "enabled": True, "runtime_action": "suppress_unsafe_fields",
+        "suppressed_text": "隔离提示。", "terms": ["结直肠癌"]}}
+    result = apply_part3_cross_cancer_policy(data, policy)
+    exact, other, _, tp53_other = data.get_table("gene_knowledge_sections")
+    assert "含结直肠癌适应症的原文段。" in exact["mutation_analysis"]
+    assert other["mutation_analysis"] == "隔离提示。"
+    assert "隔离提示。" in tp53_other["mutation_analysis"]
+    assert {(h["row_index"], h["field"]) for h in result["rows"]} >= {(1, "mutation_analysis")}
+    assert not any(h["row_index"] == 0 for h in result["rows"])
+
+
+def test_report_group_part3_rule_is_verbatim_scoped_and_cited():
+    import re
+
+    rules = load_rule_yaml(ROOT / "panels" / PANEL / "rules" / "report_group_part3.yaml")
+    from reportgen.rules.lung_final import report_group_paragraphs
+
+    text = "\n".join(report_group_paragraphs(rules))
+    assert rules["templates"] == ["lung_588_pdl1_final_v2"]
+    assert not re.search(r"LZ\d{6}", text)
+    assert all(v["transcript"].startswith("NM_") for v in rules["variant_analyses"])
+    cited = {x for b in re.findall(r"\[([^\]]+)\]", text)
+             for x in re.split(r"[，,、;；\s]+", b) if re.fullmatch(r"\d{6,9}", x)}
+    listed = {re.match(r"PMID:(\d+)", ref).group(1) for ref in rules["references"]}
+    assert cited == listed

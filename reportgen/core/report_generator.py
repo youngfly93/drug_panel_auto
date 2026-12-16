@@ -1163,6 +1163,14 @@ class ReportGenerator:
             project_type=state.canonical_project_type,
             panel_package=state.panel_package,
         )
+        if (state.template_identity or {}).get("template_id") == "lung_588_pdl1_final_v2":
+            from reportgen.rules.lung_final import apply_report_group_part3, load_report_group_part3
+
+            group_part3 = load_report_group_part3(state.panel_package)
+            if group_part3:
+                stage.metrics["part3_report_group_applied"] = apply_report_group_part3(
+                    state.report_data, group_part3,
+                )
         suppression = apply_part3_cross_cancer_policy(
             state.report_data,
             part3_policy,
@@ -1182,7 +1190,9 @@ class ReportGenerator:
             # Independently check the final Word text after all processors.
             state.report_data.set_field(
                 "part3_cross_cancer_residual_scan",
-                dict(scan),
+                {**scan, "approved_paragraphs": list(
+                    state.report_data.get_field("part3_report_group_paragraphs") or []
+                )},
             )
             stage.metrics["part3_cross_cancer_residual_scan_enabled"] = True
         pdl1_product_contract = load_pdl1_product_contract(state.panel_package)

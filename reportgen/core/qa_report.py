@@ -2263,6 +2263,10 @@ def _build_business_checks(
             if scan_scope == "part3" and part3_compact_text is not None
             else compact_text
         )
+        for paragraph in residual_scan.get("approved_paragraphs") or []:
+            # 报告组终稿逐字原文整段豁免；其余文字照常扫描。
+            if _compact(str(paragraph)):
+                scan_text = scan_text.replace(_compact(str(paragraph)), "")
         terms_found = matched_terms(scan_text, configured_terms)
         review = context.get("part3_knowledge_review") or {}
         strict = residual_scan.get("severity") == "fail" or review.get("enabled")

@@ -1169,7 +1169,15 @@ def test_lung588_generation_surfaces_pending_pdl1_profile_in_draft(tmp_path):
                     "cHGVS": "c.734G>A",
                     "pHGVS_S": "p.G245D",
                     "Freq(%)": 30,
-                }
+                },
+                {
+                    "ExistIn552": "Ⅱ类",
+                    "Gene_Symbol": "APC",
+                    "Transcript": "NM_000038.6",
+                    "cHGVS": "c.4348C>T",
+                    "pHGVS_S": "p.R1450*",
+                    "Freq(%)": 20,
+                },
             ]
         },
         sheet_names=["Variations", "TMB", "Msisensor"],
@@ -1194,6 +1202,9 @@ def test_lung588_generation_surfaces_pending_pdl1_profile_in_draft(tmp_path):
     assert residual_check["status"] == "PASS"
     assert not residual_check["matched_terms"]
     assert qa["checks"]["part3_cross_cancer_suppression"]["suppressed_field_count"] > 0
+    # TP53 历史跨癌种段落已由报告组终稿肺癌段落替换；报告组没写过的 APC 仍隔离。
+    suppressed_genes = {row["gene"] for row in qa["checks"]["part3_knowledge_review"]["rows"]}
+    assert "APC" in suppressed_genes and "TP53" not in suppressed_genes
     assert any(
         issue["code"] == "PART3_CROSS_CANCER_SUPPRESSION"
         for issue in qa["issues"]

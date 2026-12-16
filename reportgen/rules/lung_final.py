@@ -72,6 +72,12 @@ def _add_summary_rows(data: ReportData, *, base_path: str, brand_display: dict) 
         data.set_table("gene_knowledge_sections", sorted(
             sections, key=lambda section: 0 if section.get("gene") in a_genes else 1,
         ))
+        # 用药块与基因解析同序（12-09 修改版终稿：EGFR 用药块在 TP53 之前）。
+        for table in ("drug_analysis_sections", *_DRUG_TABLES.values()):
+            if data.get_table(table):
+                data.set_table(table, sorted(
+                    data.get_table(table), key=lambda row: 0 if row.get("gene") in a_genes else 1,
+                ))
     summary, warnings = _build_targeted_drug_brand_summary_result(
         [{key: row.get(key + "_full") or row.get(key)
           for key in ("benefit_drugs", "caution_drugs")} for row in rows],
@@ -262,6 +268,147 @@ def apply_ct1000_detail(data: ReportData, summaries: list, rules: dict) -> None:
                 f"{collection}_analysis",
                 f"{table['intro']}提示您在接受{table['title']}化合物治疗时，{'，'.join(parts)}。",
             )
+
+
+_DRUG_TABLES = {key: f"drug_{key}_sections" for key in ("benefit", "caution", "research")}
+
+
+def _norm(value) -> str:
+    return re.sub(r"\s+", "", str(value or "")).upper()
+
+
+def _locus(gene, transcript, c_hgvs, p_hgvs) -> tuple:
+    return tuple(_norm(x) for x in (gene, transcript, c_hgvs, p_hgvs))
+
+
+def _drug_items(text) -> list[str]:
+    items = re.split(r"[、\n]", str(text or ""))
+    # 第二部分写“药名（A）”，第三部分药物名行写“药名（English）”；只比较中文主名。
+    return [re.sub(r"（[^（）]*）", "", x).strip() for x in items if x.strip() not in ("", "--")]
+
+
+def report_group_paragraphs(rules: dict) -> list[str]:
+    """报告组终稿原文段落：跨癌种词表扫描只对这些逐字段落豁免。"""
+    texts = list((rules.get("gene_intros") or {}).values())
+    texts += [x["paragraph"] for x in (rules.get("gene_lung_paragraphs") or {}).values()]
+    for row in rules.get("variant_analyses") or []:
+        texts += row["paragraphs"]
+    for block in rules.get("drug_blocks") or []:
+        for item in block["items"]:
+            texts += item["relation"] + item["clinical"]
+    return list(dict.fromkeys(x.strip() for x in texts if x.strip()))
+
+
+def apply_report_group_part3(data: ReportData, rules: dict) -> dict:
+    """第三部分报告组原文层（两份终稿逐字转录）。
+
+    基因简介按基因替换；TP53 肺癌段落仅替换以相同结论句结尾的历史跨癌种段落；
+    变异解析和用药块只对转录本、c.、p. 完全一致的位点生效，用药块还要求同组位点
+    完全一致且药物名行与本例第二部分一致。其他情况保持原内容（含占位与隔离提示）。
+    """
+    applied = {"intros": 0, "analyses": 0, "lung_paragraphs": 0, "drug_items": 0, "inserted_blocks": 0}
+    sections = [dict(row) for row in data.get_table("gene_knowledge_sections") or []]
+    variants = data.get_table("variants") or []
+    transcripts = {
+        (_norm(r.get("gene")), _norm(r.get("cHGVS") or r.get("c_hgvs")), _norm(r.get("pHGVS") or r.get("p_hgvs"))):
+        r.get("transcript") for r in [*variants, *sections] if r.get("transcript")
+    }
+
+    def locus(gene, c_hgvs, p_hgvs):
+        return _locus(gene, transcripts.get((_norm(gene), _norm(c_hgvs), _norm(p_hgvs))), c_hgvs, p_hgvs)
+
+    intros = rules.get("gene_intros") or {}
+    lung = rules.get("gene_lung_paragraphs") or {}
+    analyses = {
+        _locus(r["gene"], r["transcript"], r["c_hgvs"], r["p_hgvs"]): r["paragraphs"]
+        for r in rules.get("variant_analyses") or []
+    }
+    for row in sections:
+        gene = str(row.get("gene") or "").strip().upper()
+        if intros.get(gene):
+            row["intro"] = intros[gene]
+            applied["intros"] += 1
+        paragraphs = analyses.get(locus(gene, row.get("c_hgvs"), row.get("p_hgvs")))
+        if paragraphs:
+            row["mutation_analysis"] = row["mutation_narrative"] = "\n".join(paragraphs)
+            row["fixed_domain_text"] = ""
+            row.pop("_legacy_cancer_source", None)
+            applied["analyses"] += 1
+            continue
+        entry = lung.get(gene)
+        narrative = [x for x in str(row.get("mutation_narrative") or "").split("\n") if x.strip()]
+        if entry and row.get("_legacy_cancer_source") and narrative and narrative[-1].strip().endswith(entry["conclusion"]):
+            old = narrative[-1]
+            row["mutation_narrative"] = "\n".join([*narrative[:-1], entry["paragraph"]])
+            row["mutation_analysis"] = str(row.get("mutation_analysis") or "").replace(old, entry["paragraph"])
+            row.pop("_legacy_cancer_source", None)
+            applied["lung_paragraphs"] += 1
+    if sections:
+        data.set_table("gene_knowledge_sections", sections)
+
+    main = data.get_table("drug_analysis_sections") or []
+    rows = [dict(r) for r in (main or [r for t in _DRUG_TABLES.values() for r in data.get_table(t) or []])]
+    part2 = {locus(r.get("gene"), r.get("cHGVS"), r.get("pHGVS")): r for r in variants}
+
+    def row_loci(row):
+        members = [row, *(row.get("merged_variants") or [])]
+        return frozenset(locus(row.get("gene"), m.get("c_hgvs"), m.get("p_hgvs")) for m in members)
+
+    for block in rules.get("drug_blocks") or []:
+        loci = frozenset(_locus(v["gene"], v["transcript"], v["c_hgvs"], v["p_hgvs"]) for v in block["variants"])
+        items = {_norm(item["drug_name"]): item for item in block["items"]}
+        matched = [r for r in rows if r.get("drug_type", "benefit") == "benefit" and row_loci(r) == loci]
+        for row in matched:
+            item = items.get(_norm(row.get("drug_name")))
+            if item:
+                row.update(header=block["header"], relation="\n".join(item["relation"]),
+                           clinical="\n".join(item["clinical"]))
+                applied["drug_items"] += 1
+        if matched or len(loci) != 1:
+            continue
+        (key,) = loci
+        source = part2.get(key)
+        offered = set(_drug_items(source.get("benefit_drugs"))) if source else set()
+        listed = [_drug_items(item["drug_name"]) for item in block["items"]]
+        if not offered or not all(names and set(names) <= offered for names in listed):
+            continue
+        first = block["variants"][0]
+        for item in block["items"]:
+            rows.append({
+                "gene": first["gene"], "c_hgvs": source.get("cHGVS"), "p_hgvs": source.get("pHGVS"),
+                "variant": f"{source.get('cHGVS')}，{source.get('pHGVS')}",
+                "drug_type": "benefit", "drug_type_cn": "潜在获益药物", "header": block["header"],
+                "drug_name": item["drug_name"], "relation": "\n".join(item["relation"]),
+                "clinical": "\n".join(item["clinical"]),
+            })
+        applied["inserted_blocks"] += 1
+    if rows:
+        order = {_norm(s.get("gene")): i for i, s in reversed(list(enumerate(sections)))}
+        rows.sort(key=lambda r: order.get(_norm(r.get("gene")), len(order)))
+        if main:
+            data.set_table("drug_analysis_sections", rows)
+        for direction, table in _DRUG_TABLES.items():
+            data.set_table(table, [r for r in rows if r.get("drug_type", "benefit") == direction])
+
+    lookup = data.get_field("reference_lookup")
+    if isinstance(lookup, dict):
+        pmids = lookup.setdefault("pmid", {})
+        for ref in rules.get("references") or []:
+            found = re.match(r"PMID\s*[:：]?\s*0*(\d+)", str(ref))
+            if found:
+                pmids.setdefault(found.group(1), str(ref))
+    data.set_field("part3_report_group_paragraphs", report_group_paragraphs(rules))
+    data.set_field("part3_report_group_applied", applied)
+    return applied
+
+
+def load_report_group_part3(panel_package) -> dict:
+    if getattr(panel_package, "panel_id", None) != "lung_588_pdl1":
+        return {}
+    rules = load_rule_yaml(panel_package.resolve_rule_file("report_group_part3"))
+    if rules.get("panel_id") != panel_package.panel_id:
+        raise ValueError("第三部分报告组原文与项目不一致")
+    return dict(rules)
 
 
 def apply_lung_final_layout(

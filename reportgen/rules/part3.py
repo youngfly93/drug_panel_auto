@@ -51,10 +51,13 @@ def apply_part3_cross_cancer_policy(
     terms = scan["terms"]
     notice = str(scan.get("suppressed_text") or "该段历史知识的适用范围尚未核实，待复核。").strip()
     hits = []
+    # 报告组终稿逐字原文（如肺癌终稿里的“结直肠癌”获批适应症）只按整段豁免。
+    approved = {compact(x) for x in report_data.get_field("part3_report_group_paragraphs") or []}
 
     def collect(table, index, row, field, selected=None):
         text = str(row.get(field) or "").strip()
-        matches = matched_terms(text, terms)
+        scanned = "\n".join(p for p in text.split("\n") if compact(p) not in approved)
+        matches = matched_terms(scanned, terms)
         if not text or not (matches or selected):
             return False
         gene = str(row.get("gene") or "").strip().upper()
