@@ -238,8 +238,20 @@ def build_docx_qa_report(
         )
 
     if "targeted_summary_rows" in context:
-        from reportgen.core.processors.lung_final import check_pdl1_boxes
+        from reportgen.core.processors.lung_final import check_guideline_table, check_pdl1_boxes
+        from reportgen.core.processors.word_compat import check_word_package
 
+        integrity = check_word_package(output_path)
+        checks["word_package"] = integrity
+        if integrity["status"] == "FAIL":
+            issue("error", "WORD_PACKAGE_INVALID",
+                  "Word 文件的兼容标记、属性顺序、书签、样式编号或图形编号异常，请重新生成。")
+        if context.get("lung_guideline_drug_results"):
+            table = check_guideline_table(doc, context["lung_guideline_drug_results"])
+            checks["lung_guideline_table"] = table
+            if table["status"] == "FAIL":
+                issue("error", "LUNG_GUIDELINE_TABLE_MISMATCH",
+                      "重要基因表的列、行序、固定内容或检测结果与生成数据不一致。")
         check = check_pdl1_boxes(doc, context.get("pdl1_comprehensive_analysis"))
         checks["pdl1_complete_notice"] = check
         if check["status"] != "PASS":

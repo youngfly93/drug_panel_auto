@@ -7705,7 +7705,7 @@ class TemplateRenderer:
             ("临床常用化疗药物评估及解析", ("4.临床常用化疗药物评估及解析",)),
             ("检测结果说明", ("4.检测结果说明", "5.检测结果说明", "检测结果说明")),
             ("本部分未启用", ("本项目肺癌专属知识当前未启用",)),
-            ("基因变异解析", ("基因变异说明", "5.检测结果说明")),
+            ("基因变异解析", ("1.基因变异解析", "基因变异说明")),
             ("靶向药物/免疫用药提示解析", ("靶向药物/免疫用药提示解析",)),
             ("阅读说明", ("3.阅读说明",)),
             ("常见问题解答", ("1.常见问题解答",)),
@@ -7886,7 +7886,18 @@ class TemplateRenderer:
         page_numbers: dict[str, int] = {}
         for label, needles in toc_entries:
             found_page = None
+            if label == "基因变异解析":
+                # A summary or a running label can mention the gene section
+                # before its heading. Only fall back to legacy body markers
+                # when there is no standalone heading in the entire report.
+                found_page = next((
+                    page for page in range(content_start, page_count + 1)
+                    if any(re.fullmatch(r"(?:1[.．、])?基因变异解析", normalize(line))
+                           for line in page_texts[page].splitlines())
+                ), None)
             for page in range(content_start, page_count + 1):
+                if found_page is not None:
+                    break
                 page_text = normalized_pages.get(page, "")
                 if any(normalize(needle) in page_text for needle in needles):
                     found_page = page

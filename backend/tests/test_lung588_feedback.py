@@ -398,6 +398,18 @@ def test_fixed_reference_revision_is_template_scoped_and_fusion_requires_source(
     current = config(PANEL, TEMPLATE.stem)
     assert len(current.lung_guideline_drug_rows) == 11
     fields = {row["key"]: row for row in current.lung_guideline_drug_rows}
+    # The right-hand side of feedback image 11 ends partway through KRAS.
+    visible = {
+        "ALK": ("阿来替尼 布格替尼 塞瑞替尼 恩沙替尼 克唑替尼 洛拉替尼 "
+                "伊鲁阿克 依奉阿克 地罗阿克 康特替尼 Neladalkib"),
+        "ROS1": "克唑替尼 恩曲替尼 洛拉替尼 瑞普替尼 安奈克替尼 他雷替尼 Zidesamtinib",
+        "BRAF": "曲美替尼+达拉非尼 维莫非尼 达拉非尼 贝美替尼+康奈非尼",
+    }
+    for gene, expected in visible.items():
+        assert fields[gene]["drugs"].split() == expected.split()
+    assert fields["KRAS"]["drugs"].split()[:4] == [
+        "索托拉西布", "阿达格拉西布", "索西美雷塞", "氟泽雷塞",
+    ]
     assert "既往系统治疗期间或之后进展" in fields["NRG1"]["clinical_note"]
     for key, term in (
         ("ALK", "Neladalkib"), ("ALK", "康特替尼"), ("NRG1", "泽妥珠单抗"),

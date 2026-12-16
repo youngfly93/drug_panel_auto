@@ -64,6 +64,30 @@ def check_pdl1_boxes(doc, expected):
     return {"status": "PASS" if valid else "FAIL", "branches": branches}
 
 
+def check_guideline_table(doc, rows):
+    """Compare the downloaded table with this panel's ordered source rows."""
+    def compact(value):
+        return re.sub(r"\s+", "", str(value or ""))
+
+    header = ["检测基因", "本癌种相关治疗药物", "临床提示", "检测结果"]
+    tables = [
+        t for t in doc.tables
+        if t.rows and [compact(c.text) for c in t.rows[0].cells] == header
+    ]
+    if len(tables) != 1:
+        return {"status": "FAIL", "table_count": len(tables)}
+    actual = tables[0].rows[1:]
+    fields = ("gene", "drugs", "clinical_note", "result")
+    # Keep patient results out of QA diagnostics.
+    mismatched = [
+        index for index, (row, expected) in enumerate(zip(actual, rows), start=1)
+        if [compact(c.text) for c in row.cells] != [compact(expected[k]) for k in fields]
+    ]
+    valid = len(rows) == len(actual) and not mismatched
+    return {"status": "PASS" if valid else "FAIL", "expected_rows": len(rows),
+            "actual_rows": len(actual), "mismatched_rows": mismatched}
+
+
 def _letter_underlines(doc):
     """Style spans by sentence offsets after field refresh split/coalesced runs."""
     for box in doc.element.iter(qn("w:txbxContent")):
@@ -218,10 +242,77 @@ def _body_watermark(doc, template_path):
         header.paragraphs[0].add_run()._r.append(deepcopy(drawing))
 
 
+def _restore_guide_fonts(doc, template):
+    """Keep the static reading guide in the template font after field refresh."""
+    def guide(document):
+        active = False
+        for p in document.paragraphs:
+            text = re.sub(r"\s+", "", p.text)
+            if text == "致您的一封信":
+                break
+            if text == "报告导读":
+                active = True
+            elif active and text:
+                yield text, p
+
+    originals = dict(guide(template))
+    for text, paragraph in guide(doc):
+        source = originals.get(text)
+        if source is None:
+            continue
+        # Only restore a uniform font on unchanged paragraphs. Use the
+        # template's paragraph style for any inherited East Asian face.
+        fonts = source.style.element.xpath("./w:rPr/w:rFonts/@w:eastAsia")
+        faces = {
+            (r.font.name, next(iter(r._r.xpath("./w:rPr/w:rFonts/@w:eastAsia")), next(iter(fonts), None)))
+            for r in source.runs if r.text.strip()
+        }
+        if len(faces) != 1:
+            continue
+        latin, east_asian = faces.pop()
+        if not latin or not east_asian:
+            continue
+        for run in paragraph.runs:
+            if run.text.strip():
+                run.font.name = latin
+                run._r.get_or_add_rPr().rFonts.set(qn("w:eastAsia"), east_asian)
+
+
+def _restore_hla_grid(doc, template):
+    """Restore the signed grid after office conversion rounds column widths."""
+    def table(document):
+        for candidate in document.tables:
+            if candidate.rows and [c.text.strip() for c in candidate.rows[0].cells] == [
+                "分类", "分型结果", "杂合性状态", "综合评估",
+            ]:
+                return candidate
+        raise ValueError("未找到 HLA-I 综合评估表。")
+
+    original = table(template)
+    target = table(doc)
+    widths = original._tbl.xpath("./w:tblGrid/w:gridCol/@w:w")
+    grid = target._tbl.xpath("./w:tblGrid/w:gridCol")
+    if len(widths) != 4 or len(grid) != len(widths):
+        raise ValueError("HLA-I 表格列数与模板不一致。")
+    for column, width in zip(grid, widths):
+        column.set(qn("w:w"), width)
+    for row in target.rows:
+        cells = row._tr.tc_lst
+        if len(cells) != len(widths):
+            raise ValueError("HLA-I 表格行结构与模板不一致。")
+        for cell, width in zip(cells, widths):
+            tc_width = cell.get_or_add_tcPr().get_or_add_tcW()
+            tc_width.set(qn("w:type"), "dxa")
+            tc_width.set(qn("w:w"), width)
+
+
 def finish_layout(path, renderer, template_path):
     doc = Document(path)
     _letter_underlines(doc)
     _body_watermark(doc, template_path)
+    template = Document(template_path)
+    _restore_guide_fonts(doc, template)
+    _restore_hla_grid(doc, template)
     for p, label, value in _cover_fields(doc):
         # LibreOffice splits tabs and Chinese names into separate runs.
         p.clear()

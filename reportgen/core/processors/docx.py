@@ -409,10 +409,6 @@ def _run_underlines_and_styles(ctx: ProcessorContext) -> None:
     bold_brands = getattr(ctx.renderer, "_bold_drug_brand_brackets", None)
     if callable(bold_brands):
         bold_brands(ctx.output_path)
-    if "targeted_summary_rows" in ctx.template_context:
-        from reportgen.core.processors.lung_final import finish_layout
-
-        finish_layout(ctx.output_path, ctx.renderer, ctx.template_path)
     # LibreOffice/Word field refresh can rewrite image relationships. Render the
     # detector/reviewer signatures as inline images at the very end so they sit
     # cleanly on the label baseline and uploaded signatures remain effective.
@@ -434,6 +430,11 @@ def _run_underlines_and_styles(ctx: ProcessorContext) -> None:
     )
     if callable(normalize_legal_notice):
         normalize_legal_notice(ctx.output_path, ctx.template_context)
+    if "targeted_summary_rows" in ctx.template_context:
+        from reportgen.core.processors.lung_final import finish_layout
+
+        # The panel's signed reading guide overrides the global notice font.
+        finish_layout(ctx.output_path, ctx.renderer, ctx.template_path)
     # These are final-output normalizers. They intentionally run after all
     # LibreOffice/TOC refreshes and after other python-docx saves so the direct
     # reference font and floating back-cover coordinates are the final state.
@@ -449,6 +450,11 @@ def _run_underlines_and_styles(ctx: ProcessorContext) -> None:
     # round-trip. Apply the panel's narrow flow cleanup once more after every
     # document-rewriting normalizer and before the final pagination probe.
     _remove_configured_page_breaks(ctx)
+    if "targeted_summary_rows" in ctx.template_context:
+        from reportgen.core.processors.word_compat import normalize_word_package
+
+        # Style-id collisions change table borders, text and pagination.
+        normalize_word_package(ctx.output_path)
     # Pagination must be finalized only after every layout-affecting normalizer
     # above (notably forced section breaks and reference font normalization).
     # Otherwise the cached PAGEREF values describe a pre-final document and can
