@@ -55,7 +55,9 @@ def cnv_observation(source: ExcelDataSource, gene: str) -> dict[str, Any]:
         elif parse.get("status") == "unavailable" or "Cnv" not in source.table_data:
             state = "unavailable"
         else:
-            state = "no_match" if table else "empty"
+            # 报告组 12-09 反馈：Cnv 工作表存在（含表头）但未列出该基因，
+            # 即本次检测未检出该基因 CNV，按“未见变异”展示。
+            return {"state": "no_match" if table else "empty", "records": [], "review": ""}
         return {"state": state, "records": [], "review": f"CNV未提供（{_NO_EVIDENCE[state]}），无法判定；待复核"}
 
     # The reader gives calls precedence. Retain separate summary coordinates

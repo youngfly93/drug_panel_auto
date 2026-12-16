@@ -306,6 +306,22 @@ def _hla_two_field(locus: str, allele: Any) -> str:
     return f"{locus}*{two}" if locus else two
 
 
+def pdl1_match_analysis(result: Any) -> str:
+    """用药提示框：阴性→匹配度可能较低；阳性（含低/高表达）→匹配度可能较高。"""
+    result = str(result or "").strip()
+    if "阴性" in result:
+        return (
+            "根据该样本PD-L1表达检测结果，可供患者选择的抗PD-1/PD-L1肿瘤药物中，"
+            f"匹配度可能较低的药物：{_PDL1_COMPREHENSIVE_DRUGS}。"
+        )
+    if result.startswith("阳性"):
+        return f"根据该样本PD-L1表达检测结果，匹配度可能较高的药物：{_PDL1_COMPREHENSIVE_DRUGS}。"
+    return (
+        f"根据该样本PD-L1表达检测结果（{result or '结果未填写'}），"
+        "可供患者选择的抗PD-1/PD-L1肿瘤药物见下表。"
+    )
+
+
 def apply_final_report_display_fields(
     report_data: ReportData, *, treatment_inference_allowed: bool = False,
 ) -> None:
@@ -348,18 +364,8 @@ def apply_final_report_display_fields(
                 f"本次PD-L1免疫组化结果为{result or '判定未提供'}。"
                 "下表为药物介绍。仅凭本次转录结果无法判定个体用药匹配度。"
             )
-        elif "阴性" in result:
-            analysis = (
-                "根据该样本PD-L1表达检测结果，可供患者选择的抗PD-1/PD-L1肿瘤药物中，"
-                f"匹配度可能较低的药物：{_PDL1_COMPREHENSIVE_DRUGS}。"
-            )
-        elif result in {"阳性（低表达）", "阳性（高表达）"}:
-            analysis = f"根据该样本PD-L1表达检测结果，匹配度可能较高的药物：{_PDL1_COMPREHENSIVE_DRUGS}。"
         else:
-            analysis = (
-                f"根据该样本PD-L1表达检测结果（{result or '结果未填写'}），"
-                "可供患者选择的抗PD-1/PD-L1肿瘤药物见下表。"
-            )
+            analysis = pdl1_match_analysis(result)
         report_data.set_field("pdl1_comprehensive_analysis", analysis)
     profile_id = str(report_data.get_field("pdl1_assay_profile_id") or "").strip()
     clone = str(report_data.get_field("pdl1_antibody_clone") or "").strip()

@@ -394,12 +394,17 @@ def test_cnv_source_summary_preserves_empty_missing_and_conflict(tmp_path, rows,
     source = _xlsx(tmp_path, cnv=rows)
     observation = cnv_observation(source, "MET")
     summary = cnv_source_summary({"MET": observation})
-    assert summary["state"] == expected
-    assert bool(summary["review_genes"]) == (expected != "neutral")
+    assert observation["state"] == expected
+    assert summary["state"] == ("neutral" if expected in {"empty", "no_match"} else expected)
+    # 报告组 12-09：Cnv 表存在但未列出该基因（含仅有表头）＝未检出，不再待复核。
+    assert bool(summary["review_genes"]) == (expected not in {"neutral", "empty", "no_match"})
     if expected in {"missing_sheet", "unavailable", "empty", "no_match"}:
         assert not summary["genes"]["MET"]["records"]
-        assert "无法判定" in observation["review"]
         assert "有待核对的记录" not in summary["message"]
+    if expected in {"missing_sheet", "unavailable"}:
+        assert "无法判定" in observation["review"]
+    if expected in {"empty", "no_match"}:
+        assert observation["review"] == ""
     if expected == "conflict":
         assert len(summary["genes"]["MET"]["records"]) == 2
         assert "状态不一致" in observation["review"]

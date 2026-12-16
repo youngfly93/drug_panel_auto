@@ -73,7 +73,10 @@ guideline_tables:
           ERBB2: ["https://www.fda.gov/drugs/cancer-approvals/fda-grants-accelerated-approval-sevabertinib-locally-advanced-or-metastatic-non-squamous-non-small"]
           MET_EGFR_JOINT: ["https://www.nhsa.gov.cn/attach/Ypsn2025/YPSN202500179/YPSN202500179.pdf"]
           NRG1: ["https://www.fda.gov/drugs/drug-trials-snapshots/drug-trials-snapshots-bizengri"]
+          BRAF: ["微信群「肿瘤自动化报告」#110《自动化问题12.9》截图 11 右侧（修改版）"]
         fixed_columns:
+          BRAF:
+            undetected_result: "未见变异"
           EGFR:
             append_drugs: ["安达艾替尼", "甲磺酸氟申艾替尼"]
           ALK:
@@ -96,7 +99,8 @@ guideline_tables:
             match: "融合"
             undetected_result: "未见融合变异"
             drugs: "泽妥珠单抗"
-            clinical_note: "非小细胞肺癌的NRG1基因融合检测可提供用药评估依据。美国说明书中，泽妥珠单抗适用于既往系统治疗期间或之后进展的NRG1融合阳性晚期不可切除或转移性非小细胞肺癌成人患者。请核对当地获批范围。"
+            # 报告组 12-09《自动化问题12.9》截图 12 右侧（修改版）原文；第 6 条：该列为报告组提供的固定内容。
+            clinical_note: "非小细胞肺癌NCCN推荐对NRG1基因融合进行检测。NRG1基因融合阳性的非小细胞肺癌患者推荐使用泽妥珠单抗进行治疗。"
     rows:
       - key: "EGFR"
         genes: ["EGFR"]

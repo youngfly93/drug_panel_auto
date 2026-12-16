@@ -1281,9 +1281,9 @@ def test_lung588_generation_without_pdl1_or_image_creates_review_draft(tmp_path)
     assert "匹配度可能" not in xml_text
     assert "根据该样本PD-L1表达检测结果" not in xml_text
     assert "未提供本病例PD-L1免疫组化图片" in visible
-    assert "4、定性结果判定标准" in visible
-    assert "未提供可核验的病例专属PD-L1来源记录" in visible
-    assert "4、定性结果判定标准：TPS<1%" not in visible
+    # 报告组 12-09 第 23 条：无论是否判定，判定标准整段固定展示。
+    assert "4、定性结果判定标准：TPS<1%" in visible
+    assert "未提供可核验的病例专属PD-L1来源记录" not in visible
     assert "__PDL1_CASE_IMAGE__" not in visible
     assert len(rendered.inline_shapes) == len(Document(TEMPLATE).inline_shapes)
     pdl1_rows = [
@@ -1373,8 +1373,8 @@ def test_lung588_generation_allows_source_record_only_pilot_profile(
     with ZipFile(output) as archive:
         assert any(name.startswith("word/media/") for name in archive.namelist())
     assert "22C3" not in visible
-    assert "结果判定沿用病例专属来源记录" in visible
-    assert "定性结果判定标准：TPS<1%" not in visible
+    assert "结果判定沿用病例专属来源记录" not in visible
+    assert "4、定性结果判定标准：TPS<1%" in visible
 
 
 def test_web_template_selector_defaults_to_panel_default_template():

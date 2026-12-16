@@ -81,6 +81,7 @@ targeted_drug_rules:
       - "TSC2"
       - "BRIP1"
       - "PIK3CA"
+      - "NF1"
     # 2026-12-02 报告组终版模板不在药物列显示审核后缀。
     notice: ""
     fallback_overrides:
@@ -182,6 +183,18 @@ targeted_drug_rules:
           - "卡匹色替（C）"
           - "WX390（C）"
           - "Dactolisib（D）"
+        caution_drugs: ["--"]
+      # 来源：报告组 2026-12-09《自动化问题12.9》第 2 条截图（LZ261403 修改版，
+      # NF1 c.6226del p.D2076Mfs*6 行），按报告组药物列原样转录。
+      NF1:
+        benefit_drugs:
+          - "依维莫司（C）"
+          - "替西罗莫司（C）"
+          - "曲美替尼（C）"
+          - "贝美替尼（C）"
+          - "Buparlisib+依维莫司（C）"
+          - "LY3214996+阿贝西利（C）"
+          - "OKI-179+贝美替尼（C）"
         caution_drugs: ["--"]
   overrides: {}
   reviewed_variant_overrides:

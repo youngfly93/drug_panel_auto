@@ -154,6 +154,14 @@ def _check_diagnosis(data: ReportData) -> None:
     if not ihc and not originals:
         return
     clinical = value(data.get_field("clinical_diagnosis"))
+    sources = {re.sub(r"\s+", "", x) for x in [ihc, *originals] if x}
+    # 报告组 12-09 修改版：临床信息只写“肺癌”、送样表写明病理亚型（如肺腺癌）时，
+    # 以送样表的细分诊断展示；两个具体诊断互相矛盾时仍标记待复核。
+    if re.sub(r"\s+", "", clinical) == "肺癌" and len(sources) == 1:
+        refined = next(iter(sources))
+        if refined.startswith("肺") and refined.endswith("癌") and refined != "肺癌":
+            data.set_field("clinical_diagnosis_display", refined)
+            clinical = refined
     distinct = {re.sub(r"\s+", "", x) for x in [clinical, ihc, *originals] if x}
     if not clinical:
         status = "missing"
@@ -200,9 +208,14 @@ def apply_lung_final_layout(data: ReportData, *, base_path: str, panel_package=N
     for row in data.get_table("chemotherapy_summary_rows") or []:
         if isinstance(row.get("summary_list"), str):
             row["summary_list"] = row["summary_list"].removeprefix("有")
-    if not data.get_field("pdl1_use_reviewed_grading"):
-        notice = str(data.get_field("pdl1_classification_notice") or "").removeprefix("4、")
-        data.set_field("pdl1_classification_notice", "4、定性结果判定标准\n" + notice)
+    # 报告组 12-09 第 23 条：无论是否判定，“4、定性结果判定标准”整段固定展示；
+    # 用药提示框内容都保留，阴性显示匹配度可能较低，阳性显示匹配度可能较高。
+    data.set_field("pdl1_use_reviewed_grading", True)
+    result = str(data.get_field("pdl1_result") or "").strip()
+    if result and result not in {"未提供", "待补充"}:
+        from reportgen.core.report_generator import pdl1_match_analysis
+
+        data.set_field("pdl1_comprehensive_analysis", pdl1_match_analysis(result))
 
 
 def revise_reference_columns(rows: list[dict], revision: dict) -> list[dict]:
@@ -210,10 +223,12 @@ def revise_reference_columns(rows: list[dict], revision: dict) -> list[dict]:
     indexed = {row["key"]: dict(row) for row in rows}
     refs = revision["source_refs"]
     for key, edits in revision["fixed_columns"].items():
-        if not refs.get(key) or not set(edits) <= {"display", "drugs", "append_drugs", "insert_after"}:
+        if not refs.get(key) or not set(edits) <= {
+            "display", "drugs", "append_drugs", "insert_after", "undetected_result",
+        }:
             raise ValueError(f"固定参考表 {key} 缺少来源或修改了非展示列")
         row = indexed[key]
-        for field in ("display", "drugs"):
+        for field in ("display", "drugs", "undetected_result"):
             if field in edits:
                 row[field] = edits[field]
         if additions := edits.get("append_drugs"):

@@ -117,7 +117,39 @@ def test_diagnosis_compares_only_same_record_without_overwriting_form(tmp_path, 
     assert qa["checks"]["diagnosis_sources"]["state"] == state
     codes = {i["code"] for i in qa["issues"]}
     assert ("DIAGNOSIS_SOURCE_REVIEW" in codes) == (state != "consistent")
-    assert "PDL1_ASSAY_REVIEW" in codes
+    # 报告组 12-09 第 23 条：判定标准整段固定展示，不再提示“仅转录”。
+    assert "PDL1_ASSAY_REVIEW" not in codes
+
+
+@pytest.mark.parametrize(("clinical", "ihc", "shown", "state"), [
+    ("肺癌", "肺腺癌", "肺腺癌", "consistent"),
+    ("肺鳞癌", "肺腺癌", "肺鳞癌（与送样表不一致，待复核）", "conflict"),
+    ("肺癌", "乳腺癌", "肺癌（与送样表不一致，待复核）", "conflict"),
+])
+def test_generic_lung_diagnosis_takes_ihc_subtype(clinical, ihc, shown, state):
+    """报告组 12-09 修改版：临床信息只写“肺癌”时采用送样表的病理亚型。"""
+    raw = _workbook([*RECORD, ihc], headers=[*HEADERS, "临床诊断"])
+    form = _read(raw, {"clinical_diagnosis": clinical})
+    data = ReportData()
+    data.set_field("clinical_diagnosis", clinical)
+    data.set_field("pdl1_result", "阴性")
+    apply_ihc_record(data, form["_ihc_record"])
+    apply_lung_final_layout(data, base_path=str(ROOT))
+    assert TemplateRenderer(log_level="ERROR").build_context(data)["clinical_diagnosis"] == shown
+    assert data.get_field("diagnosis_review")["state"] == state
+    # 第 23 条：判定标准固定展示；阴性提示匹配度可能较低。
+    assert data.get_field("pdl1_use_reviewed_grading") is True
+    assert "匹配度可能较低" in data.get_field("pdl1_comprehensive_analysis")
+
+
+@pytest.mark.parametrize(("result", "phrase"), [
+    ("阴性", "匹配度可能较低"), ("阳性", "匹配度可能较高"),
+    ("阳性（低表达）", "匹配度可能较高"), ("阳性（高表达）", "匹配度可能较高"),
+])
+def test_pdl1_match_analysis_follows_original_grade(result, phrase):
+    from reportgen.core.report_generator import pdl1_match_analysis
+
+    assert phrase in pdl1_match_analysis(result)
 
 
 def test_clinical_form_and_ihc_agree_but_original_excel_differs(tmp_path):
@@ -410,7 +442,10 @@ def test_fixed_reference_revision_is_template_scoped_and_fusion_requires_source(
     assert fields["KRAS"]["drugs"].split()[:4] == [
         "索托拉西布", "阿达格拉西布", "索西美雷塞", "氟泽雷塞",
     ]
-    assert "既往系统治疗期间或之后进展" in fields["NRG1"]["clinical_note"]
+    assert fields["NRG1"]["clinical_note"] == (
+        "非小细胞肺癌NCCN推荐对NRG1基因融合进行检测。"
+        "NRG1基因融合阳性的非小细胞肺癌患者推荐使用泽妥珠单抗进行治疗。"
+    )
     for key, term in (
         ("ALK", "Neladalkib"), ("ALK", "康特替尼"), ("NRG1", "泽妥珠单抗"),
         ("EGFR", "甲磺酸氟申艾替尼"), ("ROS1", "Zidesamtinib"), ("ERBB2", "塞伐艾替尼"),
