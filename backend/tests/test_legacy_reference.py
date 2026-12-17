@@ -211,3 +211,32 @@ def test_current_output_contract_uses_panel_qa_profile(tmp_path):
     assert steps[0]["status"] == "PASS"
     assert Path(steps[0]["snapshot_file"]).exists()
     assert steps[0]["qa_profile_file"].endswith("panels/crc_301_msi/qa.yaml")
+
+
+def test_final_pdl1_table_preserves_inequality_and_rejects_conflicting_sources(tmp_path):
+    from reportgen.core.legacy_reference import snapshot_docx_report
+
+    def snapshot(*rows, legacy=""):
+        path = tmp_path / "synthetic.docx"
+        doc = Document()
+        doc.add_paragraph(legacy or "判定标准示例 TPS 25%，CPS 35")
+        table = doc.add_table(rows=1, cols=6)
+        for cell, title in zip(table.rows[0].cells, ("检测项目", "检测方法", "检测抗体", "TPS", "CPS", "结果判定")):
+            cell.text = title
+        for row in rows:
+            for cell, value in zip(table.add_row().cells, ("PD-L1蛋白表达", "免疫组化", "22C3", *row)):
+                cell.text = value
+        doc.save(path)
+        features = snapshot_docx_report(path, panel="lung_588_pdl1")["features"]
+        return tuple(features[f"pdl1_{k}"] for k in ("tps", "cps", "result"))
+
+    positive = ("50%", "52", "阳性（高表达）")
+    negative = ("＜1%", "1", "阴性")
+    absent = (None, None, None)
+    assert snapshot(positive) == (50.0, 52.0, "阳性（高表达）")
+    assert snapshot(negative) == ("<1", 1.0, "阴性")
+    assert snapshot(positive, negative) == absent
+    assert snapshot(negative, legacy="本次PD-L1免疫组化检测结果：TPS 50%，CPS 52，阳性（高表达）。") == absent
+    assert snapshot(("未提供", "0", "阴性")) == absent
+    assert snapshot(("0%", "0", "未审核自由输入")) == absent
+    assert snapshot() == absent
