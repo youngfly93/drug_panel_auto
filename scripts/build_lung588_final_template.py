@@ -474,9 +474,15 @@ def build_template(source: Path, output: Path, scrub_manifest_path: Path) -> dic
     ]
     if len(chemo_summary) != 1:
         raise ValueError("chemotherapy summary paragraph changed")
-    _set_paragraph_text_with_cjk_font(
-        chemo_summary[0], "化疗药物小结：{{ chemotherapy_summary_text }}"
-    )
+    # 两份终稿：“化疗药物小结”加粗，冒号后留一个空格，结论文字不加粗。
+    _set_paragraph_text_with_cjk_font(chemo_summary[0], "化疗药物小结")
+    label_run = chemo_summary[0].runs[0]
+    label_run.bold = True
+    tail = copy.deepcopy(label_run._r)
+    label_run._r.addnext(tail)
+    tail_run = chemo_summary[0].runs[1]
+    tail_run.text = "： {{ chemotherapy_summary_text }}"
+    tail_run.bold = None
     _set_table_loop_expressions(
         tables[14],
         "chemotherapy_predictions",
@@ -487,6 +493,9 @@ def build_template(source: Path, output: Path, scrub_manifest_path: Path) -> dic
         "chemotherapy_regimen_predictions",
         ("{{ row.regimen }}", "{{ row.genes }}", "{{ row.efficacy }}", "{{ row.toxicity }}"),
     )
+    # 终稿该表方案名加粗（后面的用法用量表不加粗）。
+    for run in tables[15].rows[-2].cells[0].paragraphs[0].runs:
+        run.bold = True
     _set_table_loop_expressions(
         tables[16], "chemotherapy_dosage_rows", ("{{ row.regimen }}", "{{ row.dosage }}")
     )

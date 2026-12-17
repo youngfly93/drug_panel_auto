@@ -14,6 +14,7 @@ from docx.oxml.ns import qn
 from docx.text.paragraph import Paragraph
 from openpyxl import Workbook
 from reportgen.core.processors.lung_final import (
+    _restore_template_emphasis,
     check_pdl1_boxes,
     clean_pdl1_boxes,
     finish_layout,
@@ -1115,3 +1116,33 @@ def test_final_reference_list_follows_first_citation_with_uniform_pmid_prefix(tm
         "NCT04305496 https://clinicaltrials.gov.",
     ]
 
+
+def test_final_layout_restores_template_bold_and_underline():
+    """Generic cleanup must not change the report group's own emphasis (12-09 #10/#12)."""
+
+    def styled(doc, *pieces):
+        paragraph = doc.add_paragraph()
+        for text, bold, underline in pieces:
+            run = paragraph.add_run(text)
+            run.bold, run.underline = bold, underline
+        return paragraph
+
+    template = Document()
+    styled(template, ("综合分析结果：", True, True), ("{{ pdl1_comprehensive_analysis }}", True, False))
+    styled(template, ("[福可维]", False, False))
+    styled(template, ("对委托人", False, False), ("     组织     ", False, True), ("的PD-L1", False, False))
+    styled(template, ("EGFR", False, True))
+
+    report = Document()
+    styled(report, ("综合分析结果：PD-L1阴性", True, False))
+    styled(report, ("[福可维]", True, False))
+    styled(report, ("对委托人     组织     的PD-L1", False, False))
+    styled(report, ("EGFR", False, False))  # generated twice: links, left alone
+    styled(report, ("EGFR", False, False))
+
+    assert _restore_template_emphasis(report, template) == 3
+    flags = [[(r.text, bool(r.bold), bool(r.underline)) for r in p.runs] for p in report.paragraphs]
+    assert flags[0] == [("综合分析结果：", True, True), ("PD-L1阴性", True, False)]
+    assert flags[1] == [("[福可维]", False, False)]
+    assert flags[2] == [("对委托人", False, False), ("     组织     ", False, True), ("的PD-L1", False, False)]
+    assert flags[3] == flags[4] == [("EGFR", False, False)]

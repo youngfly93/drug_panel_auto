@@ -121,6 +121,114 @@ def _letter_underlines(doc):
                 element.remove(run._r)
 
 
+_RUN_PATHS = "./w:r|./w:hyperlink/w:r|./w:ins/w:r|./w:smartTag/w:r"
+
+
+def _run_flags(run_el):
+    rpr = run_el.find(qn("w:rPr"))
+    bold = rpr is not None and rpr.find(qn("w:b")) is not None and (
+        rpr.find(qn("w:b")).get(qn("w:val")) not in {"0", "false"})
+    underline = None
+    if rpr is not None and rpr.find(qn("w:u")) is not None:
+        value = rpr.find(qn("w:u")).get(qn("w:val")) or "single"
+        underline = None if value == "none" else value
+    return bold, underline
+
+
+def _paragraph_chars(p_el):
+    runs = [(r, "".join(t.text or "" for t in r.findall(qn("w:t")))) for r in p_el.xpath(_RUN_PATHS)]
+    runs = [(r, text) for r, text in runs if text]
+    flags = [_run_flags(r) for r, text in runs for _ in text]
+    return runs, "".join(text for _, text in runs), flags
+
+
+def _set_flags(run_el, bold, underline):
+    rpr = run_el.find(qn("w:rPr"))
+    if rpr is None:
+        rpr = run_el.makeelement(qn("w:rPr"), {})
+        run_el.insert(0, rpr)
+    for tag in ("w:b", "w:bCs", "w:u"):
+        for old in rpr.findall(qn(tag)):
+            rpr.remove(old)
+    anchor = rpr.find(qn("w:rFonts")) if rpr.find(qn("w:rFonts")) is not None else rpr.find(qn("w:rStyle"))
+    position = list(rpr).index(anchor) + 1 if anchor is not None else 0
+    if bold:
+        rpr.insert(position, rpr.makeelement(qn("w:bCs"), {}))
+        rpr.insert(position, rpr.makeelement(qn("w:b"), {}))
+    if underline:
+        rpr.append(rpr.makeelement(qn("w:u"), {qn("w:val"): underline}))
+
+
+def _restore_template_emphasis(doc, template):
+    """Give static template text back its bold/underline after generic cleanup.
+
+    The shared post-processors remove every template underline and bold CRC
+    brand cells; this template is the report group's own final, so its static
+    emphasis is authoritative. Static paragraphs are matched by full text,
+    placeholder paragraphs by the static label before the first tag.
+    Texts the template formats in more than one way, or that the report shows
+    more often than the template (so some copies are generated, e.g. gene
+    links), are left alone.
+    """
+    from collections import Counter
+
+    full, prefix = {}, {}
+    template_counts = Counter()
+    for p_el in template.element.body.iter(qn("w:p")):
+        _, text, flags = _paragraph_chars(p_el)
+        template_counts[text] += 1
+        cut = min((i for i in (text.find("{{"), text.find("{%")) if i >= 0), default=-1)
+        key, target = (text, full) if cut < 0 else (text[:cut], prefix)
+        if len(key.strip()) < 2:
+            continue
+        flags = flags[:len(key)]
+        target[key] = flags if target.get(key, flags) == flags else None
+    prefixes = sorted((k for k, v in prefix.items() if v), key=len, reverse=True)
+    paragraphs = [(p_el, *_paragraph_chars(p_el)) for p_el in doc.element.body.iter(qn("w:p"))]
+    report_counts = Counter(text for _, _, text, _ in paragraphs)
+    restored = 0
+    for p_el, runs, text, current in paragraphs:
+        wanted = full.get(text)
+        if wanted and report_counts[text] > template_counts[text]:
+            continue
+        if wanted is None and text not in full:
+            match = next((k for k in prefixes if text.startswith(k)), None)
+            wanted = prefix[match] if match else None
+        if not wanted or current[:len(wanted)] == wanted:
+            continue
+        # Split only plain text runs; a run carrying breaks/tabs/fields is left as is.
+        simple = {qn("w:rPr"), qn("w:t")}
+        span, plain = 0, True
+        for run_el, value in runs:
+            if span < len(wanted) and any(child.tag not in simple for child in run_el):
+                plain = False
+            span += len(value)
+        if not plain:
+            continue
+        offset = 0
+        for run_el, value in runs:
+            start, offset = offset, offset + len(value)
+            if start >= len(wanted):
+                break
+            cuts = [0] + [i for i in range(1, len(value))
+                          if start + i <= len(wanted) and (
+                              start + i == len(wanted)
+                              or wanted[start + i] != wanted[start + i - 1])] + [len(value)]
+            for left, right in zip(cuts, cuts[1:]):
+                piece = deepcopy(run_el)
+                for t in piece.findall(qn("w:t"))[1:]:
+                    piece.remove(t)
+                node = piece.find(qn("w:t"))
+                node.text = value[left:right]
+                node.set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
+                if start + left < len(wanted):
+                    _set_flags(piece, *wanted[start + left])
+                run_el.addprevious(piece)
+            run_el.getparent().remove(run_el)
+        restored += 1
+    return restored
+
+
 def _section_22(doc):
     inside = False
     for element in doc.element.body:
@@ -308,9 +416,11 @@ def _restore_hla_grid(doc, template):
 
 def finish_layout(path, renderer, template_path):
     doc = Document(path)
+    template = Document(template_path)
+    # First, so the deliberate restyles below (letter, cover, brands) still win.
+    _restore_template_emphasis(doc, template)
     _letter_underlines(doc)
     _body_watermark(doc, template_path)
-    template = Document(template_path)
     _restore_guide_fonts(doc, template)
     _restore_hla_grid(doc, template)
     for p, label, value in _cover_fields(doc):

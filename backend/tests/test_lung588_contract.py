@@ -194,7 +194,7 @@ def test_lung588_review_candidate_contract_freezes_default_template(tmp_path):
         "version": "0.6.1-review.1",
         "status": "pilot",
         "filename": "lung_588_pdl1_final_v2.docx",
-        "sha256": "246db31ca671fd3297854033445becf0990335fc60abb3f681f56e6dac2f9969",
+        "sha256": "eeadfddcd31bdf1fd513920a5b43fa2087654eddd3052f0aeef55b9bce7b48ac",
         "is_default": True,
     }
     assert contract["lifecycle"]["clinical_release_status"] == "blocked"
@@ -1269,7 +1269,7 @@ def test_lung588_generation_without_pdl1_or_image_creates_review_draft(tmp_path)
     assert result["qa_status"] == "WARN"
     assert result["template_identity"]["template_id"] == ("lung_588_pdl1_final_v2")
     assert result["template_identity"]["sha256"] == (
-        "246db31ca671fd3297854033445becf0990335fc60abb3f681f56e6dac2f9969"
+        "eeadfddcd31bdf1fd513920a5b43fa2087654eddd3052f0aeef55b9bce7b48ac"
     )
     assert result["report_summary"]["template"]["id"] == ("lung_588_pdl1_final_v2")
     assert any("PD-L1逐病例结果" in warning for warning in result["warnings"])
