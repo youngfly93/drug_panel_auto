@@ -59,6 +59,7 @@ style:
     guide_spacer_count: 30
     insert_page_break: false
     remove_page_break_after_text_prefixes:
+    - 2.靶向药物相关检测结果
     - 备注：正体为国内大型三甲医院在临床中用到的化疗方案
   part3_variant_heading:
     prefix: '❖ '

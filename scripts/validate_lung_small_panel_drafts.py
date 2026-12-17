@@ -263,6 +263,49 @@ def variant_matches(expected, cells):
                           + r"(?![a-zA-Z0-9_])", text))
 
 
+def review_warnings_only(result, panel):
+    """Allow only documented manual review signals, never a failed or incomplete check."""
+    if panel not in {"lung_13", "lung_62", "lung_62_pdl1", "lung_588"}:
+        return False
+    qa = result.get("qa_report") or {}
+    checks = qa.get("checks") or {}
+    allowed = {
+        "CNV_SOURCE_REVIEW": "cnv_source_review",
+        "PART3_CROSS_CANCER_SUPPRESSION": "part3_cross_cancer_suppression",
+        "PIPELINE_WARN": "pipeline",
+    }
+    issues = qa.get("issues") or []
+    codes = {i.get("code") for i in issues}
+    if (qa.get("status") != "WARN" or not codes - {"PIPELINE_WARN"}
+            or not codes <= allowed.keys() or any(i.get("level") != "warning" for i in issues)):
+        return False
+    warnings = {k for k, v in checks.items() if isinstance(v, dict) and v.get("status") == "WARN"}
+    if warnings != {allowed[code] for code in codes}:
+        return False
+    if any(isinstance(v, dict) and v.get("status") == "FAIL" for v in checks.values()):
+        return False
+    residuals = checks.get("part3_cross_cancer_residuals") or {}
+    visual = checks.get("visual_render") or {}
+    if (residuals.get("status") != "PASS" or residuals.get("scope_found") is not True
+            or residuals.get("matched_terms") or visual.get("status") != "PASS"
+            or visual.get("requested") != "all" or visual.get("required") is not True
+            or (visual.get("pixel_check") or {}).get("status") != "PASS"):
+        return False
+    stages = result.get("stage_results") or []
+    if not stages or not any(s.get("name") == "QAStage" and s.get("status") == "WARN" for s in stages):
+        return False
+    for stage in stages:
+        if stage.get("status") == "PASS" and not stage.get("issues"):
+            continue
+        expected = {"QAStage": "QA_REPORT_WARN", "PanelRuleExecutionStage":
+                    "PART3_CROSS_CANCER_FIELDS_SUPPRESSED"}.get(stage.get("name"))
+        if not expected or stage.get("status") != "WARN" or not stage.get("issues"):
+            return False
+        if any(i.get("level") != "WARNING" or i.get("code") != expected for i in stage["issues"]):
+            return False
+    return True
+
+
 def run_case(args, panel, case):
     alias = f"CASE-LUNG-{case}"
     output = args.output_dir / panel / alias
@@ -326,7 +369,8 @@ def run_case(args, panel, case):
     failures = []
     if not result.get("success"):
         failures.append("generation_failed")
-    if qa.get("status") != "PASS":
+    review_only = args.review_only and review_warnings_only(result, panel)
+    if qa.get("status") != "PASS" and not review_only:
         failures.append("qa_not_pass")
     expected = expected_variants(source, package)
     rows = context.get("variants_2_1") or []
@@ -444,6 +488,7 @@ def run_case(args, panel, case):
         },
         "generation_success": result.get("success"),
         "qa_status": qa.get("status"),
+        "manual_review_required": review_only,
         "qa_issues": qa.get("issues"),
         "page_count": (qa.get("metrics") or {}).get("visual_render_page_count"),
         "expected_variants": expected,
@@ -493,7 +538,11 @@ def main():
     parser.add_argument("--render", choices=["all", "none"], default="all")
     parser.add_argument("--dpi", type=int, default=120)
     parser.add_argument("--blank-page-gate", action="store_true")
+    parser.add_argument("--review-only", action="store_true",
+                        help="Keep narrow CNV/isolation WARNs visible on engineering drafts only")
     args = parser.parse_args()
+    if args.review_only and (args.render != "all" or not args.blank_page_gate):
+        parser.error("--review-only requires --render all --blank-page-gate")
     if ".work" not in args.output_dir.resolve().parts:
         parser.error("Private output must be under .work")
     summaries = [
