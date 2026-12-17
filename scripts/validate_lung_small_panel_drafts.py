@@ -263,7 +263,26 @@ def variant_matches(expected, cells):
                           + r"(?![a-zA-Z0-9_])", text))
 
 
-def review_warnings_only(result, panel):
+def _missing_ihc_only(stage, context):
+    """The no-source control must have no scores, image, or partial provenance."""
+    fields = {"pdl1_assay_profile_id", "pdl1_source_record_id", "pdl1_source_record_date",
+              "pdl1_specimen_id", "pdl1_image_disposition", "pdl1_image_path"}
+    issues = stage.get("issues") or []
+    if len(issues) != 1 or issues[0].get("code") != "PANEL_PDL1_PRODUCT_CONTRACT_WARNING":
+        return False
+    failures = (issues[0].get("details") or {}).get("failures") or []
+    return (
+        issues[0].get("level") == "WARNING"
+        and {f.get("field") for f in failures} == fields
+        and all(f.get("reason") == "per_case_provenance_missing" for f in failures)
+        and all(context.get(k) in (None, "") for k in fields | {"pdl1_tps", "pdl1_cps", "pdl1_result"})
+        and all(context.get(k) == "未提供" for k in
+                ("pdl1_tps_display", "pdl1_cps_display", "pdl1_result_display"))
+        and bool(context.get("pdl1_image_missing_notice"))
+    )
+
+
+def review_warnings_only(result, panel, *, no_ihc_source=False):
     """Allow only documented manual review signals, never a failed or incomplete check."""
     if panel not in {"lung_13", "lung_62", "lung_62_pdl1", "lung_588"}:
         return False
@@ -296,6 +315,10 @@ def review_warnings_only(result, panel):
         return False
     for stage in stages:
         if stage.get("status") == "PASS" and not stage.get("issues"):
+            continue
+        if (no_ihc_source and panel == "lung_62_pdl1" and stage.get("status") == "WARN"
+                and stage.get("name") == "InputContractValidationStage"
+                and _missing_ihc_only(stage, result.get("context") or {})):
             continue
         expected = {"QAStage": "QA_REPORT_WARN", "PanelRuleExecutionStage":
                     "PART3_CROSS_CANCER_FIELDS_SUPPRESSED"}.get(stage.get("name"))
@@ -369,7 +392,9 @@ def run_case(args, panel, case):
     failures = []
     if not result.get("success"):
         failures.append("generation_failed")
-    review_only = args.review_only and review_warnings_only(result, panel)
+    review_only = args.review_only and review_warnings_only(
+        result, panel, no_ihc_source=pdl1_receipt.get("status") == "not_provided",
+    )
     if qa.get("status") != "PASS" and not review_only:
         failures.append("qa_not_pass")
     expected = expected_variants(source, package)
