@@ -38,7 +38,16 @@ draft_generation_evidence:
   user_authorized: true
   authorization_date: "2026-09-06"
   business_source_commit: 1fbb2948410c75321530f93d6936498e07c9f3fd
-  producer_sha256: f91ae223c661b92c85d3a7e8f981747cbe62fa9ee39f55d0fcd3c96b7069ea47
+  producer_sha256: 47f2153f59a288dd0cb8eb885e51b9f16042efaafa02b807cdd21c99b90c3c5d
+  report_group_feedback_1209_validation:
+    baseline_revision: 6c5b680c7cec34e7d67059c613ec1cab872978be
+    receipt: backend/tests/baselines/lung_drafts_20261217.json
+    receipt_sha256: 0521ea3f2e4cadf7a4c0bf71870be9c434070a7d5e28e5e992d1fe9ebc88f1a2
+    scope: report_group_review_only_drafts
+    fresh_checks: abc_draft_regeneration_and_document_comparison
+    output_delta: cnv_unlisted_gene_not_detected_and_abemaciclib_brand
+    unexplained_changed_lines: 0
+    clinical_promotion: false
   web_template_selector_validation:
     baseline_revision: f49f32efca6be806c7a21ba5f67ab67a3f1250cf
     receipt: .work/lung588-web-template-default-20261209/incremental-scope.json

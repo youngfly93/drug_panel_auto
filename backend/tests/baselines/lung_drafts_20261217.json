@@ -1,0 +1,489 @@
+{
+ "schema_version": 1,
+ "scope": "report_group_review_only_drafts",
+ "clinical_promotion": false,
+ "revisions": {
+  "baseline": "6c5b680c7cec34e7d67059c613ec1cab872978be",
+  "candidate": "2796976b59188f6d7c8225156f9d52f0de6db87d"
+ },
+ "platform": "Darwin",
+ "render": "none",
+ "inputs": "CASE-LUNG-A/B/C raw and derived Excel used by the 2026-12-08 rebind (private, not committed)",
+ "verification": "Regenerated the A/B/C drafts of all four review-only lung products from both revisions with the same inputs and validator, then compared visible text, tables, rows, sections, media and validator verdicts.",
+ "validator_note": "validate_lung_small_panel_drafts.py baseline_context still calls ReportGenBridge._build_gene_knowledge_provider, removed in fb9a9fc. Both revisions ran through the same external wrapper that takes the lung_588_pdl1 context from a normal generation of the same raw Excel.",
+ "expected_output_deltas": [
+  {
+   "id": "cnv_unlisted_gene_reads_not_detected",
+   "source_commit": "2b7891b5531602573e7ced9924eed93ded7bc458",
+   "drafts": 12,
+   "changed_lines": 118,
+   "detail": "Report group 12-09: a Cnv sheet that exists but does not list a gene (including header-only) reads as not detected instead of CNV not provided / needs review; the CNV review note paragraph disappears when no gene is left to review."
+  },
+  {
+   "id": "abemaciclib_brand_in_shared_brand_table",
+   "source_commit": "2b7891b5531602573e7ced9924eed93ded7bc458",
+   "drafts": 3,
+   "changed_lines": 6,
+   "detail": "config/drug_brands.yaml adds the brand transcribed from the report-group final; case B targeted-drug sentence now lists it."
+  },
+  {
+   "id": "superset_chemo_from_ct1000",
+   "source_commit": "0589109e59a3bf9210756e0d031482c79821d66f",
+   "drafts": 0,
+   "changed_lines": 0,
+   "detail": "lung_588_pdl1 final_v2 chemo tables now read the Excel Ct1000 sheet (user decision), so the validator's 588 chemo/PGx parity check reports a mismatch; the small-panel chemo content itself is unchanged."
+  }
+ ],
+ "unexplained_changed_lines": 0,
+ "structure": "tables, rows, sections and media identical in all 12 drafts; paragraph count -1 in 8 drafts (CNV review note removed)",
+ "checks": {
+  "lung_13": {
+   "producer_sha256": {
+    "baseline": "198bd8cc770e7a3eddb3a4f94a62b11b56016ee3d0adad0eee0eedb87a62c74d",
+    "candidate": "8c572c8dd962f9b6bf01a5d5a24d5a1238b57777d08a6463cd215707310812f4"
+   },
+   "cases": {
+    "A": {
+     "baseline": {
+      "paragraphs": 1118,
+      "tables": 31,
+      "rows": 188,
+      "sections": 5,
+      "media": 21,
+      "media_sha256": "16ffc5562fd1b464d7ac38d171e85fb51961faee5440413204cfc1ffeac1aef8",
+      "text_sha256": "364c175394950bf8fe061f5f19501346fc2bcf4bae621c81f9693e8a5468b1c4",
+      "status": "FAIL",
+      "qa": "FAIL",
+      "failures": [
+       "qa_not_pass"
+      ]
+     },
+     "candidate": {
+      "paragraphs": 1118,
+      "tables": 31,
+      "rows": 188,
+      "sections": 5,
+      "media": 21,
+      "media_sha256": "16ffc5562fd1b464d7ac38d171e85fb51961faee5440413204cfc1ffeac1aef8",
+      "text_sha256": "f80e7cb1786acf95878a821c7f1e656fb9b6ca76c789b8dffd2ceaf6e3ab1f1b",
+      "status": "FAIL",
+      "qa": "FAIL",
+      "failures": [
+       "588_biomarker_pgx_parity_mismatch",
+       "qa_not_pass"
+      ]
+     },
+     "changed_lines": 4
+    },
+    "B": {
+     "baseline": {
+      "paragraphs": 1178,
+      "tables": 31,
+      "rows": 193,
+      "sections": 5,
+      "media": 21,
+      "media_sha256": "16ffc5562fd1b464d7ac38d171e85fb51961faee5440413204cfc1ffeac1aef8",
+      "text_sha256": "de53a65aa2acb174779f73941a49529cd39b9b43a843ead61445c18a6521fe3e",
+      "status": "FAIL",
+      "qa": "FAIL",
+      "failures": [
+       "qa_not_pass"
+      ]
+     },
+     "candidate": {
+      "paragraphs": 1177,
+      "tables": 31,
+      "rows": 193,
+      "sections": 5,
+      "media": 21,
+      "media_sha256": "16ffc5562fd1b464d7ac38d171e85fb51961faee5440413204cfc1ffeac1aef8",
+      "text_sha256": "5ce754bbacff37d00ae098998e5a6ccf82870da4814a6c390e7fb927289f02d1",
+      "status": "FAIL",
+      "qa": "FAIL",
+      "failures": [
+       "588_biomarker_pgx_parity_mismatch",
+       "qa_not_pass"
+      ]
+     },
+     "changed_lines": 9
+    },
+    "C": {
+     "baseline": {
+      "paragraphs": 1242,
+      "tables": 31,
+      "rows": 199,
+      "sections": 5,
+      "media": 21,
+      "media_sha256": "16ffc5562fd1b464d7ac38d171e85fb51961faee5440413204cfc1ffeac1aef8",
+      "text_sha256": "67077eeca9594e310951c8395c766c04e45cd8fda0e8847241a2f608d2907270",
+      "status": "FAIL",
+      "qa": "FAIL",
+      "failures": [
+       "qa_not_pass"
+      ]
+     },
+     "candidate": {
+      "paragraphs": 1241,
+      "tables": 31,
+      "rows": 199,
+      "sections": 5,
+      "media": 21,
+      "media_sha256": "16ffc5562fd1b464d7ac38d171e85fb51961faee5440413204cfc1ffeac1aef8",
+      "text_sha256": "73ae666f7acb3749d30d35f6e03f3418c5defa8e7c5fbab33b67bd2380731d68",
+      "status": "FAIL",
+      "qa": "FAIL",
+      "failures": [
+       "588_biomarker_pgx_parity_mismatch",
+       "qa_not_pass"
+      ]
+     },
+     "changed_lines": 7
+    }
+   }
+  },
+  "lung_588": {
+   "producer_sha256": {
+    "baseline": "ddc20da7602f3f3ced36c399ae1b9319ccecae5669efb9f78d6183e13778f6c5",
+    "candidate": "c846adac1813eed361aa6d807d2c3c92acc82e55cb86552447f2fa0239dc0563"
+   },
+   "cases": {
+    "A": {
+     "baseline": {
+      "paragraphs": 2174,
+      "tables": 51,
+      "rows": 376,
+      "sections": 5,
+      "media": 26,
+      "media_sha256": "90ee97d67e635881f087acb779db0e5e12a77d6fba6e742df75d722156b3ae0e",
+      "text_sha256": "e628d2bac79a3e376130908910ed6cd3de4fc322ca77199b32fb3d16c90062a3",
+      "status": "FAIL",
+      "qa": "FAIL",
+      "failures": [
+       "excel_variant_membership_mismatch",
+       "qa_not_pass",
+       "word_assayed_gene_list_mismatch"
+      ]
+     },
+     "candidate": {
+      "paragraphs": 2174,
+      "tables": 51,
+      "rows": 376,
+      "sections": 5,
+      "media": 26,
+      "media_sha256": "90ee97d67e635881f087acb779db0e5e12a77d6fba6e742df75d722156b3ae0e",
+      "text_sha256": "8ae09a0cdf7aa3e3c30ac115698f4f2d71252dacf2ad302c1e670a0f43818594",
+      "status": "FAIL",
+      "qa": "FAIL",
+      "failures": [
+       "588_biomarker_pgx_parity_mismatch",
+       "excel_variant_membership_mismatch",
+       "qa_not_pass",
+       "word_assayed_gene_list_mismatch"
+      ]
+     },
+     "changed_lines": 10
+    },
+    "B": {
+     "baseline": {
+      "paragraphs": 2336,
+      "tables": 51,
+      "rows": 391,
+      "sections": 5,
+      "media": 26,
+      "media_sha256": "90ee97d67e635881f087acb779db0e5e12a77d6fba6e742df75d722156b3ae0e",
+      "text_sha256": "7cd22a719d065ca7fbbd075b3673b6efe9403cc9d10f27b75a83da3f223dbf08",
+      "status": "FAIL",
+      "qa": "FAIL",
+      "failures": [
+       "qa_not_pass",
+       "word_assayed_gene_list_mismatch",
+       "word_variant_hgvs_mismatch:ATM",
+       "word_variant_hgvs_mismatch:MLH1"
+      ]
+     },
+     "candidate": {
+      "paragraphs": 2335,
+      "tables": 51,
+      "rows": 391,
+      "sections": 5,
+      "media": 26,
+      "media_sha256": "90ee97d67e635881f087acb779db0e5e12a77d6fba6e742df75d722156b3ae0e",
+      "text_sha256": "82e851e7309bdda82a55be81257295a07165593a37a2a693393aed16aca5429f",
+      "status": "FAIL",
+      "qa": "FAIL",
+      "failures": [
+       "588_biomarker_pgx_parity_mismatch",
+       "qa_not_pass",
+       "word_assayed_gene_list_mismatch",
+       "word_variant_hgvs_mismatch:ATM",
+       "word_variant_hgvs_mismatch:MLH1"
+      ]
+     },
+     "changed_lines": 21
+    },
+    "C": {
+     "baseline": {
+      "paragraphs": 2420,
+      "tables": 51,
+      "rows": 392,
+      "sections": 5,
+      "media": 26,
+      "media_sha256": "90ee97d67e635881f087acb779db0e5e12a77d6fba6e742df75d722156b3ae0e",
+      "text_sha256": "9c57494e3f896cc468fc67b91e8e03e4c662160288c45f5f1a75847221334f9e",
+      "status": "FAIL",
+      "qa": "FAIL",
+      "failures": [
+       "qa_not_pass",
+       "word_assayed_gene_list_mismatch",
+       "word_variant_hgvs_mismatch:ATM",
+       "word_variant_hgvs_mismatch:PTEN"
+      ]
+     },
+     "candidate": {
+      "paragraphs": 2419,
+      "tables": 51,
+      "rows": 392,
+      "sections": 5,
+      "media": 26,
+      "media_sha256": "90ee97d67e635881f087acb779db0e5e12a77d6fba6e742df75d722156b3ae0e",
+      "text_sha256": "6063b4897c466ed9188be4c72b8650cd0208aa2981ac1d18e0cc25df505cb036",
+      "status": "FAIL",
+      "qa": "FAIL",
+      "failures": [
+       "588_biomarker_pgx_parity_mismatch",
+       "qa_not_pass",
+       "word_assayed_gene_list_mismatch",
+       "word_variant_hgvs_mismatch:ATM",
+       "word_variant_hgvs_mismatch:PTEN"
+      ]
+     },
+     "changed_lines": 19
+    }
+   }
+  },
+  "lung_62": {
+   "producer_sha256": {
+    "baseline": "494603056fb4085ce1161af4908741c8ad2d7c7cc272fd0f4357b99bddfbb7ea",
+    "candidate": "54dbfc8e529c196abf2b87fccd8cb03b3a9750b40ba5e8ce1262bf1142e64096"
+   },
+   "cases": {
+    "A": {
+     "baseline": {
+      "paragraphs": 1308,
+      "tables": 36,
+      "rows": 236,
+      "sections": 8,
+      "media": 18,
+      "media_sha256": "23b4fee525a6c41a44cf423377fe47ff13e9713c0ca15068c63f00f757c5aaf3",
+      "text_sha256": "60560f85fc39f24e462f74f4440434e34a68a9b4e1e7df926681f24205e0d899",
+      "status": "FAIL",
+      "qa": "FAIL",
+      "failures": [
+       "qa_not_pass"
+      ]
+     },
+     "candidate": {
+      "paragraphs": 1308,
+      "tables": 36,
+      "rows": 236,
+      "sections": 8,
+      "media": 18,
+      "media_sha256": "23b4fee525a6c41a44cf423377fe47ff13e9713c0ca15068c63f00f757c5aaf3",
+      "text_sha256": "de6e30c07d4ec1a10a530ab07c1da2ca5ba98bcc0567bafbab485c7b2009766b",
+      "status": "FAIL",
+      "qa": "FAIL",
+      "failures": [
+       "588_biomarker_pgx_parity_mismatch",
+       "qa_not_pass"
+      ]
+     },
+     "changed_lines": 4
+    },
+    "B": {
+     "baseline": {
+      "paragraphs": 1460,
+      "tables": 36,
+      "rows": 250,
+      "sections": 8,
+      "media": 18,
+      "media_sha256": "23b4fee525a6c41a44cf423377fe47ff13e9713c0ca15068c63f00f757c5aaf3",
+      "text_sha256": "49b3f2de1f9adf5cb6bfdcbc8298a1222d1301d0ae719fb87c409daccc48a7ce",
+      "status": "FAIL",
+      "qa": "FAIL",
+      "failures": [
+       "qa_not_pass",
+       "word_variant_hgvs_mismatch:ATM",
+       "word_variant_hgvs_mismatch:MLH1"
+      ]
+     },
+     "candidate": {
+      "paragraphs": 1459,
+      "tables": 36,
+      "rows": 250,
+      "sections": 8,
+      "media": 18,
+      "media_sha256": "23b4fee525a6c41a44cf423377fe47ff13e9713c0ca15068c63f00f757c5aaf3",
+      "text_sha256": "859e38d29100a8603bdb6a3827dcabf00d50476198b242d92dd7ec9cb52866cc",
+      "status": "FAIL",
+      "qa": "FAIL",
+      "failures": [
+       "588_biomarker_pgx_parity_mismatch",
+       "qa_not_pass",
+       "word_variant_hgvs_mismatch:ATM",
+       "word_variant_hgvs_mismatch:MLH1"
+      ]
+     },
+     "changed_lines": 13
+    },
+    "C": {
+     "baseline": {
+      "paragraphs": 1505,
+      "tables": 36,
+      "rows": 250,
+      "sections": 8,
+      "media": 18,
+      "media_sha256": "23b4fee525a6c41a44cf423377fe47ff13e9713c0ca15068c63f00f757c5aaf3",
+      "text_sha256": "7ba5a676486a64a0a026be194db0dbd05fd0ffaba2c915e9d389c0bb161d4693",
+      "status": "FAIL",
+      "qa": "FAIL",
+      "failures": [
+       "qa_not_pass",
+       "word_variant_hgvs_mismatch:ATM",
+       "word_variant_hgvs_mismatch:PTEN"
+      ]
+     },
+     "candidate": {
+      "paragraphs": 1504,
+      "tables": 36,
+      "rows": 250,
+      "sections": 8,
+      "media": 18,
+      "media_sha256": "23b4fee525a6c41a44cf423377fe47ff13e9713c0ca15068c63f00f757c5aaf3",
+      "text_sha256": "1870d81905df124bbea18ff90908c5a754f9de3b195de9ad61fd95036b9a4d5a",
+      "status": "FAIL",
+      "qa": "FAIL",
+      "failures": [
+       "588_biomarker_pgx_parity_mismatch",
+       "qa_not_pass",
+       "word_variant_hgvs_mismatch:ATM",
+       "word_variant_hgvs_mismatch:PTEN"
+      ]
+     },
+     "changed_lines": 11
+    }
+   }
+  },
+  "lung_62_pdl1": {
+   "producer_sha256": {
+    "baseline": "f91ae223c661b92c85d3a7e8f981747cbe62fa9ee39f55d0fcd3c96b7069ea47",
+    "candidate": "47f2153f59a288dd0cb8eb885e51b9f16042efaafa02b807cdd21c99b90c3c5d"
+   },
+   "cases": {
+    "A": {
+     "baseline": {
+      "paragraphs": 1328,
+      "tables": 32,
+      "rows": 222,
+      "sections": 4,
+      "media": 14,
+      "media_sha256": "391ad46c0bbf4311ae10f9e0637e688a88cfa6b49ea740542cf51ccb8d535b4c",
+      "text_sha256": "1907b791dc9e268a5b60a83fb93fad042a5f8685cff4ffffe54ecdc91edb98c7",
+      "status": "FAIL",
+      "qa": "FAIL",
+      "failures": [
+       "qa_not_pass"
+      ]
+     },
+     "candidate": {
+      "paragraphs": 1328,
+      "tables": 32,
+      "rows": 222,
+      "sections": 4,
+      "media": 14,
+      "media_sha256": "391ad46c0bbf4311ae10f9e0637e688a88cfa6b49ea740542cf51ccb8d535b4c",
+      "text_sha256": "3b7f62965231ff66378f1c71824977f546a59c33c6ab15eac2ca6ed14879c1a0",
+      "status": "FAIL",
+      "qa": "FAIL",
+      "failures": [
+       "588_biomarker_pgx_parity_mismatch",
+       "qa_not_pass"
+      ]
+     },
+     "changed_lines": 4
+    },
+    "B": {
+     "baseline": {
+      "paragraphs": 1480,
+      "tables": 32,
+      "rows": 236,
+      "sections": 4,
+      "media": 14,
+      "media_sha256": "391ad46c0bbf4311ae10f9e0637e688a88cfa6b49ea740542cf51ccb8d535b4c",
+      "text_sha256": "f0de434a6364b91c2f716ba82dd0b2d54c7e9f35af3886d035e01250cf464139",
+      "status": "FAIL",
+      "qa": "FAIL",
+      "failures": [
+       "qa_not_pass",
+       "word_variant_hgvs_mismatch:ATM",
+       "word_variant_hgvs_mismatch:MLH1"
+      ]
+     },
+     "candidate": {
+      "paragraphs": 1479,
+      "tables": 32,
+      "rows": 236,
+      "sections": 4,
+      "media": 14,
+      "media_sha256": "391ad46c0bbf4311ae10f9e0637e688a88cfa6b49ea740542cf51ccb8d535b4c",
+      "text_sha256": "c651e245eb10fcf7e94ba3a76c08d68a79d11182dd56b4bb5040ec870379641b",
+      "status": "FAIL",
+      "qa": "FAIL",
+      "failures": [
+       "588_biomarker_pgx_parity_mismatch",
+       "qa_not_pass",
+       "word_variant_hgvs_mismatch:ATM",
+       "word_variant_hgvs_mismatch:MLH1"
+      ]
+     },
+     "changed_lines": 11
+    },
+    "C": {
+     "baseline": {
+      "paragraphs": 1525,
+      "tables": 32,
+      "rows": 236,
+      "sections": 4,
+      "media": 14,
+      "media_sha256": "391ad46c0bbf4311ae10f9e0637e688a88cfa6b49ea740542cf51ccb8d535b4c",
+      "text_sha256": "25872b75ffd84ed0125f983568d9be8794e56a7d3d8aeb7f2610168e6df96577",
+      "status": "FAIL",
+      "qa": "FAIL",
+      "failures": [
+       "qa_not_pass",
+       "word_variant_hgvs_mismatch:ATM",
+       "word_variant_hgvs_mismatch:PTEN"
+      ]
+     },
+     "candidate": {
+      "paragraphs": 1524,
+      "tables": 32,
+      "rows": 236,
+      "sections": 4,
+      "media": 14,
+      "media_sha256": "391ad46c0bbf4311ae10f9e0637e688a88cfa6b49ea740542cf51ccb8d535b4c",
+      "text_sha256": "a5aac0df27d886a81a5b38f8c078251f8b437851ed5af7aa6916c367b4b4f741",
+      "status": "FAIL",
+      "qa": "FAIL",
+      "failures": [
+       "588_biomarker_pgx_parity_mismatch",
+       "qa_not_pass",
+       "word_variant_hgvs_mismatch:ATM",
+       "word_variant_hgvs_mismatch:PTEN"
+      ]
+     },
+     "changed_lines": 11
+    }
+   }
+  }
+ }
+}
