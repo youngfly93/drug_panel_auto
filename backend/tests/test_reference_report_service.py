@@ -403,3 +403,25 @@ def test_required_batch_reference_diff_blocks_unmatched_case_and_uses_validation
     }
     assert result["items"][0]["reference_id"] == reference.id
     assert result["items"][1]["message"].startswith("金标准验收模式")
+
+
+def test_registered_reference_cannot_silently_change_after_a_pass(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "storage_root", tmp_path)
+    db = _session()
+    candidate = tmp_path / "generated.docx"
+    candidate.write_bytes(_docx_bytes("same report"))
+    ref = svc.create_reference_report(
+        db, panel_id="lung_588_pdl1", case_id="SYNTHETIC", name="golden",
+        original_filename="original.docx", fileobj=io.BytesIO(candidate.read_bytes()),
+    )
+    task = Task(
+        id="check", task_type="single", status="completed", project_type="lung_588_pdl1",
+        output_path=str(candidate), clinical_info_snapshot=json.dumps({"sample_id":"synthetic"}),
+    )
+    assert svc.run_auto_reference_diff(db, task)["gate"]["passed"] is True
+    Path(ref.stored_path).write_bytes(_docx_bytes("changed after registration"))
+    failure = svc.run_auto_reference_diff(db, task)
+    assert failure["gate"]["passed"] is False
+    assert failure["gate"]["require_reference"] is False
+    assert failure["issues"][0]["code"] == "REFERENCE_DIFF_EXECUTION_FAILED"
+    assert svc.report_diff_summary(str(candidate))["diff_gate_passed"] is False

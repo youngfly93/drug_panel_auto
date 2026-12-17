@@ -50,8 +50,11 @@ def _targeted_summary_gene_order(tables: list[Mapping[str, Any]]) -> list[str]:
 
 
 def _targeted_drug_brand_pairs(paragraphs: list[Any]) -> list[str]:
-    marker = "上表涉及的已上市的药物名称及对应的商品名称"
-    candidates = [str(text or "").strip() for text in paragraphs if marker in str(text or "")]
+    markers = ("上表涉及的已上市的药物名称及对应的商品名称", "上表涉及的药物名称及对应的商品名或别名")
+    candidates = [
+        str(text or "").strip() for text in paragraphs
+        if any(marker in str(text or "") for marker in markers)
+    ]
     targeted = next(
         (text for text in candidates if re.match(r"^\s*2\s*[.．]", text)),
         candidates[0] if candidates else "",

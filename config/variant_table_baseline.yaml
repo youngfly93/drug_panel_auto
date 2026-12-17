@@ -68,7 +68,7 @@ variants_2_1:
     lung_62: {unmutated_rows: []}
     lung_62_pdl1: {unmutated_rows: []}
     lung_588: {unmutated_rows: []}
-    # Report-group final (2026-12-02, LZ261351): gene set, order and
+    # Report-group final (2026-12-02): gene set, order and
     # transcripts copied verbatim from its 2.1 summary table.
     lung_588_pdl1:
       unmutated_rows:

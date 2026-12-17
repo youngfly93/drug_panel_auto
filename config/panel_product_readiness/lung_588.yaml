@@ -12,9 +12,17 @@ decision: >-
   engineering receipts and the traceable non-IHC historical layout.
   NGS Excel shares ExistIn552 + ExistInsmall588 with lung_588_pdl1 and defaults
   to that pilot review sibling. An explicit non-IHC order/selection chooses this
-  product. Original narratives and WARN remain visible; this record grants no
+  product. Unsafe historical fields are isolated. This record grants no
   clinical production promotion or inferred IHC result.
 draft_generation_evidence:
+  historical_isolation_validation:
+    baseline_revision: aca36b1c0902fc3b864ef26b5fb35a561a93c7d7
+    receipt: backend/tests/baselines/lung_drafts_20261215.json
+    receipt_sha256: 5fb826b0a00f2e548b7ee8da1fff7ca01cedf6762955e392da96ebfc86be3b76
+    scope: synthetic_engineering_only
+    fresh_checks: linux_default_golden_and_document_content_comparison
+    inherited_gates: original_abc_receipts_unchanged
+    clinical_promotion: false
   template_catalog_validation:
     baseline_revision: ec2a3673bb335742a9c6d303a07051e56bdcf4ae
     receipt: backend/tests/baselines/knowledge_governance_20261212.json
@@ -27,7 +35,16 @@ draft_generation_evidence:
   user_authorized: true
   authorization_date: "2026-09-06"
   business_source_commit: 1fbb2948410c75321530f93d6936498e07c9f3fd
-  producer_sha256: b851107acc4a6e30d094841a4550e33a29192af56a5547ed6cc1b2ca46d2e457
+  producer_sha256: c846adac1813eed361aa6d807d2c3c92acc82e55cb86552447f2fa0239dc0563
+  report_group_feedback_1209_validation:
+    baseline_revision: 6c5b680c7cec34e7d67059c613ec1cab872978be
+    receipt: backend/tests/baselines/lung_drafts_20261217.json
+    receipt_sha256: 0521ea3f2e4cadf7a4c0bf71870be9c434070a7d5e28e5e992d1fe9ebc88f1a2
+    scope: report_group_review_only_drafts
+    fresh_checks: abc_draft_regeneration_and_document_comparison
+    output_delta: cnv_unlisted_gene_not_detected_and_abemaciclib_brand
+    unexplained_changed_lines: 0
+    clinical_promotion: false
   web_template_selector_validation:
     baseline_revision: f49f32efca6be806c7a21ba5f67ab67a3f1250cf
     receipt: .work/lung588-web-template-default-20261209/incremental-scope.json

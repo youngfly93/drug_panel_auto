@@ -487,6 +487,8 @@ class TemplateRenderer:
             context["targeted_drug_tips"] = context["targeted_summary_rows"]
         if context.get("sample_type_display"):
             context["sample_type"] = context["sample_type_display"]
+        if context.get("clinical_diagnosis_display"):
+            context["clinical_diagnosis"] = context["clinical_diagnosis_display"]
         return context
 
     def _remove_template_underlines(self, file_path: str) -> None:
@@ -1903,10 +1905,11 @@ class TemplateRenderer:
         import re
 
         marker = "上表涉及的已上市的药物名称及对应的商品名称"
+        alias_marker = "上表涉及的药物名称及对应的商品名或别名"
         candidates = [
             paragraph
             for paragraph in doc.paragraphs
-            if marker in (paragraph.text or "")
+            if marker in (paragraph.text or "") or alias_marker in (paragraph.text or "")
         ]
         targeted = next(
             (
@@ -1923,7 +1926,8 @@ class TemplateRenderer:
 
         brand_summary = str(context.get("targeted_drug_brand_summary") or "").strip()
         if brand_summary:
-            desired = f"2.上表涉及的已上市的药物名称及对应的商品名称：{brand_summary}"
+            label = alias_marker if context.get("targeted_brand_includes_alias") else marker
+            desired = f"2.{label}：{brand_summary}"
         else:
             desired = "2.上表未涉及可汇总商品名的已上市药物。"
         if (targeted.text or "") == desired:
@@ -5130,11 +5134,22 @@ class TemplateRenderer:
                 if head and head in ptext and ref not in cited_other:
                     cited_other.append(ref)
 
+        # 默认按编号排序；模板可声明按正文首次引用顺序排、统一 PMID 前缀（肺癌 588 终稿）。
+        display = context.get("reference_section_display") or {}
+        appearance = display.get("order") == "appearance"
+        pmid_prefix = str(display.get("pmid_prefix") or "")
         refs: list[str] = []
-        for key in sorted(cited_pmids, key=int):
-            refs.append(pmid_map.get(key) or f"PMID:{key}")
-        for key in sorted(cited_trials):
-            refs.append(trial_map.get(key) or f"{key} https://clinicaltrials.gov.")
+        for key in cited_pmids if appearance else sorted(cited_pmids, key=int):
+            ref = pmid_map.get(key) or f"PMID:{key}"
+            if pmid_prefix:
+                ref = re.sub(r"^PMID\s*[:：]?\s*", pmid_prefix, ref, flags=re.I)
+            refs.append(ref)
+        for key in cited_trials if appearance else sorted(cited_trials):
+            # CTR 是国家药监局药物临床试验登记号，不在 clinicaltrials.gov。
+            site = "https://chinadrugtrials.org.cn." if key.startswith("CTR") else (
+                "https://clinicaltrials.gov."
+            )
+            refs.append(trial_map.get(key) or f"{key} {site}")
         refs.extend(cited_other)
         if not refs:
             # A historical golden report's static reference list is commonly
@@ -6158,7 +6173,9 @@ class TemplateRenderer:
             doc.save(file_path)
             self.logger.debug("已优化2.1变异表布局")
 
-    def _restore_reviewed_vertical_cell_merges(self, file_path: str) -> None:
+    def _restore_reviewed_vertical_cell_merges(
+        self, file_path: str, *, merge_identical_drugs: bool = False
+    ) -> None:
         """Restore data-driven vertical merges lost by docxtpl row expansion.
 
         The reviewed CRC layout merges repeated gene identity cells in the
@@ -6255,6 +6272,7 @@ class TemplateRenderer:
             start_row: int,
             columns: tuple[int, ...],
             blank_continues: bool = False,
+            drug_columns: tuple[int, ...] = (),
         ) -> None:
             if len(table.rows) <= start_row:
                 return
@@ -6268,6 +6286,25 @@ class TemplateRenderer:
             values = effective_values(
                 cells_by_column[columns[0]], blank_continues=blank_continues
             )
+            # A shared gene never implies a shared treatment. Group each
+            # direction independently, including existing Word continuations.
+            for column in drug_columns:
+                if any(len(row) <= column for row in physical_rows):
+                    continue
+                cells = [row[column] for row in physical_rows]
+                texts = effective_values(cells)
+                first = 0
+                while first < len(values):
+                    end = first + 1
+                    while (end < len(values) and values[first] and texts[first]
+                           and values[end] == values[first] and texts[end] == texts[first]):
+                        end += 1
+                    if end - first > 1:
+                        set_vmerge(cells[first], restart=True)
+                        for tc in cells[first + 1:end]:
+                            set_vmerge(tc, restart=False)
+                            clear_continuation_text(tc)
+                    first = end
             offset = 0
             while offset < len(values):
                 value = values[offset]
@@ -6276,6 +6313,12 @@ class TemplateRenderer:
                     end += 1
                 if value and end - offset > 1:
                     for column in columns:
+                        if merge_identical_drugs and column != columns[0]:
+                            # Distinct transcript versions or chromosomes must
+                            # survive even if the gene name is merged.
+                            group = cells_by_column[column][offset:end]
+                            if len(set(effective_values(group))) > 1:
+                                continue
                         set_vmerge(cells_by_column[column][offset], restart=True)
                         for relative_index in range(offset + 1, end):
                             tc = cells_by_column[column][relative_index]
@@ -6291,13 +6334,19 @@ class TemplateRenderer:
                 continue
             header = " ".join(cell.text for row in table.rows[:2] for cell in row.cells)
             if all(term in header for term in ("基因名称", "转录本号", "染色体")):
-                merge_runs(table, start_row=2, columns=(0, 1, 2))
+                merge_runs(
+                    table, start_row=2, columns=(0, 1, 2),
+                    drug_columns=(7, 8) if merge_identical_drugs else (),
+                )
             elif all(term in header for term in ("检测基因", "检测内容", "检测结果")):
                 # A blank gene label in the NCCN table continues the group above.
                 merge_runs(table, start_row=1, columns=(0,), blank_continues=True)
             elif all(term in header for term in ("突变位点", "潜在获益靶向药物")):
                 # 检测结果小结: one gene with several loci is shown merged.
-                merge_runs(table, start_row=1, columns=(0,), blank_continues=True)
+                merge_runs(
+                    table, start_row=1, columns=(0,), blank_continues=True,
+                    drug_columns=(2, 3) if merge_identical_drugs else (),
+                )
 
         if changed:
             doc.save(file_path)
@@ -7667,7 +7716,7 @@ class TemplateRenderer:
             ("临床常用化疗药物评估及解析", ("4.临床常用化疗药物评估及解析",)),
             ("检测结果说明", ("4.检测结果说明", "5.检测结果说明", "检测结果说明")),
             ("本部分未启用", ("本项目肺癌专属知识当前未启用",)),
-            ("基因变异解析", ("基因变异说明", "5.检测结果说明")),
+            ("基因变异解析", ("1.基因变异解析", "基因变异说明")),
             ("靶向药物/免疫用药提示解析", ("靶向药物/免疫用药提示解析",)),
             ("阅读说明", ("3.阅读说明",)),
             ("常见问题解答", ("1.常见问题解答",)),
@@ -7848,7 +7897,18 @@ class TemplateRenderer:
         page_numbers: dict[str, int] = {}
         for label, needles in toc_entries:
             found_page = None
+            if label == "基因变异解析":
+                # A summary or a running label can mention the gene section
+                # before its heading. Only fall back to legacy body markers
+                # when there is no standalone heading in the entire report.
+                found_page = next((
+                    page for page in range(content_start, page_count + 1)
+                    if any(re.fullmatch(r"(?:1[.．、])?基因变异解析", normalize(line))
+                           for line in page_texts[page].splitlines())
+                ), None)
             for page in range(content_start, page_count + 1):
+                if found_page is not None:
+                    break
                 page_text = normalized_pages.get(page, "")
                 if any(normalize(needle) in page_text for needle in needles):
                     found_page = page

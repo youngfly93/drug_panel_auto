@@ -20,7 +20,12 @@ _RESULT = re.compile(
     re.IGNORECASE,
 )
 _REQUIRED = {"送检编号", "检测项目", "PDL1检测结果"}
-_OPTIONAL = {"实验室编号", "抗体克隆号", "报告日期"}
+_OPTIONAL = {"实验室编号", "抗体克隆号", "报告日期", "临床诊断"}
+_RESULT_COLUMNS = {
+    "pdl1_tps": ("PD-L1 TPS", "TPS", "PD-L1 TPS（%）"),
+    "pdl1_cps": ("PD-L1 CPS", "CPS"),
+    "pdl1_result": ("PD-L1结果", "PD-L1 Result"),
+}
 
 
 def _text(value):
@@ -135,20 +140,36 @@ def import_ihc_workbook(file, *, filename, project_type, form, ngs_values=None):
         book.close()
     values = _fields(record)
     for key, value in values.items():
-        existing = form.get(key)
-        if existing in (None, ""):
-            continue
-        if key in {"pdl1_tps", "pdl1_cps"}:
-            agrees = parse_bounded_score(existing) == parse_bounded_score(value)
-        else:
-            agrees = _text(existing) == _text(value)
-        if not agrees:
-            raise ValueError("免疫组化表与手填结果或来源编号不一致，请核对后只保留一份来源。")
+        for fields, origin in ((form, "手填结果"), (ngs_values or {}, "主 Excel")):
+            for column in (key, *_RESULT_COLUMNS.get(key, ())):
+                existing = fields.get(column)
+                if _text(existing).upper() in {"", "--", "未提供", "NAN"}:
+                    continue
+                if key in {"pdl1_tps", "pdl1_cps"}:
+                    agrees = parse_bounded_score(existing) == parse_bounded_score(value)
+                else:
+                    agrees = _text(existing) == _text(value)
+                if not agrees:
+                    raise ValueError(
+                        f"免疫组化表与{origin}或来源编号不一致，请核对后只保留一份来源。"
+                    )
     clone = _text(record.get("抗体克隆号"))
     if clone and not re.fullmatch(r"[a-zA-Z0-9 ._()/+\-]{1,40}", clone):
         raise ValueError("请核对送样表中的抗体克隆号。")
+    # Keep the matched row's diagnosis separate from assay scores. It must
+    # never silently override the clinical form or grant treatment eligibility.
+    diagnosis = _text(record.get("临床诊断"))
+    original = list(dict.fromkeys(
+        text for name in ("clinical_diagnosis", "临床诊断", "诊断", "Clinical Diagnosis")
+        if (text := _text((ngs_values or {}).get(name)))
+        and text.upper() not in {"-", "--", "未提供", "未填写", "未知", "NAN"}
+    ))
+    if any(len(value) > 500 for value in [diagnosis, *original]):
+        raise ValueError("送样表临床诊断过长，请核对列映射。")
     return {**form, **values, "_ihc_record": {
         "source": "ihc_workbook", "sheet": sheet, "row": row,
         "sha256": hashlib.sha256(raw).hexdigest(), "clone": clone,
         "fields": sorted(values),
+        **({"diagnosis": diagnosis} if diagnosis else {}),
+        **({"ngs_diagnoses": original} if original else {}),
     }}

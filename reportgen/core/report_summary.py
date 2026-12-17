@@ -103,6 +103,10 @@ def build_report_summary(
             "result": context.get("pdl1_result_display"), "clone": context.get("pdl1_antibody_display"),
         }
         extra["targeted_evidence_gaps"] = gaps
+        if diagnosis := context.get("diagnosis_review"):
+            extra["diagnosis_review"] = diagnosis
+            if diagnosis["state"] != "consistent":
+                manual_review.append("临床诊断缺失或来源不一致，请核对原始病理资料。")
     return {
         **extra,
         "schema_version": "1.0",

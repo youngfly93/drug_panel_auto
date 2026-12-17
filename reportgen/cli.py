@@ -796,9 +796,9 @@ def qa_diff(
     fail_on,
 ):
     """对比基准报告和候选报告，输出机器可读与人工可读 diff。"""
-    from reportgen.core.report_diff import ReportDiffOptions, compare_reports
+    from reportgen.core.report_diff import ReportDiffOptions, compare_customer_reports
 
-    result = compare_reports(
+    result = compare_customer_reports(
         ReportDiffOptions(
             reference_docx=reference_docx,
             candidate_docx=candidate_docx,

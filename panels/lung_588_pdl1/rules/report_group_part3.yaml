@@ -1,0 +1,311 @@
+# 由报告组终稿第三部分逐字转录生成；改文字请以报告组终稿为准。
+schema_version: '1.0'
+panel_id: lung_588_pdl1
+rule_id: report_group_part3
+version: 1.0.0
+updated: '2026-12-16'
+source: report_group_finals_20261202_20261209_part3
+templates:
+- lung_588_pdl1_final_v2
+description: 第三部分报告组原文层：逐字转录报告组两份肺癌 588 终稿（12-02 终版、12-09 修改版）第三部分。基因简介按基因复用；TP53 肺癌段落报告组在四个不同位点原样使用过，按基因替换历史跨癌种段落，且仅在原结论句相同时生效；其余变异解析与用药块只对转录本+c.+p. 完全一致的位点（用药块要求同组位点完全一致、药物名行一致）生效。参考文献 74 条取自两份终稿参考文献原文（覆盖本文件所引 65 个 PMID），已在 PubMed 核对存在且标题一致，41 个 NCT 号已在 ClinicalTrials.gov 核对存在；14 个国内 CTR 登记号无公开接口，未在线核对。
+gene_intros:
+  EGFR: EGFR是人表皮生长因子受体，属于受体酪氨酸激酶家族成员。EGFR主要位于细胞膜表面，通过与配体的结合激活自身酪氨酸磷酸化，自磷酸化引发下游信号传导，包括MAPK、PI3K和JNK通路等从而诱导细胞增殖、分化等。在许多实体肿瘤中存在EGFR的突变或异常表达。临床研究表明，EGFR突变阳性（18号外显子突变、19号外显子缺失、21号外显子突变）的患者对EGFR-TKIs敏感[24743704]，而野生型患者基本无效[23883922]；20号外显子的突变（T790M为主、插入突变）则与EGFR-TKIs继发性耐药相关[22263058]。
+  FH: FH 基因编码富马酸水合酶，是三羧酸（TCA）循环或Krebs循环的酶组分，能够催化富马酸盐形成L-苹果酸盐，在能量产生中发挥重要作用。FH基因以胞质形式和线粒体形式存在，其中胞质形式能够利用不同来源的富马酸盐，线粒体形式则是TCA循环的一部分。FH基因是一种肿瘤抑制因子，其功能缺失与肿瘤发生相关。FH基因的缺乏引起能量产生受损，可导致富马酸水合酶缺乏症和进行性脑病。FH基因最常见的突变类型包括错义突变、移码和无义突变等[16892081，21445611]。遗传性平滑肌瘤病和肾细胞癌（HLRCC）中存在FH基因的胚系突变，包括FH基因的全部缺失和部分缺失[28196407]。
+  PTCH1: PTCH1基因编码的蛋白是Hh信号通路的关键蛋白，是一种膜结合型受体，其配体为SHH、IHH和DHH，当PTCH1与其配体结合后，可通过活化SMO（一种膜结合型蛋白）将信号转导至细胞内。该信号通路在胚胎发育中发挥着重要作用，在成人胃部上皮细胞的分化、增殖、胃部疾病中发挥着重要作用[27750091]。Hh信号通路的异常活化可驱动肿瘤的发生以及肿瘤的维持[27554855]。PTCH1是一个肿瘤抑制基因，该基因的失活与肿瘤的形成密切相关。PTCH1突变是痣样基底细胞癌（NBCCS）发生的根本原因，其突变也零星地分布在其它癌症中[16419085]。
+  HNF1A: HNF1A基因编码肝细胞核因子1α，该蛋白是一个转录因子，可调控多个基因组织特异性地表达，尤其是在胰岛细胞和肝细胞中发挥作用。该蛋白在葡萄糖代谢中发挥作用，可调控胰岛β细胞中葡萄糖转运蛋白GLUT1、GLUT2的表达，以及胰岛细胞中血管紧张素转化酶2的表达。此外，该蛋白在其他器官的代谢途径中也发挥作用，如调控肠道和肾脏中胆汁酸转运蛋白的表达。HNF1A基因突变会引起糖尿病和肝细胞腺瘤[NCBI]。
+  MLH3: MLH3基因编码蛋白属于错配修复蛋白，主要参与减数分裂细胞重组以保证细胞在分裂过程中的高效率和准确性。该蛋白质作为与其他家族成员的异源二聚体发挥作用。该基因中的体细胞突变经常发生在显示微卫星不稳定性的肿瘤中，胚系突变与遗传性非息肉性结肠直肠癌7型（HNPCC7）相关[GeneCards]。在多种癌症中如子宫内膜癌、肠癌和胃癌中观察到该基因的错义突变、无义突变、沉默突变、移码缺失、插入以及整码缺失。有研究表明，在遗传性非息肉性结直肠癌中可检出MLH3基因的错义突变和移码突变[11586295]。有研究表明，MLH3突变可能有助于子宫内膜癌的发生[16885347]。
+  HRAS: HRAS基因属于Ras癌基因家族，其成员都是哺乳动物肉瘤逆转录病毒的转化基因。这些基因编码的蛋白在信号转导通路中起作用，它们均可以结合GTP和GDP，具有内在的GTP酶活性。RAS蛋白是生长因子受体信号传导下游的中枢介质，因此对细胞增殖、存活和分化至关重要。RAS蛋白可以激活几个下游效应物，包括参与细胞存活的PI3K-AKT-mTOR通路和参与细胞增殖的RAS-RAF-MEK-ERK通路。特异性RAS基因在不同恶性肿瘤中发生突变。HRAS突变在唾液腺、尿道、上呼吸消化道、子宫颈和甲状腺中尤为常见。
+gene_lung_paragraphs:
+  TP53:
+    paragraph: 一项包含394名NSCLC患者（112名鳞细胞癌、229名腺癌、30名大细胞癌、23名其他类型）的研究中，TP53的突变频率为47.2%，其中在肺鳞癌患者中的突变频率为65%。突变形式包括错义突变、移码突变和无义突变[27242894]。因此，该样本检出的突变可能与疾病的发生发展相关。
+    conclusion: 因此，该样本检出的突变可能与疾病的发生发展相关。
+variant_analyses:
+- gene: EGFR
+  transcript: NM_005228.5
+  c_hgvs: c.2582T>A
+  p_hgvs: p.L861Q
+  paragraphs:
+  - EGFR基因编码的蛋白全长为1210个氨基酸，主要包含2个受体L结构域（57-168位和361-481位氨基酸）、3个FU结构域（228-270位、496-547位和552-601位氨基酸）以及1个酪氨酸激酶结构域（712-968位氨基酸）。该样本检出的p.L861Q突变位于EGFR 21号外显子区域且位于酪氨酸激酶催化结构域的激活环内，对蛋白的功能有重要的影响。
+  - 在美国非小细胞肺癌患者中10%与EGFR突变相关，而在东亚35%与EGFR突变相关[15118073，15118125，15329413]。在肺癌中，EGFR最常见的突变发生在18、19、20和21号外显子。非小细胞肺癌NCCN指南指出EGFR 19号外显子缺失、21号外显子（L858R、L861Q）、18号外显子（G719X）和20号外显子（S768I）突变，与肺癌患者对EGFR-TKIs药物的敏感性密切相关。因此，该样本检出的突变可能与疾病的发生发展以及对EGFR-TKIs药物的敏感性相关。
+- gene: TP53
+  transcript: NM_000546.6
+  c_hgvs: c.97_103del
+  p_hgvs: p.S33Cfs*9
+  paragraphs:
+  - TP53基因编码的蛋白p53全长393个氨基酸，包含3个结构域：反式激活结构域（5-29位氨基酸）、DNA结合结构域（95-289位氨基酸）和四聚化结构域（318-359位氨基酸）。根据报道TP53突变主要发生在175、245、248、273和282这五个热点突变密码子区[19810096，10612830，12619105]，而TP53基因的K132、C135、P151、V157、R158、Y163、V173、C176、H179、H193、Y205、Y220、Y234、M237、C238、S241、C242、M246、R249、G266、P278、R280、D281和E285也是较为常见的突变密码子区[19336573]。这些位点均处于p53蛋白的DNA结合结构域，均可能会对蛋白功能产生影响。该样本检出的p.S33Cfs*9突变导致蛋白翻译提前终止，产生截短的蛋白，可能导致蛋白功能缺失。
+  - 一项包含394名NSCLC患者（112名鳞细胞癌、229名腺癌、30名大细胞癌、23名其他类型）的研究中，TP53的突变频率为47.2%，其中在肺鳞癌患者中的突变频率为65%。突变形式包括错义突变、移码突变和无义突变[27242894]。因此，该样本检出的突变可能与疾病的发生发展相关。
+- gene: TP53
+  transcript: NM_000546.6
+  c_hgvs: c.412G>A
+  p_hgvs: p.A138T
+  paragraphs:
+  - TP53基因编码的蛋白p53全长393个氨基酸，包含3个结构域：反式激活结构域（5-29位氨基酸）、DNA结合结构域（95-289位氨基酸）和四聚化结构域（318-359位氨基酸）。根据报道TP53突变主要发生在175、245、248、273和282这五个热点突变密码子区[19810096，10612830，12619105]，而TP53基因的K132、C135、P151、V157、R158、Y163、V173、C176、H179、H193、Y205、Y220、Y234、M237、C238、S241、C242、M246、R249、G266、P278、R280、D281和E285也是较为常见的突变密码子区[19336573]。这些位点均处于p53蛋白的DNA结合结构域，均可能会对蛋白功能产生影响。该样本检出的p.A138T突变位于DNA结合结构域，研究表明，该突变导致转录活性丧失，为失活突变[12725534]。
+  - 一项包含394名NSCLC患者（112名鳞细胞癌、229名腺癌、30名大细胞癌、23名其他类型）的研究中，TP53的突变频率为47.2%，其中在肺鳞癌患者中的突变频率为65%。突变形式包括错义突变、移码突变和无义突变[27242894]。因此，该样本检出的突变可能与疾病的发生发展相关。
+- gene: FH
+  transcript: NM_000143.4
+  c_hgvs: c.331G>T
+  p_hgvs: p.G111C
+  paragraphs:
+  - FH基因编码的蛋白全长为510个氨基酸，主要包含低复杂性结构域（3-35位氨基酸）、Pfam:Lyase_1结构域（58-389位氨基酸）和Pfam:FumaraseC_C结构域（455-509位氨基酸）。该样本检出p.G111C位于Pfam:Lyase_1结构域，可能对蛋白功能有一定的影响。
+  - 有研究报道，FH基因是一种肿瘤抑制因子，其功能缺失与肿瘤发生相关[16892081]。FH基因的杂合性胚系突变会导致遗传性平滑肌瘤病和肾细胞癌（HLRCC），患有这种疾病的个体有患皮肤和子宫平滑肌瘤以及肾癌的风险增加[19470762]。FH基因的体细胞突变在其他癌症中偶有发生。但是，目前该样本检出的突变在肺癌中的具体临床意义有待明确。
+- gene: PTCH1
+  transcript: NM_000264.5
+  c_hgvs: c.3763A>G
+  p_hgvs: p.I1255V
+  paragraphs:
+  - PTCH1基因编码的蛋白全长为1447个氨基酸，主要包含Sterol-sensing结构域（461-616位氨基酸）和Patched结构域（362-1180位氨基酸）。该样本检出的p.I1255V突变位于上述结构域之外，对蛋白功能的影响未知。
+  - 有研究报道，Hedgehog信号通路失调在胰腺癌的发生中起重要作用，PTCH1基因是Hedgehog信号通路的成分之一，PTCH1失活突变导致Hedgehog信号通路失控而不断激活[14520413，21775419，24368541]。但是，目前该样本检出的突变在肺癌中的具体临床意义未明。
+- gene: NF1
+  transcript: NM_001042492.3
+  c_hgvs: c.6226del
+  p_hgvs: p.D2076Mfs*6
+  paragraphs:
+  - NF1基因编码的蛋白全长为2839个氨基酸，主要包含RasGAP结构域（第1187-1557位氨基酸）和SEC14结构域（第1583-1735位氨基酸）。GAP通过激活RAS活化的GTP转变成为无活性的GDP形式而抑制RAS介导的信号通路。该样本检出的p.D2076Mfs*6突变导致蛋白翻译提前终止，产生截短的蛋白，可能导致蛋白功能缺失。NF1基因主要是通过下调原癌基因RAS而实现肿瘤抑制功能[18297205]。NF1基因缺陷可能导致RAS活化，在缺乏生长因子的条件下，NF1基因缺陷的原代细胞和人类肿瘤细胞中mTOR被组成性激活[15937108]。因此，该样本检出的突变可能与疾病的发生发展相关。
+- gene: HNF1A
+  transcript: NM_000545.8
+  c_hgvs: c.608G>A
+  p_hgvs: p.R203H
+  paragraphs:
+  - HNF1A基因编码肝细胞核因子1α，全长包含631个氨基酸，主要包含N端二聚化结构域（1-176位氨基酸）、DNA结合结构域（199-282位氨基酸）、C端反式激活结构域（542-630位氨基酸）。该样本检出的p.R203H位于DNA结合结构域，功能研究显示，该蛋白的核定位异常，低于野生型的 40%，表明该变异影响蛋白功能[32910913]。
+  - 鉴于HNF1A在转录调控中的作用，胰腺细胞中HNF1A的缺失导致AKT和mTOR信号的激活，从而促进细胞生长和细胞凋亡缺陷[25793983]，提示HNF1A缺失的致癌作用。一项研究观察到了6例（6%）结直肠癌的HNF1A发生失活突变和表达缺失，可能有助于结直肠癌的发展[36566600]。因此，该样本检出的突变可能与疾病的发生发展相关。
+- gene: MLH3
+  transcript: NM_001040108.2
+  c_hgvs: c.283G>C
+  p_hgvs: p.E95Q
+  paragraphs:
+  - MLH3基因编码的蛋白全长为1453个氨基酸，主要包含HATPase_c结构域（17-126位氨基酸）、DNA错配修复C末端结构域（211-349位氨基酸）和MutL_C结构域（1191-1372位氨基酸）。该样本检出的p.E95Q突变位于HATPase_c结构域，可能对蛋白功能有一定的影响。
+  - 有研究表明，在多种癌症中观察到MLH3基因的错义突变、无义突变、沉默突变、移码缺失、插入以及整码缺失。研究显示，DNA错配修复缺乏（包括MLH3）的黑色素瘤患者，使用帕博利珠单抗后得到缓解[30665488]。但是，目前该样本检出的突变在肺癌中的具体临床意义有待明确。
+- gene: TP53
+  transcript: NM_000546.6
+  c_hgvs: c.853G>A
+  p_hgvs: p.E285K
+  paragraphs:
+  - TP53基因编码的蛋白p53全长393个氨基酸，包含3个结构域：反式激活结构域（5-29位氨基酸）、DNA结合结构域（95-289位氨基酸）和四聚化结构域（318-359位氨基酸）。根据报道TP53突变主要发生在175、245、248、273和282这五个热点突变密码子区[19810096，10612830，12619105]，而TP53基因的K132、C135、P151、V157、R158、Y163、V173、C176、H179、H193、Y205、Y220、Y234、M237、C238、S241、C242、M246、R249、G266、P278、R280、D281和E285也是较为常见的突变密码子区[19336573]。这些位点均处于p53蛋白的DNA结合结构域，均可能会对蛋白功能产生影响。该样本检出的p.E285K突变位于DNA结合结构域，研究表明，该突变导致蛋白表达和反转录活性降低，从而导致蛋白功能降低[25119136]。
+  - 一项包含394名NSCLC患者（112名鳞细胞癌、229名腺癌、30名大细胞癌、23名其他类型）的研究中，TP53的突变频率为47.2%，其中在肺鳞癌患者中的突变频率为65%。突变形式包括错义突变、移码突变和无义突变[27242894]。因此，该样本检出的突变可能与疾病的发生发展相关。
+- gene: TP53
+  transcript: NM_000546.6
+  c_hgvs: c.722C>T
+  p_hgvs: p.S241F
+  paragraphs:
+  - TP53基因编码的蛋白p53全长393个氨基酸，包含3个结构域：反式激活结构域（5-29位氨基酸）、DNA结合结构域（95-289位氨基酸）和四聚化结构域（318-359位氨基酸）。根据报道TP53突变主要发生在175、245、248、273和282这五个热点突变密码子区[19810096，10612830，12619105]，而TP53基因的K132、C135、P151、V157、R158、Y163、V173、C176、H179、H193、Y205、Y220、Y234、M237、C238、S241、C242、M246、R249、G266、P278、R280、D281和E285也是较为常见的突变密码子区[19336573]。这些位点均处于p53蛋白的DNA结合结构域，均可能会对蛋白功能产生影响。该样本检出的p.S241F突变位于DNA结合结构域，研究表明，该突变为失活突变[21383700]。
+  - 一项包含394名NSCLC患者（112名鳞细胞癌、229名腺癌、30名大细胞癌、23名其他类型）的研究中，TP53的突变频率为47.2%，其中在肺鳞癌患者中的突变频率为65%。突变形式包括错义突变、移码突变和无义突变[27242894]。因此，该样本检出的突变可能与疾病的发生发展相关。
+- gene: HRAS
+  transcript: NM_005343.4
+  c_hgvs: c.437C>T
+  p_hgvs: p.A146V
+  paragraphs:
+  - HRAS基因编码的蛋白全长为189个氨基酸，主要包含RAS结构域（1-166位氨基酸）。该样本检出的p.A146V突变位于上述结构域，体外研究表明，与野生型相比，该突变具有活化作用[24224811]。
+  - HRAS基因与KRAS基因类似，突变主要发生在12、13及61号密码子。有研究报道HRAS基因12、13或61密码子突变能够激活HRAS转化癌细胞的能力[3670300]。因此，该样本检出的突变可能与疾病的发生发展相关。
+- gene: KMT2D
+  transcript: NM_003482.4
+  c_hgvs: c.16294C>T
+  p_hgvs: p.R5432W
+  paragraphs:
+  - KMT2D基因编码的蛋白全长为5537个氨基酸，主要包含5个RING结构域、7个PHD结构域、1个HMG结构域、3个卷曲螺旋结构域、1个FYRN结构域、1个FYRC结构域、1个SET结构域以及1个PostSET结构域等。该样本检出的p.R5432W突变位于SET结构域，可能对蛋白功能有一定的影响。
+  - KMT2D基因已经成为多种癌症中最常发生突变的基因之一，包括淋巴瘤、成神经管细胞瘤、胃癌等[24240169]。KMT2D突变被证实与包括结直肠癌在内的多种肿瘤的基因组不稳定性和不良预后相关[33300554]。但是，目前该样本检出的突变在肺癌中的具体临床意义有待明确。
+drug_blocks:
+- variants:
+  - gene: EGFR
+    transcript: NM_005228.5
+    c_hgvs: c.2582T>A
+    p_hgvs: p.L861Q
+  header: EGFR：c.2582T>A，p.L861Q突变相应靶向药物
+  items:
+  - drug_name: 吉非替尼（Gefitinib）、厄洛替尼（Erlotinib）、盐酸埃克替尼（Icotinib Hydrochloride）、阿法替尼（Afatinib）、达可替尼（Dacomitinib）、奥希替尼（Osimertinib）、厄洛替尼+雷莫西尤单抗（Erlotinib+Ramucirumab）、甲磺酸阿美替尼（Almonertinib Mesilate）、甲磺酸贝福替尼（Befotertinib Mesilate）、厄洛替尼+贝伐珠单抗（Erlotinib+Bevacizumab）、奥希替尼+贝伐珠单抗（Osimertinib+Bevacizumab）、埃万妥单抗+兰泽替尼（Amivantamab-vmjw+Lazertinib）、Alisertib+奥希替尼（Osimertinib）、Pelcitoclax+奥希替尼（Osimertinib）、马来酸美凡厄替尼（Mefatinib）、兰泽替尼（Lazertinib）、马来酸苏特替尼（Sutetinib Maleate）、HS-10241+甲磺酸阿美替尼（Almonertinib Mesilate）、甲磺酸伏美替尼（Furmonertinib Mesilate）、MCLA-129+甲磺酸贝福替尼（Befotertinib Mesilate）、Patritumab Deruxtecan、盐酸佐利替尼（Zorifertinib Hydrochloride）、TQB3804、EMB01、甲磺酸氘申艾替尼（Asandeutertinib）、甲磺酸贝福替尼+盐酸埃克替尼（Befotertinib Mesilate+Icotinib Hydrochloride）、马来酸艾维替尼（Avitinib Maleate）、TRX-221、PLB1004、伦康依隆妥单抗、伦康依隆妥单抗+奥希替尼（Lzalontamab Brengitecan+Osimertinib）、JMT101+奥希替尼（Osimertinib）、舒沃替尼（Sunvozertinib）+AZD4205、舒沃替尼+贝伐珠单抗（Sunvozertinib+Bevacizumab）、阿法替尼+西妥昔单抗（Afatinib+Cetuximab）、德达博妥单抗（Datopotamab Deruxtecan）、芦康沙妥珠单抗（Sacituzumab Tirumotecan）、芦康沙妥珠单抗+奥希替尼（Sacituzumab Tirumotecan+Osimertinib）、芦康沙妥珠单抗（Sacituzumab Tirumotecan）+KL-A167、MCLA-129、FWD1509 MsOH、苹果酸法米替尼+甲磺酸阿美替尼（Famitinib Malate+Ametinib Mesilate）、甲磺酸贝福替尼+贝伐珠单抗（Befotertinib Mesilate+Bevacizumab）、伦康依隆妥单抗+甲磺酸阿美替尼（Lzalontamab Brengitecan+Almonertinib Mesilate）
+    relation:
+    - 该样本检出EGFR基因c.2582T>A，p.L861Q错义突变，该突变位于EGFR 21号外显子区域且位于酪氨酸激酶催化结构域的激活环内，对蛋白的功能有重要的影响。非小细胞肺癌NCCN指南指出，EGFR基因19号外显子缺失、21号外显子（L858R、L861Q）、18号外显子（G719X）和20号外显子（S768I）突变，与肺癌患者对EGFR-TKIs药物的敏感性密切相关。EGFR-TKIs是表皮生长因子受体（EGFR）酪氨酸激酶抑制剂类（TKIs）药物的统称。吉非替尼、厄洛替尼、盐酸埃克替尼、阿法替尼、达可替尼是针对含增敏性EGFR突变的肺癌患者的靶向药物。奥希替尼、甲磺酸阿美替尼、甲磺酸伏美替尼、甲磺酸贝福替尼是针对EGFR敏感性突变和T790M耐药变异的EGFR酪氨酸激酶抑制剂。这9个药物目前均已获FDA和/或NMPA批准，用于治疗非小细胞肺癌患者。雷莫西尤单抗是一种特异性靶向结合VEGFR2的单抗药物，FDA批准雷莫西尤单抗用于治疗胃癌、胃食管交界处腺癌、非小细胞肺癌、结直肠癌、肝细胞癌患者。贝伐珠单抗是一种特异性靶向结合VEGF的单抗药物，FDA批准贝伐珠单抗用于治疗结直肠癌、非鳞状非小细胞肺癌、成年胶质母细胞瘤、肾细胞癌、宫颈癌、上皮性卵巢癌、输卵管癌、原发性腹膜癌患者；NMPA批准贝伐珠单抗用于治疗结直肠癌、非小细胞肺癌、胶质母细胞瘤、肝细胞癌患者。NMPA批准阿美替尼用于具有表皮生长因子受体外显子19缺失或外显子21（L858R）置换突变的局部晚期或转移性非小细胞肺癌（NSCLC）成人患者的一线治疗，以及用于治疗既往经表皮生长因子受体（EGFR）酪氨酸激酶抑制剂（TKI）治疗进展，且T790M突变阳性的局部晚期或转移性非小细胞肺癌（NSCLC）成人患者。NMPA批准伏美替尼用于EGFR外显子19缺失或外显子21（L858R）突变的局部晚期或转移性非小细胞肺癌成人患者的一线治疗，以及用于治疗既往EGFR-TKI治疗进展且T790M突变阳性的局部晚期或转移性非小细胞肺癌（NSCLC）成人患者。NMPA批准贝福替尼用于EGFR外显子19缺失或外显子21（L858R）突变的局部晚期或转移性非小细胞肺癌成人患者的一线治疗，以及用于治疗既往EGFR-TKI治疗进展且T790M突变阳性的局部晚期或转移性非小细胞肺癌（NSCLC）成人患者。盐酸佐利替尼（Zorifertinib或AZD3759）是一种有效的、具有口服活性的、中枢神经系统渗透性EGFR抑制剂，NMPA批准其用于具有表皮生长因子受体（EGFR）19号外显子缺失或外显子21（L858R）置换突变，并伴中枢神经系统（CNS）转移的局部晚期或转移性非小细胞肺癌（NSCLC）成人患者的一线治疗。非小细胞肺癌CSCO指南推荐，EGFR基因敏感突变阳性的非小细胞肺癌患者推荐阿美替尼和伏美替尼进行治疗。埃万妥单抗是一种可结合到EGFR和MET胞外结构域的双特异性抗体，FDA批准埃万妥单抗用于治疗铂类化疗后进展的携带EGFR外显子20插入突变的转移性非小细胞肺癌（NSCLC）患者。NMPA批准埃万妥单抗联合化疗用于经检测确认携带表皮生长因子受体（EGFR）20号外显子插入突变的局部晚期或转移性非小细胞肺癌（NSCLC）成人患者的一线治疗，NMPA批准埃万妥单抗联合化疗用于既往接受过治疗的EGFR 19号外显子缺失（EGFR 19del）或21号外显子L858R置换突变（21 L858R）且TKI治疗期间或之后疾病进展的局部晚期或转移性NSCLC。芦康沙妥珠单抗是一种TROP2抗体偶联药物(TROP2-ADC)(研发代号：SKB264，又称MK-2870)；NMPA批准芦康沙妥珠单抗用于既往至少接受过2种系统治疗（其中至少1种治疗针对晚期或转移性阶段）的不可切除的局部晚期或转移性三阴性乳腺癌成人患者。NMPA批准芦康沙妥珠单抗用于治疗经EGFR-TKI和含铂化疗治疗失败的局部晚期或转移性EGFR突变的NSCLC患者。德达博妥单抗（DS-1062，Dato-DXd）是靶向滋养层细胞表面抗原2（Trop-2）的抗体药物偶联物，被FDA批准用于治疗携带EGFR突变的局部晚期或转移性非小细胞肺癌（NSCLC）成人患者，这些患者既往接受过EGFR定向疗法及铂类化疗。
+    - 马来酸美凡厄替尼（曾用名：迈华替尼）是一种新型的二代EGFR/HER2抑制剂，NMPA批准马来酸美凡厄替尼用于表皮生长因子受体（EGFR）21号外显子L858R置换突变的局部晚期或转移性非小细胞肺癌（NSCLC）成人患者的一线治疗。中国国家药品监督管理局药品审评中心（CDE）将马来酸美凡厄替尼纳入突破性治疗品种：用于表皮生长因子受体（EGFR）罕见突变（S768I，L861Q和G719X）的晚期非小细胞肺癌（NSCLC）患者的一线治疗。HS-10241是一种高选择性的小分子肝细胞生长因子受体（c-MET）抑制剂，目前处于临床期。MCLA-129是一种抗EGFR/c-Met双特异性抗体，目前处于临床期。马来酸苏特替尼是一种针对罕见EGFR基因突变的国产靶向药，是阿法替尼的同类药，目前处于临床期。Pelcitoclax（APG1252）是一种新型Bcl-2/Bcl-xL双靶点抑制剂，目前处于临床期。Patritumab Deruxtecan是一种HER3抑制剂，FDA授予Patritumab Deruxtecan突破性治疗称号，用于在使用三代TKI和铂基化疗时或之后疾病进展的转移性或局部晚期EGFR突变型非小细胞肺癌（NSCLC）患者。Alisertib是一种ATP竞争性的极光激酶A（AURKA）抑制剂，目前处于临床期。TQB3804是我国正在研发的第四代EGFR靶向药，目前处于临床期。EMB01是一种EGFR和MET双特异性抑制剂，目前处于临床期。甲磺酸氘申艾替尼（TY-9591）是第三代EGFR抑制剂，NMPA附条件批准其上市，适应症为具有EGFR 19del或L858R突变，并伴有中枢神经系统转移的局部晚期或转移性非小细胞肺癌成人患者的一线治疗。马来酸艾维替尼为第三代EGFR-TKIs，目前处于临床期。TRX-221是一种EGFR C797S抑制剂，目前处于临床期。PLB1004是第三代EGFR抑制剂，在二线治疗EGFR突变非小细胞肺癌，以及EGFR ex20ins突变非小细胞肺癌上都有较好潜力，目前处于临床期。JMT101是一种重组人源化抗表皮生长因子受体（EGFR）单克隆抗体，目前处于临床期。AZD4205是一种JAK1激酶抑制剂。NMPA批准舒沃替尼（DZD9008）用于EGFR外显子20插入突变的局部晚期或转移性非小细胞肺癌（NSCLC）的成人患者。FDA和NMPA批准西妥昔单抗用于治疗结直肠癌和头颈部鳞状细胞癌。KL-A167是一种完全人源化的单克隆抗体，目前处于临床期。MCLA-129是一种抗EGFR/c-MET双特异性抗体，目前处于临床期。FWD1509 MsOH是一种口服的小分子EGFR不可逆抑制剂，目前处于临床期。SHR-A2009是一种HER3调节剂，目前处于临床期。苹果酸法米替尼是一种多靶点小分子酪氨酸激酶抑制剂（TKI），NMPA批准其与卡瑞利珠单抗联用，用于既往接受含铂化疗治疗失败但未接受过贝伐珠单抗治疗的复发或转移性宫颈癌患者。伦康依隆妥单抗（又称BL-B01D1），是一种靶向EGFR和HER3的双抗抗体耦联药物（ADC），NMPA批准用于治疗既往经至少二线系统化疗和PD-1/PD-L1抑制剂治疗失败的复发/转移性鼻咽癌的成人患者；NMPA批准用于治疗既往经 PD-1/PD-L1 单抗联合含铂化疗治疗失败的复发性或转移性食管鳞状细胞癌（ESCC）的成人患者。
+    clinical:
+    - 非小细胞肺癌NCCN指南指出，EGFR基因19号外显子缺失、21号外显子（L858R、L861Q）、18号外显子（G719X）和20号外显子（S768I）突变，与肺癌患者对EGFR-TKIs药物的敏感性密切相关。CSCO非小细胞肺癌指南推荐，EGFR敏感突变的非小细胞肺癌患者可以使用奥希替尼、阿美替尼、伏美替尼、贝福替尼、阿法替尼、达克替尼、吉非替尼、厄洛替尼（或联合贝伐珠单抗）、埃克替尼进行治疗。
+    - 一项Ⅲ期临床试验表明，吉非替尼治疗EGFR基因19号外显子缺失的肺癌患者的风险率明显下降（HR，0.38；95%CI，0.26-0.56），客观缓解率显著升高（84.8% vs. 43.2%；OR，7.23；95% CI，3.19-16.37）[NCT00322452，21670455]。一项随机、开放、多中心的Ⅲ期临床试验，旨在评估厄洛替尼用于一线治疗欧洲晚期EGFR突变阳性的非小细胞肺癌患者的安全性和有效性，标准化疗作对照。该试验招募174例EGFR突变阳性（EGFR 19号外显子缺失或L858R突变）的患者，其中86例患者接受厄洛替尼治疗，87例患者接受标准化疗。结果发现，厄洛替尼组的中位PFS为 9.7个月（95%CI，8.4-12.3），而标准化疗组的中位PFS为5.2个月（95%CI，4.5-5.8）。与标准化疗组相比，厄洛替尼组的风险率显著降低（HR 0.37；95%CI，0.25-0.54；P＜0.001），并且发生与治疗相关的严重不良事件的患者也较少（6% vs. 20%）[NCT00446225，22285168]。一项Ⅳ期临床试验纳入6087例晚期NSCLC患者，接受盐酸埃克替尼治疗。其中989例患者接受了EGFR基因突变检测，738例EGFR基因敏感突变患者的客观缓解率（ORR）和疾病控制率（DCR）分别为49.2%和92.3%。其中，144例患者接受盐酸盐酸埃克替尼一线治疗，ORR和DCR分别为56.3%和95.1%[25261231]。在一项临床III期试验中，使用阿法替尼对IIIB/Ⅳ期含有EGFR阳性（19号外显子缺失、L858R突变和其他阳性突变）突变的肺腺癌患者进行治疗，顺铂+培美曲塞作对照。345例患者分为两组，分别进行治疗。结果显示，阿法替尼组的PFS为11.1个月，化疗组的PFS为6.9个月（HR，0.58；95%CI，0.43-0.78；P=0.001）[23816960]。一项III期临床试验纳入452例未经系统治疗的，具有EGFR突变（19外显子缺失或21外显子 L858R突变±T790M突变）的IIIB/Ⅳ期或复发性的非小细胞肺癌患者，按照1:1随机分组，分别接受达可替尼或吉非替尼治疗。结果显示，与吉非替尼组相比，达可替尼组的PFS显著延长（14.7个月vs. 9.2个月）、死亡或疾病进展风险显著降低（HR=0.59 [95% CI=0.47-0.74]，p＜0.0001）[28958502]。奥希替尼用于EGFR阳性非小细胞肺癌患者一线治疗的临床试验显示，中位PFS为20.5个月（95%CI，15.0-26.1个月）[28841389]。动物模型试验表明，奥希替尼透过血脑屏障的能力明显强于吉非替尼和阿法替尼[27435396]。一项奥希替尼联合或不联合贝伐珠单抗用于治疗携带含有EGFR阳性（19号外显子缺失、L858R突变和其他阳性突变）突变的非小细胞肺癌的III期临床实验正在招募中[NCT04181060]。一项涵盖13个国家的100家医院、诊所和医疗中心进行的全球性双盲III期临床试验表明，449例EGFR 19号外显子缺失或21号外显子L858R突变的Ⅳ期非小细胞肺癌患者，随机分配接受雷莫西尤单抗联合厄洛替尼（n = 224）或安慰剂加厄洛替尼（n = 225）治疗。中位随访时间为20.7个月，雷莫西尤单抗联合厄洛替尼组的无进展生存期（19.4个月[95％CI 15.4-21.6]）比安慰剂联合厄洛替尼组的无进展生存期（12.4个月[11.0-13.5]）明显增长，分层危险比为0.59（95％CI 0.46-0.76；p <0.0001）[31591063，NCT02411448]。厄洛替尼联合贝伐珠单抗具有良好的耐受性[19047117]。一项随机开放标签的III期NEJ026临床试验，日本69个中心招募了细胞学或组织学验证具有EGFR基因激活突变的IIIB/Ⅳ期或复发非鳞状非小细胞肺癌的患者，随机分配228名患者接受厄洛替尼联合贝伐珠单抗（n = 114）或厄洛替尼单药治疗（n = 114）。中位随访时间为12.4个月（IQR 7.0-15.7）。厄洛替尼联合贝伐珠单抗组患者中位无进展生存期为16.9个月（95％CI 14.2-21.0），而厄洛替尼组患者为13.3个月（11.1-15.3）（危险比0.605，95％CI 0.417-0.877; p = 0.016）[30975627]。
+    - 德达博妥单抗的获批是基于TROPION-Lung05的临床试验，该试验是一项开放标签、单臂Ⅱ期的研究，并得到 TROPION-Lung01 III 期试验数据的支持。研究纳入具有一个或多个可靶向基因组改变（EGFR，ALK，ROS1，NTRK，BRAF，RET或MET 14外显子跳跃突变）、接受过一种或多种靶向治疗、一种含铂化疗的IIIB期、IIIC期或IV期NSCLC患者，德达博妥单抗在既往接受过治疗的局部晚期或转移性 EGFR 突变 NSCLC 患者中显示出 45%（95% CI：35-54）的确认客观缓解率（ORR），中位反应持续时间（DoR）为 6.5 个月（95% CI：4.2-8.4）[NCT04484142]。
+    - 一项评估靶向治疗（包括盐酸佐利替尼又名AZD3759）或免疫治疗在具有基因改变的中国晚期非小细胞肺癌患者中的疗效的开放标签、多中心、II期伞式研究正在进行中[NCT03574402]。
+    - 马来酸美凡厄替尼片纳入突破性治疗品种是基于一项治疗EGFR罕见突变（S768I，L861Q和G719X）的晚期非小细胞肺癌Ⅱ期开放、单臂、多中心临床试验数据。目前的Ⅱ期单臂研究疗效数据提示，马来酸美凡厄替尼具有良好的安全性和耐受性，与现有治疗手段（阿法替尼和含铂双药化疗）相比，马来酸美凡厄替尼有提高一线EGFR罕见突变晚期NSCLC患者的ORR并具有持久的DOR及PFS的潜力[CTR20190110]。
+    - 一项名为CHRYSALIS-2研究评估埃万妥单抗+兰泽替尼+卡铂+培美曲塞（LACP队列）在复发/难治性EGFR突变晚期NSCLC患者中的安全性和疗效，患者在接受EGFR-TKI作为最后一线治疗（最多3条既往疗法）时或治疗后病情出现进展。结果显示，在入组的20例患者中，客观缓解率为50%，截至2022年11月15日，中位缓解持续时间无法估计（中位随访时间为13.1个月[2.4-17.5个月]）。10例达到缓解的患者中有8例缓解持续时间≥6个月。11例（55%）仍在接受治疗；中位无进展生存期（PFS）为14.0个月（95% CI：4.3个月-无法估计）。共有5例在疾病进展后接受了治疗，剂量扩大患者的中位治疗时间为4.2个月（3.1-7.1个月）。在12例有脑转移病史的患者中，中位PFS为6.7个月（95% CI：1.4个月-无法估计）。对于使用EGFR-TKI治疗后出现疾病进展的EGFR突变晚期NSCLC患者，埃万妥单抗和兰泽替尼联合化疗显示出显著且持久的缓解[NCT04077463]。
+    - 一项研究纳入确诊为罕见EGFR突变（G719X、S768I、L861Q、G719X + S768I、G719X + L861Q、L861Q + S768I、L747S、S720A、E709A、外显子18del等）且不伴有常见EGFR突变（19del.、L858R、T790M和外显子20插入）的NSCLC患者。基因突变通过组织或细胞外游离DNA检测确认，评估兰泽替尼在这些患者中的安全性和疗效。研究结果显示：中位随访时间为3.7个月（95% CI ：2.6-4.8）；总体缓解率为44.1%，疾病控制率为85.3%；无进展生存期为7.69个月（95% CI ：4.4 - NA）。研究观察到240mg兰泽替尼用于初治的EGFR罕见突变患者的临床疗效中，G719X和L861Q突变显示出良好的疗效[2023 WCLC，abs. MA13.11]。
+    - 一项多中心、开放的IIb期临床研究：评价马来酸苏特替尼胶囊治疗局部晚期或转移性非小细胞肺癌患者（仅限非耐药性罕见EGFR突变，包括L861Q、G719X和/或S768I）的有效性和安全性，目前正在招募中[CTR20210196]。
+    - 一项HS-10241片联合甲磺酸阿美替尼片在经EGFR TKI治疗后进展的EGFR突变的晚期非小细胞肺癌受试者中的安全性、耐受性、药代动力学和有效性的Ⅰb期临床试验正在招募中[CTR20212508]。
+    - 一项评估伏美替尼对携带EGFR或HER2激活突变的晚期或转移性非小细胞肺癌患者的安全性、药代动力学和抗肿瘤活性的Ib期剂量递增和剂量扩展研究正在进行中[CTR20231537]。
+    - 一项评估抗EGFR/c-Met双特异性抗体MCLA-129联合贝福替尼在EGFR敏感突变晚期非小细胞肺癌患者中的安全性、药代动力学特征和抗肿瘤活性的I期临床研究在进行中[CTR20232478]。
+    - 一项名为KCSG-LU15-09的研究评估奥希替尼治疗EGFR罕见突变的非小细胞肺癌患者临床试验于2023年WCLC公布结果。研究结果显示：中位随访61个月，在36名可评估反应的患者中，ORR为50%（95% CI，33%至67%）；中位PFS为8.0（95% CI，6.8 至 9.2）个月；中位OS为27.0（95% CI，18.5至35.5）个月；中位DoR为13.5个月（1.0至43.0个月）[NCT03424759]。
+    - Alisertib联合奥希替尼用于治疗携带EGFR突变的转移性肺癌患者的I/Ib期临床试验正在招募患者[NCT04085315]。
+    - 一项Pelcitoclax联合奥希替尼用于治疗携带EGFR基因外显子20插入或其他罕见突变（不包括19del、L858R、T790M）非小细胞肺癌患者的安全性和有效性的Ib期临床试验，正在招募中[NCT04001777]。
+    - 一项Ⅰ期临床试验（U3-1402-A-U102）研究评估HER3抑制剂Patritumab Deruxtecan治疗EGFR突变型NSCLC患者（均对EGFR TKIs耐药且进展）的疗效。研究结果显示，在57例既往接受过EGFR TKI和铂基化疗的患者中，给药剂量为5.6 mg/kg时，客观缓解率（ORR）为39%；疾病控制率（DCR）为72%，中位无进展生存期（PFS）为8.2个月；在44例既往接受过奥希替尼和铂基化疗的患者中显示出相似的疗效获益[NCT03260491，35652222]。目前，Patritumab Deruxtecan用于既往接受过TKI和铂基化疗的局部晚期或转移性EGFR突变型NSCLC患者的Ⅱ期临床试验（HERTHENA-Lung01）正在进行中[NCT04619004]。
+    - 一项TQB3804片在携带EGFR突变的晚期恶性肿瘤患者中的耐受性和药代动力学的开放、多中心、剂量递增及扩展的I期临床试验正在招募中[CTR20192284]。
+    - 一项评价EMB01用于治疗携带EGFR突变的晚期/转移性实体瘤患者的首次人体、多中心、开放性I/II期临床试验正在招募中[CTR20190241]。
+    - 一项评估甲磺酸氘申艾替尼片（TY-9591）对比奥希替尼一线治疗EGFR敏感突变的局部晚期或转移性非小细胞肺癌患者的疗效和安全性的随机、双盲、多中心III期临床研究正在进行中[CTR20221053]。
+    - 一项评评估贝福替尼和埃克替尼作为罕见EGFR突变局部晚期或转移性非小细胞肺癌患者一线治疗的II期研究正在进行中[NCT06517953]。
+    - 一项评估靶向治疗（包括艾维替尼）或免疫治疗在具有基因改变的中国晚期非小细胞肺癌患者中的疗效的开放标签、多中心、II期伞式研究正在进行中[NCT03574402]。
+    - 一项TRX-221用于EGFR TKI治疗后进展的EGFR突变NSCLC患者的安全性、耐受性、药代动力学和抗肿瘤活性的开放标签、多中心、I/II期研究正在进行中，其中I期A组纳入患者为EGFR敏感突变[NCT06186076]。
+    - 一项EGFR抑制剂PLB1004用于非小细胞肺癌的开放标签、多剂量、剂量递增和剂量扩展I期研究正在进行中，纳入患者标准包括EGFR Ex20ins，非常见突变，经典突变（Ex19del，L858R）以及耐药突变（T790M）[NCT06046495]。
+    - 一项评价注射用伦康依隆妥单抗（又称BL-B01D1）单药及伦康依隆妥单抗联合甲磺酸奥希替尼片治疗局部晚期或转移性非小细胞肺癌患者的有效性和安全性的Ⅱ期临床研究正在进行中，这些患者包括经标准治疗失败的EGFR敏感突变、EGFR野生型的非小细胞肺癌患者；EGFR敏感突变的初治局部晚期或转移性非鳞非小细胞肺癌患者[CTR20231522]。
+    - 一项JMT101联合奥希替尼在EGFR突变的Ⅲb-Ⅳ期非小细胞肺癌患者中的安全性和有效性的Ⅱ期临床研究正在进行中[CTR20212842]。
+    - 一项评估舒沃替尼（DZD9008）联合AZD4205在标准治疗失败、携带EGFR突变的非小细胞肺癌患者中的安全性、耐受性及有效性的Ⅱ期临床试验正在进行中，其中A组纳入标准为不限EGFR突变类型；B组纳入标准为EGFR敏感突变（Ex19del/L858R，不论T790M突变与否）[CTR20231074]。
+    - 一项评估舒沃替尼（DZD9008）联合贝伐珠单抗在携带EGFR突变的局部进展或转移性非小细胞肺癌患者中的耐受性、安全性及有效性的Ⅱ期临床试验正在进行中，暂未招募。其中A组纳入标准为不限EGFR突变类型；B组纳入标准为EGFR Ex20ins[CTR20223245]。
+    - 一项随机Ⅱ/Ⅲ期研究，评估阿法替尼联合西妥昔单抗在EGFR突变阳性的Ⅳ期或复发非小细胞肺癌中疗效的临床试验正在进行中[NCT02438722]。
+    - '一项随机、开放标签、Ⅲ期研究芦康沙妥珠单抗（MK-2870或SKB264）与化疗(多西紫杉醇或培美曲塞)在先前接受过治疗的具有EGFR突变（Ex19del/L858R、Ex20 S768I、Ex21 L861Q、Ex18 G719X）或其他基因突变（ALK融合，ROS1融合，NTRK融合，BRAF V600E，RET融合或MET 14外显子跳跃突变）的晚期或转移性非鳞状非小细胞肺癌(NSCLC)中的疗效的临床试验，正在进行中[NCT06074588]。一项Ⅱ期研究芦康沙妥珠单抗（MK-2870或SKB264）联合奥希替尼（EGFR突变队列）治疗的NSCLC患者的临床试验正在进行中[NCT05816252]。一项Ⅱ期研究芦康沙妥珠单抗（MK-2870或SKB264）联合KL-A167结合或不结合化疗，评估在晚期或转移性NSCLC（队列中包括EGFR激活突变）中的安全性和有效性的临床试验，结果表明，芦康沙妥珠单抗队列联合KL-A167治疗经过为期14.0个月的中位随访后，ORR为48.6%（18/37, 2例待确认），疾病控制率(DCR)为94.6%，中位PFS为15.4个月（95% CI: 6.7, NE），6个月PFS率为69.2%[NCT05351788]。'
+    - TROPION-Lung05是一项开放标签、单臂Ⅱ期的研究，纳入具有一个或多个可靶向基因组改变（EGFR，ALK，ROS1，NTRK，BRAF，RET或MET 14外显子跳跃突变）、接受过一种或多种靶向治疗、一种含铂化疗的IIIB期、IIIC期或IV期NSCLC患者，经Datopotamab Deruxtecan治疗，入组的137例患者全部纳入疗效分析，总人群确认的ORR为35.8%（3%患者达到完全缓解（CR），33%患者达到部分缓解（PR）），中位DOR为7个月，确认的DCR为78.8%，中位PFS为5.4个月[NCT04484142]。
+    - 一项评估MCLA-129单药在晚期实体瘤患者中的安全性、药代动力学特征和抗肿瘤活性的多中心、开放标签、I/II期研究正在进行中，入组条件包括携带EGFR 突变，包括但不限于：EGFR 20ins、EGFR扩增、经EGFR-TKI三代治疗耐药的EGFR突变、MET扩增/Ex14跳跃突变的晚期非小细胞肺癌患者[NCT04930432]。
+    - 一项评估FWD1509 MsOH在晚期非小细胞肺癌中的安全性、耐受性、药代动力学和抗肿瘤活性的I/II期、开放标签研究正在进行中，入组条件包括EGFR和HER2突变（EGFR包括但不限于：L858R, ex19del, T790M, ex20ins, 21exon, G719X, S768I, L861Q；HER2包括但不限于：A775YVMG, C776insVC, P780insGSP） [NCT05068024]。
+    - 一项随机、开放标签、多中心、Ⅲ期研究：在表皮生长因子受体（EGFR）酪氨酸激酶抑制剂（TKI）治疗失败后，SHR-A2009与铂类化疗在EGFR突变、晚期或转移性非小细胞肺癌中的疗效对比正在进行中，暂未招募患者[NCT06671379]。
+    - 一项苹果酸法米替尼联合甲磺酸阿美替尼（Ametinib Mesilate，又称HS-10296）治疗EGFR突变的晚期非小细胞肺癌的单臂、开放、多中心Ⅱ期临床试验，试验目的为评价苹果酸法米替尼联合甲磺酸阿美替尼在治疗EGFR突变的晚期非小细胞肺癌中的有效性和安全性，正在招募患者[CTR20191893]。
+    - 新辅助贝福替尼联合贝伐珠单抗或铂基双重化疗治疗可切除的局部晚期EGFR突变阳性非小细胞肺癌：一项单中心随机对照Ⅱ期临床试验，正在招募患者[NCT06755684]。
+    - 一项评估伦康依隆妥单抗联合阿美替尼再辅助阿美替尼治疗EGFR突变阳性Ⅱ-Ⅲb期可切除非小细胞肺癌患者新辅助治疗的安全性和有效性的Ⅱ期研究，正在招募患者[NCT06951464]。
+- variants:
+  - gene: TP53
+    transcript: NM_000546.6
+    c_hgvs: c.97_103del
+    p_hgvs: p.S33Cfs*9
+  - gene: TP53
+    transcript: NM_000546.6
+    c_hgvs: c.412G>A
+    p_hgvs: p.A138T
+  header: TP53：c.97_103del，p.S33Cfs*9&TP53：c.412G>A，p.A138T突变相应靶向药物
+  items:
+  - drug_name: AZD1775、AZD1775+奥拉帕利（Olaparib）
+    relation:
+    - 该样本检出TP53基因c.97_103del，p.S33Cfs*9碱基缺失引起的移码突变，该突变导致蛋白翻译提前终止，产生截短的蛋白，可能导致蛋白功能缺失。该样本同时检出TP53基因c.412G>A，p.A138T错义突变，研究表明，该突变导致转录活性丧失，为失活突变[12725534]。AZD1775是一种WEE1激酶抑制剂，可以控制细胞分裂周期的G2检验点，TP53缺失的肿瘤细胞对其敏感[28978051]。目前该药正处于临床期。奥拉帕利已获FDA批准用于治疗卵巢癌、输卵管癌、原发性腹膜癌、乳腺癌、胰腺癌以及前列腺癌患者，并已获NMPA批准用于治疗卵巢癌和前列腺癌患者。
+    clinical:
+    - 一项临床I期研究评估了AZD1775单药治疗或联合化药治疗难治性实体瘤的安全性、耐受性、药代动力学、药效动力学。该研究分成两部分，第一部分：患者接受单次剂量AZD1775的治疗，随后观察14天；第二部分：患者接受AZD1775联合吉西他滨或顺铂或卡铂的治疗，观察患者的疾病稳定和缓解情况。该研究共招募了202名患者，第一部分包含9名患者，患者接受单次剂量AZD1775的治疗后，耐受良好，未达到最大耐受剂量。接受AZD1775联合化药治疗的患者，常见的不良反应事件包括：疲劳、恶心呕吐、腹泻和血液毒性。最终有176名患者接受了评估，94名（53%）患者疾病稳定，17名（10%）患者得到部分缓解。携带TP53突变的患者组反应率高于TP53野生型的患者组（21% vs. 12%）。该研究表明，AZD1775单药或联合化药在治疗实体瘤中的耐受良好，有潜在的抗肿瘤活性[27601554]。一项由New York University School of Medicine举办的AZD1775联合伊立替康治疗RAS突变或BRAF突变一线治疗失败的转移性结直肠癌的临床I期研究已完成，结果尚未公布[NCT02906059]。AZD1775联合奥拉帕利用于治疗携带KRAS突变或TP53突变的实体瘤患者或者同时携带KRAS突变和TP53突变的实体瘤患者的临床试验正在开展，不招募患者[NCT02576444]。
+  - drug_name: Alisertib、Alisertib+AZD1775
+    relation:
+    - 该样本检出TP53基因c.97_103del，p.S33Cfs*9碱基缺失引起的移码突变，该突变导致蛋白翻译提前终止，产生截短的蛋白，可能导致蛋白功能缺失。该样本同时检出TP53基因c.412G>A，p.A138T错义突变，研究表明，该突变导致转录活性丧失，为失活突变[12725534]。Alisertib是一种ATP竞争性的极光激酶A（AURKA）抑制剂，通过与AURKA激酶的T288结合而抑制AURKA的磷酸化及活化。临床前研究表明，Alisertib可以诱导细胞停滞在G2/M期，引起胃肠道上部肿瘤细胞的凋亡。同时，Alisertib可以下调肿瘤细胞内的多个致癌信号通路，例如NF-κB、AKT、STAT3。多项研究表明，Alisertib可以使p53和p73活化[25987188]。目前该药正处于临床期。AZD1775是一种WEE1激酶抑制剂，可以控制细胞分裂周期的G2检验点，TP53缺失的肿瘤细胞对其敏感[28978051]。目前该药正处于临床期。
+    clinical:
+    - 一项 Alisertib 单药治疗实体瘤患者的临床 I 期研究中，Alisertib 显示出初步的抗肿瘤活性，37%的患者疾病稳定，而且在某些实体瘤患者中（结直肠癌、软骨肉瘤、平滑肌肉瘤、脂肪肉瘤）疾病稳定超过6个月，同时治疗相关的不良反应控制的很好[22753585]。体内和体外研究显示，Alisertib 单药能够抑制TP53突变的头颈部鳞状细胞癌（HNSCC）细胞系的有丝分裂，导致细胞生长停滞，并且 Alisertib 联合AZD1775能够产生协同抗肿瘤作用，延长总生存期，是TP53突变的癌症的潜在的治疗方法[30755439]。
+  - drug_name: Eprenetapopt
+    relation:
+    - 该样本检出TP53基因c.97_103del，p.S33Cfs*9碱基缺失引起的移码突变，该突变导致蛋白翻译提前终止，产生截短的蛋白，可能导致蛋白功能缺失。该样本同时检出TP53基因c.412G>A，p.A138T错义突变，研究表明，该突变导致转录活性丧失，为失活突变[12725534]。Eprenetapopt（APR-246）又名 PRIMA-1MET，是第一个处于临床阶段的 p53 突变体激活剂，并能诱导细胞凋亡[26086967]。Eprenetapopt是一种前体药物，被转变为 Michael acceptor methylene quinuclidinone（MQ）后与p53 蛋白的丝氨酸结合，重折叠后恢复野生p53蛋白的活性，另外MQ通过抑制 TrxR1 酶的活性和消耗谷胱甘肽来维持胞内的氧化还原平衡，具有双重作用机制。从而 Eprenetapopt 能有效的诱导肿瘤细胞死亡，还能克服对其他抗肿瘤药物的耐药性，对p53失活或突变的患者有效[26870698]。目前，FDA已授予Eprenetapopt联合阿扎胞苷治疗骨髓异常增生综合征的突破性治疗认证，和治疗急性髓系白血病的孤儿药称号，该药正处于临床期。
+    clinical:
+    - 体外研究显示，Eprenetapopt 能抑制肿瘤细胞生长。在体内不同的肿瘤类型和模型中，Eprenetapopt 能以 p53 依赖的方式诱导细胞凋亡。有研究表明，Eprenetapopt 能够在具有突变型 p53 的结直肠癌细胞中强烈诱导细胞凋亡。在人类异种移植肿瘤模型中，Eprenetapopt能有效抑制结直肠癌肿瘤的生长[26452133]。一项Ib/II期试验显示，Eprenetapopt联合阿扎胞苷（azacitidine）治疗TP53突变型骨髓增生异常综合征（MDS）和少突细胞急性髓细胞白血病（AML）患者时，耐受性良好，并产生了高临床缓解率和分子缓解率[NCT03072043]。
+- variants:
+  - gene: NF1
+    transcript: NM_001042492.3
+    c_hgvs: c.6226del
+    p_hgvs: p.D2076Mfs*6
+  header: NF1：c.6226del，p.D2076Mfs*6突变相应靶向药物
+  items:
+  - drug_name: 曲美替尼（Trametinib）、依维莫司（Everolimus）、Buparlisib+依维莫司（Everolimus）、替西罗莫司（Temsirolimus）、贝美替尼（Binimetinib）、LY3214996+阿贝西利（Abemaciclib）、OKI-179+贝美替尼（Binimetinib）
+    relation:
+    - 该样本检出NF1基因c.6226del，p.D2076Mfs*6碱基缺失引起的移码突变，该突变导致蛋白翻译提前终止，产生截短的蛋白，可能导致蛋白功能缺失。研究发现，NF1基因缺陷可能导致活性GTP结合的RAS水平升高，从而导致NF1基因缺陷的原代细胞和人类肿瘤细胞中mTOR被组成性激活，NF1基因缺陷也可能导致下游途径例如MAPK/ERK途径和PI3K途径的激活[15937108，19573811，24576830，8563751，7542586，8052307，12509763]。因此，该患者可能从mTOR、ERK途径和PI3K途径抑制剂的治疗中获益。
+    - 依维莫司是一种mTOR抑制剂，FDA批准依维莫司用于治疗肾细胞癌、乳腺癌等疾病，NMPA批准其用于治疗肾细胞癌、室管膜下巨细胞型星形细胞瘤。替西罗莫司是一种mTOR抑制剂，FDA批准替西罗莫司用于治疗肾细胞癌。Buparlisib是一种选择性的PI3K抑制剂，目前正在开展临床试验。曲美替尼是MEK1/2激酶抑制剂，可靶向抑制RAS/RAF/MEK/ERK信号通路。FDA批准曲美替尼单药用于治疗黑色素瘤以及曲美替尼联合达拉非尼用于治疗黑色素瘤、非小细胞肺癌和间变性甲状腺癌。NMPA批准曲美替尼联合达拉非尼用于治疗黑色素瘤。贝美替尼（MEK162）是MEK1/2的抑制剂，FDA批准贝美替尼与康奈非尼联合用于治疗BRAF V600E或V600K突变的不可切除或转移性黑色素瘤。阿贝西利是一种新型口服小分子细胞周期蛋白依赖性激酶（CDK4/6）抑制剂，已被FDA和NMPA获批用于乳腺癌的治疗。LY3214996是一种口服ERK1/2抑制剂，目前处于临床期。OKI-179是一种组蛋白去乙酰化酶（HDAC）抑制剂，目前处于临床期。
+    clinical:
+    - 病例研究报道，NF1相关恶性胶质瘤病人使用MEK抑制剂曲美替尼治疗3周后，获得显著缓解，病人获益超过4个月。该病人携带NF1基因失活突变，研究提示此类NF1基因失活突变肿瘤可能可通过接受MEK抑制剂治疗获益[26936308]。
+    - 曲美替尼用于治疗具有NF1突变的实体瘤的II期临床试验正在招募患者[NCT02465060]。
+    - 基因组变异与依维莫司敏感性研究显示，38例接受依维莫司治疗的实体瘤患者中有21例显示临床获益；目标区域捕获测序发现，其中8例患者具有激活的mTOR信号通路，包括 mTOR、TSC1、TSC2、NF1和PIK3CA基因变异；其中1例携带NF1基因突变的泪腺导管腺癌患者获得了8个月的局部缓解[2015 ASCO Abstract 11010]。依维莫司用于治疗具有NF1突变神经纤维瘤患者的一项开放标签、单臂、非随机、单阶段IIa期研究，已完成，结果暂未公布[NCT01412892]。Buparlisib联合依维莫司用于治疗具有mTOR/PI3K 信号通路激活（PIK3CA、NF1、TSC1、TSC2、mTOR、KRAS、LKB1、PTEN突变导致）的肺癌患者的I期临床试验已完成，结果尚未公布[NCT01470209]。
+    - 替西罗莫司用于治疗具有mTOR、NF1、NF2、NTRK3、PIK3CA、PIK3R1、PTEN、TSC1、TSC2等基因突变的晚期实体瘤的II期临床试验正在招募患者[NCT03297606]。
+    - 有研究报道，对低表达NF1神经母细胞瘤细胞模型进行的探索提示，NF1失活肿瘤细胞存在RAS信号通路激活，使用MEK抑制剂贝美替尼处理相关肿瘤细胞时，其细胞生长受到显著抑制（IC50=8nM-1.16μM，对照耐药细胞株 IC50＞15μM）。研究提示 NF1失活可能可以作为MEK抑制剂药物潜在生物标记物[26925841]。贝美替尼用于治疗具有RAF、RAS、NF1或MEK突变的实体瘤II期临床试验已完成，临床获益率（CBR）为23.1%，总反应率（ORR）为2.9%，无进展生存期（PFS）为2.6个月，总生存期（OS）为8.5个月[NCT01885195]。贝美替尼用于治疗具有RAF、RAS、NF1或MEK突变的实体瘤II期临床试验已完成，临床获益率（CBR）为23.1%，总反应率（ORR）为2.9%，无进展生存期（PFS）为2.6个月，总生存期（OS）为8.5个月[NCT01885195]。
+    - 一项ERK1/2 抑制剂 (LY3214996) 与阿贝西利联合治疗肿瘤存在BRAF、RAF1、MEK1/2、ERK1/2和NF1致病性突变的患者的II期篮子试验，目前试验在进行中[NCT04534283]。
+    - 一项OKI-179联合贝美替尼用于治疗RAS通路激活突变的晚期实体瘤患者（1b 期）和晚期NRAS突变黑色素瘤患者（2 期）的1b/2 期研究，患者肿瘤中存在RAS通路中的激活突变，包括但不限于RAS、BRAF、NF1和GNAQ/11，目前试验在进行中[NCT05340621]。
+- variants:
+  - gene: TP53
+    transcript: NM_000546.6
+    c_hgvs: c.853G>A
+    p_hgvs: p.E285K
+  - gene: TP53
+    transcript: NM_000546.6
+    c_hgvs: c.722C>T
+    p_hgvs: p.S241F
+  header: TP53：c.853G>A，p.E285K & TP53：c.722C>T，p.S241F突变相应靶向药物
+  items:
+  - drug_name: AZD1775、AZD1775+奥拉帕利（Olaparib）
+    relation:
+    - 该样本检出TP53基因c.853G>A，p.E285K错义突变，研究表明，该突变导致蛋白表达和反转录活性降低，从而导致蛋白功能降低[25119136]。该样本同时检出TP53基因c.722C>T，p.S241F错义突变，研究表明，该突变为失活突变[21383700]。AZD1775是一种WEE1激酶抑制剂，可以控制细胞分裂周期的G2检验点，TP53缺失的肿瘤细胞对其敏感[28978051]。目前该药正处于临床期。FDA批准奥拉帕利用于上皮性卵巢癌、输卵管癌、原发性腹膜癌患者、胰腺癌、乳腺癌，以及前列腺癌；NMPA批准奥拉帕利用于卵巢癌以及前列腺癌。
+    clinical:
+    - 一项临床I期研究评估了AZD1775单药治疗或联合化药治疗难治性实体瘤的安全性、耐受性、药代动力学、药效动力学。该研究分成两部分，第一部分：患者接受单次剂量AZD1775的治疗，随后观察14天；第二部分：患者接受AZD1775联合吉西他滨或顺铂或卡铂的治疗，观察患者的疾病稳定和缓解情况。该研究共招募了202名患者，第一部分包含9名患者，患者接受单次剂量AZD1775的治疗后，耐受良好，未达到最大耐受剂量。接受AZD1775联合化药治疗的患者，常见的不良反应事件包括：疲劳、恶心呕吐、腹泻和血液毒性。最终有176名患者接受了评估，94名（53%）患者疾病稳定，17名（10%）患者得到部分缓解。携带TP53突变的患者组反应率高于TP53野生型的患者组（21% vs. 12%）。该研究表明，AZD1775单药或联合化药在治疗实体瘤中的耐受良好，有潜在的抗肿瘤活性[27601554]。一项由New York University School of Medicine举办的AZD1775联合伊立替康治疗RAS突变或BRAF突变一线治疗失败的转移性结直肠癌的临床I期研究已完成，但数据尚未公布[NCT02906059]。AZD1775联合奥拉帕利用于治疗携带KRAS突变或TP53突变的实体瘤患者或者同时携带KRAS突变和TP53突变的实体瘤患者的临床试验正在开展，不招募患者[NCT02576444]。
+  - drug_name: Alisertib、Alisertib+AZD1775
+    relation:
+    - 该样本检出TP53基因c.853G>A，p.E285K错义突变，研究表明，该突变导致蛋白表达和反转录活性降低，从而导致蛋白功能降低[25119136]。该样本同时检出TP53基因c.722C>T，p.S241F错义突变，研究表明，该突变为失活突变[21383700]。Alisertib是一种ATP竞争性的极光激酶A（AURKA）抑制剂，通过与AURKA激酶的T288结合而抑制AURKA的磷酸化及活化。临床前研究表明，Alisertib可以诱导细胞停滞在G2/M期，引起胃肠道上部肿瘤细胞的凋亡。同时，Alisertib可以下调肿瘤细胞内的多个致癌信号通路，例如NF-κB、AKT、STAT3。多项研究表明，Alisertib可以使p53和p73活化[25987188]。目前该药正处于临床期。AZD1775是一种WEE1激酶抑制剂，可以控制细胞分裂周期的G2检验点，TP53缺失的肿瘤细胞对其敏感[28978051]。目前该药正处于临床期。
+    clinical:
+    - 一项Alisertib单药治疗实体瘤患者的临床 I 期研究中，Alisertib显示出初步的抗肿瘤活性，37%的患者疾病稳定，而且在某些实体瘤患者中（结直肠癌、软骨肉瘤、平滑肌肉瘤、脂肪肉瘤）疾病稳定超过6个月，同时治疗相关的不良反应控制的很好[22753585]。体内和体外研究显示，Alisertib单药能够抑制TP53突变的头颈部鳞状细胞癌（HNSCC）细胞系的有丝分裂，导致细胞生长停滞，并且Alisertib联合AZD1775能够产生协同抗肿瘤作用，延长总生存期，是TP53突变的癌症的潜在的治疗方法[30755439]。
+  - drug_name: Eprenetapopt
+    relation:
+    - 该样本检出TP53基因c.853G>A，p.E285K错义突变，研究表明，该突变导致蛋白表达和反转录活性降低，从而导致蛋白功能降低[25119136]。该样本同时检出TP53基因c.722C>T，p.S241F错义突变，研究表明，该突变为失活突变[21383700]。Eprenetapopt（APR-246）又名PRIMA-1MET，是第一个处于临床阶段的p53突变体激活剂，并能诱导细胞凋亡[26086967]。Eprenetapopt是一种前体药物，被转变为Michael acceptor methylene quinuclidinone （MQ）后与p53 蛋白的丝氨酸结合，重折叠后恢复野生p53蛋白的活性，另外MQ通过抑制 TrxR1 酶的活性和消耗谷胱甘肽来维持胞内的氧化还原平衡，具有双重作用机制。从而 Eprenetapopt 能有效的诱导肿瘤细胞死亡，还能克服对其他抗肿瘤药物的耐药性，对p53失活或突变的患者有效[26870698]。目前该药正处于临床期。
+    clinical:
+    - 体外研究显示，Eprenetapopt能抑制肿瘤细胞生长。在体内不同的肿瘤类型和模型中，Eprenetapopt能以p53依赖的方式诱导细胞凋亡。Eprenetapopt用于治疗恶性血液肿瘤和前列腺癌患者的研究显示，Eprenetapopt可有效的增强肿瘤细胞的凋亡，细胞周期停滞及上调TP53基因[NCT02098343，22965953]。研究显示，在p53突变的胰腺癌细胞系中，Eprenetapopt可通过重激活p53诱导细胞凋亡，在联合治疗中，Eprenetapopt可增加多种化疗药物对胰腺癌细胞系的抗肿瘤活性[24838627]。有研究表明，Eprenetapopt能够在具有突变型p53的结直肠癌细胞中强烈诱导细胞凋亡。在人类异种移植肿瘤模型中，Eprenetapopt能有效抑制结直肠癌肿瘤的生长[26452133]。一项Ib/II期试验显示，Eprenetapopt联合阿扎胞苷（azacitidine）治疗TP53突变型骨髓增生异常综合征（MDS）和少突细胞急性髓细胞白血病（AML）患者时，耐受性良好，并产生了高临床缓解率和分子缓解率[NCT03072043]。
+- variants:
+  - gene: HRAS
+    transcript: NM_005343.4
+    c_hgvs: c.437C>T
+    p_hgvs: p.A146V
+  header: HRAS：c.437C>T，p.A146V突变相应靶向药物
+  items:
+  - drug_name: 替吡法尼（Tipifarnib）、曲美替尼（Trametinib）、贝美替尼（Binimetinib）、司美替尼（Selumetinib）、索拉非尼（Sorafenib）、D3S-002、Mirdametinib+Lifirafenib、贝美替尼+阿培利司（Binimetinib+Alpelisib）
+    relation:
+    - 该样本检出HRAS基因c.437C>T，p.A146V错义突变，体外研究表明，与野生型相比，该突变具有活化作用[24224811]。替吡法尼是一种有效的，特异性法尼基转移酶抑制剂，作用于HRAS或NRAS突变细胞，具有显著的抗增殖作用效果。目前正处于临床期，FDA已将替吡法尼纳入快速通道药物。曲美替尼是MEK1/2激酶抑制剂，能够靶向抑制RAS/RAF/MEK/ERK信号通路。FDA批准曲美替尼单药用于治疗黑色素瘤，还批准曲美替尼与达拉非尼联合用于治疗黑色素瘤、非小细胞肺癌和间变性甲状腺癌；NMPA 批准曲美替尼与达拉非尼联合用于治疗黑色素瘤。贝美替尼（MEK162）是 MEK1/2的抑制剂，FDA批准贝美替尼与康奈非尼联合用于治疗BRAF V600E或 V600K 突变的不可切除或转移性黑色素瘤患者。阿培利司是PI3K的抑制剂，FDA批准阿培利司联合氟维司群用于治疗HR阳性、HER2阴性、PIK3CA突变的晚期或转移性乳腺癌的绝经后女性患者和男性患者。司美替尼是一种小分子抑制剂，可抑制 RAS/RAF/MEK/ERK信号通路下游MEK1/2的激酶活性，对携带RAS/RAF/MEK/ERK 信号通路异常激活的肿瘤特别有效。司美替尼已获FDA和NMPA批准用于治疗1型神经纤维瘤。索拉非尼是一种新型多靶向性的治疗肿瘤的口服药物，靶点包括CRAF、BRAF和BRAF突变体、KIT、FLT-3、RET、RET/PTC、VEGFR-1、VEGFR-2、VEGFR-3、PDGFR-β。FDA批准索拉非尼用于治疗肝细胞癌、肾癌以及甲状腺癌。NMPA批准索拉非尼用于治疗肝细胞癌、肾癌。D3S-002是一种ERK1/2小分子选择性抑制剂，目前处于临床期。Lifirafenib（BGB-283）是一款具有RAF单体和二聚体抑制活性的新型在研小分子激酶抑制剂。Mirdametinib是一种口服变构小分子MEK抑制剂，旨在抑制在MAPK通路中起关键作用的MEK1和MEK2。FDA批准Mirdametinib用于治疗年龄不低于2岁的1型神经纤维瘤病相关丛状神经纤维瘤（NF1-PN）肿瘤无法完全切除的成人和儿童患者。
+    clinical:
+    - 替吡法尼用于治疗携带 HRAS 突变的晚期实体瘤患者的 II 期临床试验，正在招募中[NCT04284774]。曲美替尼用于标准治疗失败后的携带 HRAS 突变黑色素瘤的后续治疗的II期临床试验，正在招募中[NCT02645149]。贝美替尼联合化疗用于治疗晚期 RAS（HRAS、NRAS 或 KRAS）阳性的转移性结直肠癌患者的 I 期临床试验，正在招募中[NCT02613650]。一项旨在评估司美替尼用于治疗携带 KRAS、BRAF、HRAS 或 NRAF 基因突变的晚期非小细胞肺癌、小细胞肺癌和胸腺恶性肿瘤患者疗效的 II 期临床试验正在进行，暂不招募患者[NCT01306045]。索拉非尼用于治疗具有 HRAS 突变或扩增的恶性实体瘤的临床 II 期试验正在招募患者[NCT02029001]。一项在携带MAPK通路突变（如RAS、RAF 和MAPKK 突变）的晚期实体瘤成人受试者中评价D3S-002单药治疗的安全性、耐受性、药代动力学和2期推荐剂量的开放标签、剂量递增1期研究正在进行中[CTR20233589]。一项Ib期开放性、剂量递增和扩展研究性临床试验，旨在评估Mirdametinib与RAF二聚体抑制剂Lifirafenib联合用于携带RAS突变、RAF突变和其他MAPK通路异常的晚期或难治性实体瘤患者的安全性、药代动力学（PK）和抗肿瘤活性研究，目前正在招募患者[NCT03905148，AACR 2023]。一项Ib期临床试验（CMEK162X2109）显示，PI3K抑制剂阿培利司（BYL719）联合MEK抑制剂贝美替尼 用于治疗RAS突变的实体瘤患者，显示了初步的安全性和有效性，包括卵巢癌患者[J Clin Oncol32:5s, 2014 (suppl; abstr 9051)]。
+references:
+- 'PMID:3670300 Identification of the principal promoter sequence of the c-H-ras transforming oncogene: deletion analysis of the 5''-flanking region by focus formation assay.'
+- PMID:7542586 Ras recruits Raf-1 to the plasma membrane for activation by tyrosine phosphorylation.
+- PMID:8052307 Phosphatidylinositol-3-OH kinase as a direct target of Ras.
+- PMID:8563751 Loss of NF1 results in activation of the Ras signaling pathway and leads to aberrant growth in haematopoietic cells.
+- 'PMID:10612830 p53 website and analysis of p53 gene mutations in human cancer: forging a link between epidemiology and carcinogenesis.'
+- PMID:11586295 A role for MLH3 in hereditary nonpolyposis colorectal cancer.
+- PMID:12509763 Targeting RAS signalling pathways in cancer therapy.
+- 'PMID:12619105 Significance of TP53 mutations in human cancer: a critical analysis of mutations at CpG dinucleotides.'
+- PMID:12725534 Differentially expressed downstream genes in cells with normal or mutated p53.
+- PMID:14520413 Hedgehog is an early and late mediator of pancreatic cancer tumorigenesis.
+- PMID:15118073 Activating mutations in the epidermal growth factor receptor underlying responsiveness of non-small-cell lung cancer to gefitinib.
+- 'PMID:15118125 EGFR mutations in lung cancer: correlation with clinical response to gefitinib therapy.'
+- PMID:15329413 EGF receptor gene mutations are common in lung cancers from "never smokers" and are associated with sensitivity of tumors to gefitinib and erlotinib.
+- PMID:15937108 The NF1 tumor suppressor critically regulates TSC2 and mTOR.
+- PMID:16261189 The diverse functions of histone lysine methylation.
+- 'PMID:16419085 PTCH mutations: distribution and analyses.'
+- PMID:16885347 MLH3 mutation in endometrial cancer.
+- 'PMID:16892081 Succinate dehydrogenase and fumarate hydratase: linking mitochondrial dysfunction and cancer.'
+- PMID:18297205 Identification of growth hormone receptor in plexiform neurofibromas of patients with neurofibromatosis type 1.
+- PMID:19047117 A phase II trial of erlotinib in combination with bevacizumab in patients with metastatic breast cancer.
+- PMID:19336573 High incidence of protein-truncating TP53 mutations in BRCA1-related breast cancer
+- PMID:19380279 Neurofibromatosis.
+- PMID:19407794 Cytoplasmic functions of the tumour suppressor p53.
+- PMID:19470762 Fumarate hydratase deficiency in renal cancer induces glycolytic addiction and hypoxia-inducible transcription factor 1alpha stabilization by glucose-dependent generation of reactive oxygen species.
+- PMID:19573811 Proteasomal and genetic inactivation of the NF1 tumor suppressor in gliomagenesis.
+- PMID:19810096 Combination of p53 codon 72 polymorphism and inactive p53 mutation predicts chemosensitivity to 5-fluorouracil in colorectal cancer.
+- PMID:21383700 p53 inhibits mRNA 3' processing through its interaction with the CstF/BARD1 complex.
+- PMID:21445611 Structural basis of fumarate hydratase deficiency.
+- PMID:21670455 Biomarker analyses and final overall survival results from a phase III, randomized, open-label, first-line study of gefitinib versus carboplatin/paclitaxel in clinically selected patients with advanced non-small-cell lung cancer in Asia (IPASS).
+- PMID:21728981 Anti-cancer peptides from ras-p21 and p53 proteins.
+- 'PMID:21775419 Hedgehog signaling: networking to nurture a promalignant tumor microenvironment.'
+- 'PMID:22263058 T790M and acquired resistance of EGFR TKI: a literature review of clinical reports.'
+- 'PMID:22285168 Erlotinib versus standard chemotherapy as first-line treatment for European patients with advanced EGFR mutation-positive non-small-cell lung cancer (EURTAC): a multicentre, open-label, randomised phase 3 trial.'
+- PMID:22753585 Phase I pharmacokinetic/pharmacodynamic study of MLN8237, an investigational, oral, selective aurora a kinase inhibitor, in patients with advanced solid tumors
+- PMID:22872685 Combination treatment in vitro with Nutlin, a small-molecule antagonist of MDM2, and pegylated interferon-α 2a specifically targets JAK2V617F-positive polycythemia vera cells.
+- 'PMID:22965953 Targeting p53 in vivo: a first-in-human study with p53-targeting compound APR-246 in refractory hematologic malignancies and prostate cancer.'
+- PMID:23816960 Phase III study of afatinib or cisplatin plus pemetrexed in patients with metastatic lung adenocarcinoma with EGFR mutations.
+- 'PMID:23883922 Erlotinib versus docetaxel as second-line treatment of patients with advanced non-small-cell lung cancer and wild-type EGFR tumours (TAILOR): a randomised controlled trial.'
+- PMID:24081332 The MLL3/MLL4 branches of the COMPASS family function as major histone H3K4 monomethylases at enhancers.
+- PMID:24224811 Kinetic mechanisms of mutation-dependent Harvey Ras activation and their relevance for the development of Costello syndrome.
+- PMID:24240169 KMT2D maintains neoplastic cell proliferation and global histone H3 lysine 4 monomethylation.
+- PMID:24368541 A loss-of-function mutation in PTCH1 suggests a role for autocrine hedgehog signaling in colorectal tumorigenesis.
+- PMID:24576830 Loss of NF1 in cutaneous melanoma is associated with RAS activation and MEK dependence.
+- 'PMID:24743704 Coexistence of EGFR with KRAS, or BRAF, or PIK3CA somatic mutations in lung cancer: a comprehensive mutation profiling from 5125 Chinese cohorts.'
+- PMID:24838627 PRIMA-1, a mutant p53 reactivator, induces apoptosis and enhances chemotherapeutic cytotoxicity in pancreatic cancer cell lines.
+- PMID:25119136 The p53-reactivating Small Molecule RITA Induces Senescence in Head and Neck Cancer Cells.
+- PMID:25261231 A single-arm, multicenter, safety-monitoring, phase IV study of icotinib in treating advanced non-small cell lung cancer (NSCLC).
+- PMID:25793983 Hepatocyte nuclear factor 1A (HNF1A) as a possible tumor suppressor in pancreatic cancer.
+- 'PMID:25987188 Aurora kinase A in gastrointestinal cancers: time to target.'
+- 'PMID:26007649 Gene target specificity of the Super Elongation Complex (SEC) family: how HIV-1 Tat employs selected SEC members to activate viral transcription.'
+- PMID:26086967 APR-246 overcomes resistance to cisplatin and doxorubicin in ovarian cancer cells.
+- PMID:26452133 PRIMA-1met (APR-246) inhibits growth of colorectal cancer cells with different p53 status through distinct mechanisms
+- PMID:26870698 Targeting of Mutant p53 and the Cellular Redox Balance by APR-246 as a Strategy for Efficient Cancer Therapy.
+- PMID:26925841 Binimetinib inhibits MEK and is effective against neuroblastoma tumor cells with low NF1 expression.
+- PMID:26936308 Prolonged disease control with MEK inhibitor in neurofibromatosis type I-associated glioblastoma.
+- PMID:27242894 TP53 Mutation Spectrum in Smokers and Never Smoking Lung Cancer Patients.
+- PMID:27435396 Preclinical Comparison of Osimertinib with Other EGFR-TKIs in EGFR-Mutant NSCLC Brain Metastases Models, and Early Evidence of Clinical Brain Metastases Activity.
+- 'PMID:27554855 Hedgehog Signal Transduction: Key Players, Oncogenic Drivers, and Cancer Therapy.'
+- PMID:27601554 Phase I Study Evaluating WEE1 Inhibitor AZD1775 As Monotherapy and in Combination With Gemcitabine, Cisplatin, or Carboplatin in Patients With Advanced Solid Tumors.
+- PMID:27750091 Hedgehog signaling in the stomach.
+- PMID:28196407 Comprehensive genomic and phenotypic characterization of germline FH deletion in hereditary leiomyomatosis and renal cell carcinoma.
+- PMID:28637487 The NF1 somatic mutational landscape in sporadic human cancers.
+- PMID:28841389 Osimertinib As First-Line Treatment of EGFR Mutation-Positive Advanced Non-Small-Cell Lung Cancer.
+- 'PMID:28958502 Dacomitinib versus gefitinib as first-line treatment for patients with EGFR-mutation-positive non-small-cell lung cancer (ARCHER 1050): a randomised, open-label, phase 3 trial.'
+- PMID:28978051 Mutational status of TP53 defines the efficacy of Wee1 inhibitor AZD1775 in KRAS-mutant non-small cell lung cancer.
+- 'PMID:30562755 Loss of Tumor Suppressor Gene Function in Human Cancer: An Overview.'
+- PMID:30665488 Microsatellite Instability Predicts Response to Anti-PD1 Immunotherapy in Metastatic Melanoma.
+- PMID:30755439 Combined Aurora Kinase A (AURKA) and WEE1 Inhibition Demonstrates Synergistic Antitumor Effect in Squamous Cell Carcinoma of the Head and Neck.
+- 'PMID:30975627 Erlotinib plus bevacizumab versus erlotinib alone in patients with EGFR-positive advanced non-squamous non-small-cell lung cancer (NEJ026): interim analysis of an open-label, randomised, multicentre, phase 3 trial.'
+- 'PMID:31591063 Ramucirumab plus erlotinib in patients with untreated, EGFR-mutated, advanced non-small-cell lung cancer (RELAY): a randomised, double-blind, placebo-controlled, phase 3 trial.'
+- PMID:32910913 Unsupervised Clustering of Missense Variants in HNF1A Using Multidimensional Functional Data Aids Clinical Interpretation.
+- PMID:33300554 Epigenetically regulated gene expression profiles reveal four molecular subtypes with prognostic and therapeutic implications in colorectal cancer.
+- 'PMID:35652222 Correction: Efficacy and Safety of Patritumab Deruxtecan (HER3-DXd) in EGFR Inhibitor-Resistant, EGFR-Mutated Non-Small Cell Lung Cancer.'
+- PMID:36566600 Concurrent inactivating mutations and expression losses of RGS2, HNF1A, and CAPN12 candidate tumor suppressor genes in colon cancers.

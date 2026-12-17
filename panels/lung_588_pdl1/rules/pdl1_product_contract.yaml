@@ -41,6 +41,17 @@ governance:
     audit context; it does not print that provenance block, validate assay
     interchangeability, or infer treatment eligibility.
 
+# 报告组 12-09《自动化问题12.9》第 23 条：终版模板展示固定的判定标准段落和用药提示框。
+# 三件事分开控制：固定文字（模板段落开关，不代表检测方案已审定，pdl1_assay_reviewed 不变）、
+# 原值转录（结果取自病例送样表原始判定）、个体匹配度提示（仅限下列抗体克隆）。
+final_template_display:
+  show_fixed_grading_paragraph: true
+  match_hint:
+    # 送样表记录的抗体克隆在名单内，且 PD-L1 结果由同一行原始判定转录时，
+    # 用药提示框写“匹配度可能较低/较高”；否则只转录结果。染色平台仍在 QA 中提示核对。
+    allowed_clones: ["22C3"]
+    source: "ihc_workbook"
+
 input_provenance:
   ngs_excel_is_pdl1_source: false
   per_case_source_record_required: true

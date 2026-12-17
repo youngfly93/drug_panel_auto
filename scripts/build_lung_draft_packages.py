@@ -1165,7 +1165,8 @@ def build_package(panel, spec, private_dir, work, packages_dir):
     raw["part3_knowledge"]["cross_cancer_residual_scan"].update(
         start_heading=spec["rich_start"],
         end_heading=spec["rich_end"],
-        runtime_action="warn_only",
+        runtime_action="suppress_unsafe_fields",
+        severity="fail",
     )
     raw["input_contract"]["optional_source_fields"] = {
         "phone": ["联系方式", "联系电话"],

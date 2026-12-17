@@ -1939,6 +1939,7 @@ class GeneKnowledgeProvider:
             )
             section["c_hgvs"] = c_hgvs
             section["p_hgvs"] = p_hgvs
+            section["transcript"] = v.get("transcript", "")
             section["source_variant_key"] = variant_key
             sections.append(section)
 

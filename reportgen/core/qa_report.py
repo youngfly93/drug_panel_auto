@@ -146,7 +146,35 @@ def build_docx_qa_report(
         checks["targeted_evidence_gaps"] = {"status": "WARN", "sites": gaps}
         issue("warning", "TARGETED_EVIDENCE_GAP", f"{len(gaps)} 个检出位点未匹配可用靶药规则。")
     if record := context.get("ihc_record"):
-        checks["ihc_source"] = {"status": "PASS", "record": record}
+        checks["ihc_source"] = {
+            "status": "PASS",
+            "record": {k: v for k, v in record.items() if k not in {"diagnosis", "ngs_diagnoses"}},
+        }
+        if record.get("source") == "ihc_workbook" and not context.get("pdl1_assay_reviewed"):
+            if basis := context.get("pdl1_match_hint_basis"):
+                checks["pdl1_assay_review"] = {"status": "WARN", "mode": "clone_match_hint",
+                                               "basis": dict(basis)}
+                issue("warning", "PDL1_ASSAY_REVIEW",
+                      f"用药提示按送样表原始判定（抗体克隆 {basis.get('clone')}）写匹配度；"
+                      "染色平台和评分方法未在送样表中记录，请核对。")
+            else:
+                checks["pdl1_assay_review"] = {"status": "WARN", "mode": "transcription_only"}
+                issue("warning", "PDL1_ASSAY_REVIEW",
+                      "送样表仅用于转录原始结果。请核对检测平台、评分方法和判定标准。")
+    if diagnosis := context.get("diagnosis_review"):
+        aligned = diagnosis["state"] in {"consistent", "refined"}
+        checks["diagnosis_sources"] = {
+            "status": "PASS" if aligned else "WARN",
+            **{k: diagnosis[k] for k in ("state", "sheet", "row")},
+        }
+        if not aligned:
+            issue("warning", "DIAGNOSIS_SOURCE_REVIEW",
+                  "临床诊断缺失或来源不一致，请核对原始病理资料。")
+    cnv = context.get("cnv_sources") or {}
+    if conflicts := cnv.get("conflict_genes"):
+        checks["cnv_source_conflicts"] = {"status": "WARN", "genes": list(conflicts)}
+        issue("warning", "CNV_SOURCE_CONFLICT",
+              "Cnv 表中存在互相冲突的记录，请复核 " + "、".join(conflicts) + " 的判定来源。")
     if metadata.get("review_only"):
         scope = metadata.get("panel_input_scope", {})
         missing = [key for key, info in metadata.get("optional_source_fields", {}).items()
@@ -215,6 +243,27 @@ def build_docx_qa_report(
             stage_results=stage_results,
             stage_results_file=stage_results_file,
         )
+
+    if "targeted_summary_rows" in context:
+        from reportgen.core.processors.lung_final import check_guideline_table, check_pdl1_boxes
+        from reportgen.core.processors.word_compat import check_word_package
+
+        integrity = check_word_package(output_path)
+        checks["word_package"] = integrity
+        if integrity["status"] == "FAIL":
+            issue("error", "WORD_PACKAGE_INVALID",
+                  "Word 文件的兼容标记、属性顺序、书签、样式编号或图形编号异常，请重新生成。")
+        if context.get("lung_guideline_drug_results"):
+            table = check_guideline_table(doc, context["lung_guideline_drug_results"])
+            checks["lung_guideline_table"] = table
+            if table["status"] == "FAIL":
+                issue("error", "LUNG_GUIDELINE_TABLE_MISMATCH",
+                      "重要基因表的列、行序、固定内容或检测结果与生成数据不一致。")
+        check = check_pdl1_boxes(doc, context.get("pdl1_comprehensive_analysis"))
+        checks["pdl1_complete_notice"] = check
+        if check["status"] != "PASS":
+            issue("error", "PDL1_NOTICE_MISMATCH",
+                  "PD-L1 综合分析提示框缺失、含额外内容或与本例来源不一致，禁止交付。")
 
     paragraphs = list(_iter_all_paragraphs(doc))
     text = _read_docx_text(doc)
@@ -2197,6 +2246,10 @@ def _build_business_checks(
                 cnv.get("message") or ("请复核 CNV 原始记录。" if pending else "")
             ),
         }
+        if negatives := cnv.get("negative_genes"):
+            checks["cnv_source_review"]["negative_basis"] = (
+                "CNV 调用表已导出且无以下基因记录，按未检出展示：" + "、".join(negatives)
+            )
     residual_scan = context.get("part3_cross_cancer_residual_scan")
     if isinstance(residual_scan, Mapping) and residual_scan.get("enabled"):
         configured_terms = [
@@ -2210,6 +2263,10 @@ def _build_business_checks(
             if scan_scope == "part3" and part3_compact_text is not None
             else compact_text
         )
+        for paragraph in residual_scan.get("approved_paragraphs") or []:
+            # 报告组终稿逐字原文整段豁免；其余文字照常扫描。
+            if _compact(str(paragraph)):
+                scan_text = scan_text.replace(_compact(str(paragraph)), "")
         terms_found = matched_terms(scan_text, configured_terms)
         review = context.get("part3_knowledge_review") or {}
         strict = residual_scan.get("severity") == "fail" or review.get("enabled")

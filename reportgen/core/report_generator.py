@@ -306,6 +306,28 @@ def _hla_two_field(locus: str, allele: Any) -> str:
     return f"{locus}*{two}" if locus else two
 
 
+def pdl1_match_analysis(result: Any) -> str:
+    """用药提示框：阴性→匹配度可能较低；阳性（含低/高表达）→匹配度可能较高。"""
+    result = str(result or "").strip()
+    if "阴性" in result:
+        return (
+            "根据该样本PD-L1表达检测结果，可供患者选择的抗PD-1/PD-L1肿瘤药物中，"
+            f"匹配度可能较低的药物：{_PDL1_COMPREHENSIVE_DRUGS}。"
+        )
+    if result.startswith("阳性"):
+        return f"根据该样本PD-L1表达检测结果，匹配度可能较高的药物：{_PDL1_COMPREHENSIVE_DRUGS}。"
+    return pdl1_transcription_analysis(result)
+
+
+def pdl1_transcription_analysis(result: Any) -> str:
+    """只转录结果、不判断匹配度时的用药提示框文字。"""
+    result = str(result or "").strip()
+    return (
+        f"根据该样本PD-L1表达检测结果（{result or '结果未填写'}），"
+        "可供患者选择的抗PD-1/PD-L1肿瘤药物见下表。"
+    )
+
+
 def apply_final_report_display_fields(
     report_data: ReportData, *, treatment_inference_allowed: bool = False,
 ) -> None:
@@ -330,8 +352,9 @@ def apply_final_report_display_fields(
         )
     else:
         def _fmt(label: str, value: str) -> str:
+            # 报告组 12-09 修改版统一写“TPS：＜1%；CPS：1”，比较符前也保留冒号。
             value = value.replace("<", "＜").replace(">", "＞")
-            return f"{label}{value}" if value[:1] in "＜＞≥≤" else f"{label}：{value}"
+            return f"{label}：{value}"
 
         parts = []
         if tps and tps != "未提供":
@@ -348,18 +371,8 @@ def apply_final_report_display_fields(
                 f"本次PD-L1免疫组化结果为{result or '判定未提供'}。"
                 "下表为药物介绍。仅凭本次转录结果无法判定个体用药匹配度。"
             )
-        elif "阴性" in result:
-            analysis = (
-                "根据该样本PD-L1表达检测结果，可供患者选择的抗PD-1/PD-L1肿瘤药物中，"
-                f"匹配度可能较低的药物：{_PDL1_COMPREHENSIVE_DRUGS}。"
-            )
-        elif result in {"阳性（低表达）", "阳性（高表达）"}:
-            analysis = f"根据该样本PD-L1表达检测结果，匹配度可能较高的药物：{_PDL1_COMPREHENSIVE_DRUGS}。"
         else:
-            analysis = (
-                f"根据该样本PD-L1表达检测结果（{result or '结果未填写'}），"
-                "可供患者选择的抗PD-1/PD-L1肿瘤药物见下表。"
-            )
+            analysis = pdl1_match_analysis(result)
         report_data.set_field("pdl1_comprehensive_analysis", analysis)
     profile_id = str(report_data.get_field("pdl1_assay_profile_id") or "").strip()
     clone = str(report_data.get_field("pdl1_antibody_clone") or "").strip()
@@ -1150,6 +1163,14 @@ class ReportGenerator:
             project_type=state.canonical_project_type,
             panel_package=state.panel_package,
         )
+        if (state.template_identity or {}).get("template_id") == "lung_588_pdl1_final_v2":
+            from reportgen.rules.lung_final import apply_report_group_part3, load_report_group_part3
+
+            group_part3 = load_report_group_part3(state.panel_package)
+            if group_part3:
+                stage.metrics["part3_report_group_applied"] = apply_report_group_part3(
+                    state.report_data, group_part3,
+                )
         suppression = apply_part3_cross_cancer_policy(
             state.report_data,
             part3_policy,
@@ -1169,7 +1190,9 @@ class ReportGenerator:
             # Independently check the final Word text after all processors.
             state.report_data.set_field(
                 "part3_cross_cancer_residual_scan",
-                dict(scan),
+                {**scan, "approved_paragraphs": list(
+                    state.report_data.get_field("part3_report_group_paragraphs") or []
+                )},
             )
             stage.metrics["part3_cross_cancer_residual_scan_enabled"] = True
         pdl1_product_contract = load_pdl1_product_contract(state.panel_package)
@@ -1191,13 +1214,17 @@ class ReportGenerator:
             treatment_inference_allowed=(
                 governance.get("treatment_inference_allowed") is True
                 and governance.get("promotion_blocked") is False
-                and state.report_data.get_field("pdl1_use_reviewed_grading") is True
+                and state.report_data.get_field("pdl1_assay_reviewed") is True
             ),
         )
         if (state.template_identity or {}).get("template_id") == "lung_588_pdl1_final_v2":
             from reportgen.rules.lung_final import apply_lung_final_layout
 
-            apply_lung_final_layout(state.report_data, base_path=str(Path(self.config_dir).parent))
+            apply_lung_final_layout(
+                state.report_data, base_path=str(Path(self.config_dir).parent),
+                panel_package=state.panel_package,
+                ct1000_summaries=state.excel_data.get_table_data("Ct1000_summary"),
+            )
         self._apply_clinical_diagnosis_for_display(state.report_data)
         self.logger.log_event(
             "template_enhancement_completed",

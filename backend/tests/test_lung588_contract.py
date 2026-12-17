@@ -162,7 +162,8 @@ def test_lung588_package_is_independent_and_valid():
     )
     residual_scan = package.raw["part3_knowledge"]["cross_cancer_residual_scan"]
     assert residual_scan["enabled"] is True
-    assert residual_scan["severity"] == "warn"
+    assert residual_scan["severity"] == "fail"
+    assert residual_scan["runtime_action"] == "suppress_unsafe_fields"
     assert package.raw["release_governance"] == {
         "uat_policy": "uat/lung588_risk_based_release_policy.yaml",
         "report_group_uat_decisions": ("uat/lung588_report_group_uat_decisions.yaml"),
@@ -190,10 +191,10 @@ def test_lung588_review_candidate_contract_freezes_default_template(tmp_path):
     assert identity == {
         "panel_id": "lung_588_pdl1",
         "template_id": "lung_588_pdl1_final_v2",
-        "version": "0.6.0-review.1",
+        "version": "0.6.1-review.1",
         "status": "pilot",
         "filename": "lung_588_pdl1_final_v2.docx",
-        "sha256": "03e75ef29e40264c345d7f8f7607dd39a2b30a0466059c5a5adee8affe846942",
+        "sha256": "eeadfddcd31bdf1fd513920a5b43fa2087654eddd3052f0aeef55b9bce7b48ac",
         "is_default": True,
     }
     assert contract["lifecycle"]["clinical_release_status"] == "blocked"
@@ -411,7 +412,11 @@ def test_lung588_template_is_hardened_and_byte_reproducible(tmp_path):
         document_xml = archive.read("word/document.xml")
     xml_visible = re.sub(rb"<[^>]+>", b"", document_xml).decode("utf-8", "ignore")
     assert "肺癌588基因+PD-L1检测项目" in "".join(xml_visible.split())
-    assert document_xml.count(b"{%tr for row in drug_") == 30
+    assert document_xml.count(b"{%tr for row in drug_") == 32
+    # 4.3 的 32 张药物表：首列逐行合并、表尾按需出“结果解析”（报告组 12-09 修改版）。
+    assert document_xml.count(b"{{ row.DrugMerge or 'restart' }}") == 32
+    assert document_xml.count(b"_analysis %}") == 32
+    assert "项目编码：" in visible and "样本编号" not in visible
 
     template = DocxTemplate(str(TEMPLATE))
     context = {
@@ -1164,7 +1169,15 @@ def test_lung588_generation_surfaces_pending_pdl1_profile_in_draft(tmp_path):
                     "cHGVS": "c.734G>A",
                     "pHGVS_S": "p.G245D",
                     "Freq(%)": 30,
-                }
+                },
+                {
+                    "ExistIn552": "Ⅱ类",
+                    "Gene_Symbol": "APC",
+                    "Transcript": "NM_000038.6",
+                    "cHGVS": "c.4348C>T",
+                    "pHGVS_S": "p.R1450*",
+                    "Freq(%)": 20,
+                },
             ]
         },
         sheet_names=["Variations", "TMB", "Msisensor"],
@@ -1186,18 +1199,21 @@ def test_lung588_generation_surfaces_pending_pdl1_profile_in_draft(tmp_path):
     assert result["qa_status"] == "WARN"
     qa = json.loads(Path(result["qa_report_file"]).read_text(encoding="utf-8"))
     residual_check = qa["checks"]["part3_cross_cancer_residuals"]
-    assert residual_check["status"] == "WARN"
-    assert residual_check["matched_terms"]
-    assert "part3_cross_cancer_suppression" not in qa["checks"]
-    assert not any(
+    assert residual_check["status"] == "PASS"
+    assert not residual_check["matched_terms"]
+    assert qa["checks"]["part3_cross_cancer_suppression"]["suppressed_field_count"] > 0
+    # TP53 历史跨癌种段落已由报告组终稿肺癌段落替换；报告组没写过的 APC 仍隔离。
+    suppressed_genes = {row["gene"] for row in qa["checks"]["part3_knowledge_review"]["rows"]}
+    assert "APC" in suppressed_genes and "TP53" not in suppressed_genes
+    assert any(
         issue["code"] == "PART3_CROSS_CANCER_SUPPRESSION"
         for issue in qa["issues"]
     )
-    assert any(
+    assert not any(
         issue["code"] == "PART3_CROSS_CANCER_RESIDUALS"
         for issue in qa["issues"]
     )
-    assert not any(
+    assert any(
         issue["code"] == "PART3_CROSS_CANCER_FIELDS_SUPPRESSED"
         for stage in result["stage_results"]
         for issue in stage.get("issues") or []
@@ -1253,7 +1269,7 @@ def test_lung588_generation_without_pdl1_or_image_creates_review_draft(tmp_path)
     assert result["qa_status"] == "WARN"
     assert result["template_identity"]["template_id"] == ("lung_588_pdl1_final_v2")
     assert result["template_identity"]["sha256"] == (
-        "03e75ef29e40264c345d7f8f7607dd39a2b30a0466059c5a5adee8affe846942"
+        "eeadfddcd31bdf1fd513920a5b43fa2087654eddd3052f0aeef55b9bce7b48ac"
     )
     assert result["report_summary"]["template"]["id"] == ("lung_588_pdl1_final_v2")
     assert any("PD-L1逐病例结果" in warning for warning in result["warnings"])
@@ -1277,10 +1293,12 @@ def test_lung588_generation_without_pdl1_or_image_creates_review_draft(tmp_path)
             r"<[^>]+>", "", archive.read("word/document.xml").decode("utf-8")
         )
     assert "先生成NGS报告草稿供报告解读组审核" in xml_text
+    assert "匹配度可能" not in xml_text
+    assert "根据该样本PD-L1表达检测结果" not in xml_text
     assert "未提供本病例PD-L1免疫组化图片" in visible
-    assert "4、定性结果判定标准" in visible
-    assert "未提供可核验的病例专属PD-L1来源记录" in visible
-    assert "4、定性结果判定标准：TPS<1%" not in visible
+    # 报告组 12-09 第 23 条：无论是否判定，判定标准整段固定展示。
+    assert "4、定性结果判定标准：TPS<1%" in visible
+    assert "未提供可核验的病例专属PD-L1来源记录" not in visible
     assert "__PDL1_CASE_IMAGE__" not in visible
     assert len(rendered.inline_shapes) == len(Document(TEMPLATE).inline_shapes)
     pdl1_rows = [
@@ -1370,8 +1388,8 @@ def test_lung588_generation_allows_source_record_only_pilot_profile(
     with ZipFile(output) as archive:
         assert any(name.startswith("word/media/") for name in archive.namelist())
     assert "22C3" not in visible
-    assert "结果判定沿用病例专属来源记录" in visible
-    assert "定性结果判定标准：TPS<1%" not in visible
+    assert "结果判定沿用病例专属来源记录" not in visible
+    assert "4、定性结果判定标准：TPS<1%" in visible
 
 
 def test_web_template_selector_defaults_to_panel_default_template():

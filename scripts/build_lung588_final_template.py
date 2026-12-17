@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # 步骤: 76 肺癌588报告组终版（2026-12-02）模板蒸馏
-# 上游: 报告组指定的新模板终版（LZ261351，关系修复后副本）、.work 下私有清洗清单
+# 上游: 报告组指定的新模板终版（关系修复后副本）、.work 下私有清洗清单
 # 输出: panels/lung_588_pdl1/templates/lung_588_pdl1_final_v2.docx
 # 种子: 无（确定性文档变换）
 """Distil the report group's 2026-12-02 lung588 final report into a template.
@@ -24,6 +24,7 @@ from pathlib import Path
 from docx import Document
 from docx.document import Document as DocumentObject
 from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Pt
 
@@ -32,7 +33,6 @@ from build_lung588_template import (
     _collapse_between,
     _compact,
     _insert_paragraph_after,
-    _neutralize_table,
     _normalize_zip_metadata,
     _remove_static_pdl1_image,
     _replace_cell_text,
@@ -52,7 +52,6 @@ from build_lung588_historical_golden_template import (
     _scan_package_tokens,
     _scrub_story_content,
     _story_parts,
-    _set_drug_detail_loop,
     _set_paragraph_text_with_cjk_font,
     _set_table_loop_expressions,
     _stabilize_body_header_layout,
@@ -64,7 +63,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT = (
     ROOT / "panels" / "lung_588_pdl1" / "templates" / "lung_588_pdl1_final_v2.docx"
 )
-TEMPLATE_VERSION = "0.6.0-review.1"
+TEMPLATE_VERSION = "0.6.1-review.1"
 # SHA-256 of the report group's final DOCX after
 # scripts/repair_docx_relationships.py removed its broken ../NULL relationship.
 EXPECTED_REPAIRED_SOURCE_SHA256 = (
@@ -103,6 +102,7 @@ def _replace_paragraph_starting_with(document: DocumentObject, prefix: str, new:
 
 
 PAGE_BREAK_HEADINGS = (
+    "第二部分：检测结果",
     "4.化疗药物相关检测结果",
     "4.3 临床常用化疗药物评估及解析",
     "5. 检测结果说明",
@@ -288,6 +288,64 @@ def _validate_template(document: DocumentObject, forbidden_tokens) -> None:
             raise ValueError(f"template is missing drug loop {collection}")
 
 
+# 终稿 4.3 的 32 张药物表都取 Ct1000（rules/chemotherapy_detail.yaml），
+# 曲氟尿苷、替莫唑胺两张原先没有 CtDrug 映射，这里补成循环表。
+FINAL_EXTRA_DRUG_BINDINGS: tuple[tuple[int, str], ...] = (
+    (33, "drug_trifluridine_tipiracil"),
+    (34, "drug_temozolomide"),
+)
+FINAL_DRUG_ROW_EXPRESSIONS = (
+    '{{ row.DrugDisplay or "" }}',
+    '{{ row.Gene or "" }}',
+    '{{ row.Locus or "" }}',
+    '{{ row.Level or "" }}',
+    '{{ row.Genotype or "" }}',
+    '{{ row.Result or "" }}',
+)
+
+
+def merge_drug_label_cells(table) -> None:
+    """首列按 row.DrugMerge 逐行纵向合并（docxtpl 的 {% vm %} 会整列合并，不按内容）。"""
+    body = table.rows[-2]._tr  # 循环行：{%tr for %} / 本行 / {%tr endfor %}
+    tc_pr = body.tc_lst[0].get_or_add_tcPr()
+    for old in tc_pr.findall(qn("w:vMerge")):
+        tc_pr.remove(old)
+    merge = OxmlElement("w:vMerge")
+    merge.set(qn("w:val"), "{{ row.DrugMerge or 'restart' }}")
+    tc_pr._insert_vMerge(merge)
+
+
+def append_chemo_analysis_rows(table, collection: str, analysis_tr) -> None:
+    """表尾按需加报告组终稿的“结果解析”整行（无 Ct1000 标记时整行不出）。"""
+    control = table.rows[-1]._tr
+    for kind in ("if", "body", "endif"):
+        tr = copy.deepcopy(analysis_tr if kind == "body" else control)
+        for node in tr.iter():
+            for attr in [a for a in node.attrib if a.endswith("}paraId") or a.endswith("}textId")]:
+                del node.attrib[attr]
+        table._tbl.append(tr)
+        row = table.rows[-1]
+        if kind == "body":
+            _replace_cell_text(row.cells[0], f"结果解析：{{{{ {collection}_analysis }}}}")
+            continue
+        for cell in row.cells:
+            _replace_cell_text(cell, "")
+        _replace_cell_text(
+            row.cells[0],
+            f"{{%tr if {collection}_analysis %}}" if kind == "if" else "{%tr endif %}",
+        )
+
+
+def set_final_drug_detail_table(table, collection: str) -> None:
+    analysis_tr = copy.deepcopy(table.rows[-1]._tr)
+    if not _compact("".join(cell.text for cell in table.rows[-1].cells)).startswith("结果解析"):
+        raise ValueError(f"final drug table {collection} has no 结果解析 row")
+    table._tbl.remove(table.rows[-1]._tr)
+    _set_table_loop_expressions(table, collection, FINAL_DRUG_ROW_EXPRESSIONS)
+    merge_drug_label_cells(table)
+    append_chemo_analysis_rows(table, collection, analysis_tr)
+
+
 def build_template(source: Path, output: Path, scrub_manifest_path: Path) -> dict:
     scrub_manifest = _load_private_scrub_manifest(scrub_manifest_path)
     source_hash = _sha256(source)
@@ -306,7 +364,8 @@ def build_template(source: Path, output: Path, scrub_manifest_path: Path) -> dic
 
     # Cover fields + review-draft banner (kept until the panel is promoted).
     _replace_front_matter(document)
-    _replace_basic_information(tables[0])
+    # 报告组 12-02 终版与 12-09 修改版均写“项目编码”。
+    _replace_basic_information(tables[0], sample_label="项目编码：")
 
     # 1. 检测结果小结
     _set_table_loop_expressions(
@@ -388,6 +447,9 @@ def build_template(source: Path, output: Path, scrub_manifest_path: Path) -> dic
         < 1
     ):
         raise ValueError("PD-L1 comprehensive-analysis paragraph not found")
+    from reportgen.core.processors.lung_final import clean_pdl1_boxes
+
+    clean_pdl1_boxes(document)
     _replace_paragraph_starting_with(
         document, "依据本次检测结果，该肿瘤样本为", "{{ msi_detail_sentence }}"
     )
@@ -412,9 +474,15 @@ def build_template(source: Path, output: Path, scrub_manifest_path: Path) -> dic
     ]
     if len(chemo_summary) != 1:
         raise ValueError("chemotherapy summary paragraph changed")
-    _set_paragraph_text_with_cjk_font(
-        chemo_summary[0], "化疗药物小结：{{ chemotherapy_summary_text }}"
-    )
+    # 两份终稿：“化疗药物小结”加粗，冒号后留一个空格，结论文字不加粗。
+    _set_paragraph_text_with_cjk_font(chemo_summary[0], "化疗药物小结")
+    label_run = chemo_summary[0].runs[0]
+    label_run.bold = True
+    tail = copy.deepcopy(label_run._r)
+    label_run._r.addnext(tail)
+    tail_run = chemo_summary[0].runs[1]
+    tail_run.text = "： {{ chemotherapy_summary_text }}"
+    tail_run.bold = None
     _set_table_loop_expressions(
         tables[14],
         "chemotherapy_predictions",
@@ -425,20 +493,19 @@ def build_template(source: Path, output: Path, scrub_manifest_path: Path) -> dic
         "chemotherapy_regimen_predictions",
         ("{{ row.regimen }}", "{{ row.genes }}", "{{ row.efficacy }}", "{{ row.toxicity }}"),
     )
+    # 终稿该表方案名加粗（后面的用法用量表不加粗）。
+    for run in tables[15].rows[-2].cells[0].paragraphs[0].runs:
+        run.bold = True
     _set_table_loop_expressions(
         tables[16], "chemotherapy_dosage_rows", ("{{ row.regimen }}", "{{ row.dosage }}")
     )
-    for table_index, collection in DRUG_DETAIL_BINDINGS:
-        _set_drug_detail_loop(tables[table_index], collection)
+    for table_index, collection in DRUG_DETAIL_BINDINGS + FINAL_EXTRA_DRUG_BINDINGS:
+        set_final_drug_detail_table(tables[table_index], collection)
     _set_table_loop_expressions(
         tables[26],
         "irinotecan_safety_rows",
         ("{{ row.drug }}", "{{ row.result }}", "{{ row.dose_evaluation }}"),
     )
-    for table_index in (33, 34):
-        # No maintained CtDrug mapping yet: keep the drug row, drop genotypes.
-        title = tables[table_index].rows[1].cells[0].text.strip()
-        _neutralize_table(tables[table_index], (title, "-", "-", "-", "-", "-"))
     _normalize_gene_list_table(tables[68])
 
     _remove_signature_artifacts(document)
@@ -519,5 +586,5 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     raise SystemExit(main())

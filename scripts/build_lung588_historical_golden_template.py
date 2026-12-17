@@ -187,7 +187,7 @@ def _set_table_loop_expressions(
     _replace_cell_text(end.cells[0], "{%tr endfor %}")
 
 
-def _replace_basic_information(table) -> None:
+def _replace_basic_information(table, sample_label: str = "样本编号：") -> None:
     if len(table.rows) != 4 or len(table.columns) != 5:
         raise ValueError("unexpected historical patient-information table shape")
     replacements = (
@@ -200,7 +200,7 @@ def _replace_basic_information(table) -> None:
         (3, 1, "{{ clinical_diagnosis }}"),
         (3, 4, "{{ sample_id }}"),
     )
-    _replace_cell_text(table.rows[3].cells[3], "样本编号：")
+    _replace_cell_text(table.rows[3].cells[3], sample_label)
     for row_index, cell_index, value in replacements:
         _replace_cell_text(table.rows[row_index].cells[cell_index], value)
 

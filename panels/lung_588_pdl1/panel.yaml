@@ -75,9 +75,9 @@ part3_knowledge:
   release_mode: "report_group_pilot_draft"
   cross_cancer_residual_scan:
     enabled: true
-    severity: "warn"
+    severity: "fail"
     scan_scope: "part3"
-    runtime_action: "warn_only"
+    runtime_action: "suppress_unsafe_fields"
     suppressed_text: >
       该段历史知识尚未完成肺癌专属审核，本轮评审稿不展示原文；
       待报告组完成肺癌专属复核后补充。
@@ -104,10 +104,10 @@ default_template: "lung_588_pdl1_final_v2"
 templates:
   - id: "lung_588_pdl1_final_v2"
     file: "templates/lung_588_pdl1_final_v2.docx"
-    version: "0.6.0-review.1"
+    version: "0.6.1-review.1"
     status: "pilot"
     description: >
-      Report-group final template (2026-12-02, LZ261351 final report) distilled
+      Report-group final template (2026-12-02) distilled
       by scripts/build_lung588_final_template.py. Fixed template text, tables
       and page breaks are kept verbatim; only case-specific regions are fields.
     processors:
@@ -179,6 +179,8 @@ rules:
   report_text: "rules/report_text.yaml"
   biomarkers: "rules/biomarkers.yaml"
   guideline_tables: "rules/guideline_tables.yaml"
+  chemotherapy_detail: "rules/chemotherapy_detail.yaml"
+  report_group_part3: "rules/report_group_part3.yaml"
   drugs: "rules/drugs.yaml"
   pdl1_product_contract: "rules/pdl1_product_contract.yaml"
   clinical_context: "rules/clinical_context.yaml"

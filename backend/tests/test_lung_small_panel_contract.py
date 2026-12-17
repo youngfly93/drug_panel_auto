@@ -113,7 +113,11 @@ def test_draft_packages_are_valid_and_literal_free(panel, count):
     reference_lists = extract_template_contract(
         str(reference.resolve_template_file())
     ).required_lists
+    # 曲氟尿苷替匹嘧啶/替莫唑胺两表只由 588 终稿模板按 Ct1000 填充，
+    # 小 panel 草稿仍是静态表。
+    ct1000_only = {"drug_trifluridine_tipiracil", "drug_temozolomide"}
     pgx_lists = {name for name in reference_lists if name.startswith("drug_")}
+    pgx_lists -= ct1000_only
     assert pgx_lists <= lists
     assert "chemotherapy_dosage_rows" in lists
     assert "immune_hyperprogression_result" in extract_template_contract(

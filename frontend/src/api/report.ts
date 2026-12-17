@@ -188,7 +188,32 @@ export interface VisualRenderResult {
 }
 
 export interface ReportSummary {
-  targeted_evidence_gaps?: Array<{ gene: string; variant_site: string; gene_class: string }>
+  diagnosis_review?: {
+    state: 'consistent' | 'conflict' | 'missing'
+    clinical: string
+    ihc: string
+    ngs?: string[]
+    sheet: number
+    row: number
+  }
+  targeted_evidence_gaps?: Array<{
+    gene: string
+    variant_site: string
+    gene_class: string
+    transcript?: string
+    review_sources?: Array<{
+      source: string
+      candidate: string
+      citation: string
+      url: string
+      reason: string
+      review_id?: string
+      review?: {
+        status: string
+        checks: { field: string; label: string; state: string }[]
+      }
+    }>
+  }>
   ihc?: {
     tps?: string
     cps?: string
@@ -213,7 +238,10 @@ export interface ReportSummary {
   cnv_sources?: {
     state?: string
     review_genes?: string[]
-    genes?: Record<string, { state: string; records: { row: number | null; field: string | null }[] }>
+    conflict_genes?: string[]
+    genes?: Record<string, { state: string; records: {
+      row: number | null; field: string | null; kind?: string
+    }[] }>
   }
   case_result?: {
     id: string

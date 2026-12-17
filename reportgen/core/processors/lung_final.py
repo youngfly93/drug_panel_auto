@@ -14,8 +14,219 @@ from docx.oxml.ns import qn
 from docx.shared import Pt
 from docx.table import Table
 from docx.text.paragraph import Paragraph
+from docx.text.run import Run
 
 _BRANDS = "上表涉及的已上市的药物名称及对应的商品名称"
+_PDL1_TITLE = "综合分析结果："
+
+
+def _text(element):
+    return "".join(t.text or "" for t in element.iter(qn("w:t")))
+
+
+def _pdl1_boxes(doc):
+    # Word and the VML fallback have independent paragraphs. A body-level
+    # paragraph search either misses both or concatenates both copies.
+    for box in doc.element.iter(qn("w:txbxContent")):
+        paragraphs = list(box.findall(qn("w:p")))
+        if any(_text(p).strip().startswith(_PDL1_TITLE) for p in paragraphs):
+            yield box, paragraphs
+
+
+def clean_pdl1_boxes(doc):
+    """Remove the legacy second paragraph only from this dedicated shape."""
+    boxes = list(_pdl1_boxes(doc))
+    if not boxes:
+        raise ValueError("缺少 PD-L1 综合分析提示框。")
+    for box, paragraphs in boxes:
+        for p in paragraphs:
+            text = re.sub(r"\s+", "", _text(p))
+            if text.startswith("根据该样本PD-L1表达检测结果"):
+                box.remove(p)
+
+
+def check_pdl1_boxes(doc, expected):
+    """Check the saved document, including unselected compatibility branches."""
+    def compact(text):
+        return re.sub(r"\s+", "", text)
+
+    wanted = compact(_PDL1_TITLE + str(expected or ""))
+    valid = bool(expected and str(expected).strip())
+    branches = []
+    for box in doc.element.iter(qn("w:txbxContent")):
+        actual = compact(_text(box))
+        if not any(x in actual for x in (_PDL1_TITLE, "根据该样本PD-L1表达检测结果", "匹配度可能")):
+            continue
+        branch = "fallback" if any(a.tag.endswith("}Fallback") for a in box.iterancestors()) else "main"
+        branches.append(branch)
+        valid &= actual == wanted
+    valid &= sorted(branches) == ["fallback", "main"]
+    return {"status": "PASS" if valid else "FAIL", "branches": branches}
+
+
+def check_guideline_table(doc, rows):
+    """Compare the downloaded table with this panel's ordered source rows."""
+    def compact(value):
+        return re.sub(r"\s+", "", str(value or ""))
+
+    header = ["检测基因", "本癌种相关治疗药物", "临床提示", "检测结果"]
+    tables = [
+        t for t in doc.tables
+        if t.rows and [compact(c.text) for c in t.rows[0].cells] == header
+    ]
+    if len(tables) != 1:
+        return {"status": "FAIL", "table_count": len(tables)}
+    actual = tables[0].rows[1:]
+    fields = ("gene", "drugs", "clinical_note", "result")
+    # Keep patient results out of QA diagnostics.
+    mismatched = [
+        index for index, (row, expected) in enumerate(zip(actual, rows), start=1)
+        if [compact(c.text) for c in row.cells] != [compact(expected[k]) for k in fields]
+    ]
+    valid = len(rows) == len(actual) and not mismatched
+    return {"status": "PASS" if valid else "FAIL", "expected_rows": len(rows),
+            "actual_rows": len(actual), "mismatched_rows": mismatched}
+
+
+def _letter_underlines(doc):
+    """Style spans by sentence offsets after field refresh split/coalesced runs."""
+    for box in doc.element.iter(qn("w:txbxContent")):
+        if "尊敬的" not in _text(box):
+            continue
+        for element in box.findall(qn("w:p")):
+            p = Paragraph(element, doc)
+            text = p.text.strip()
+            match = re.match(r"^\s*尊敬的\s*(.+?)\s*(?:先生|女士)\s*[：:]", p.text)
+            if not match:
+                match = re.match(r"^\s*感谢您选择本机构.*?定制的\s*(.+?)\s*检测项目", p.text)
+            if not match and not text.startswith("您好"):
+                continue
+            start, end = match.span(1) if match else (0, 0)
+            offset = 0
+            for run in p.runs:
+                value = run.text
+                left, right = max(0, start - offset), min(len(value), end - offset)
+                offset += len(value)
+                if right <= left:
+                    run.underline = False
+                    continue
+                for part, underline in ((value[:left], False), (value[left:right], True),
+                                        (value[right:], False)):
+                    if part:
+                        copy = deepcopy(run._r)
+                        run._r.addprevious(copy)
+                        segment = Run(copy, p)
+                        segment.text = part
+                        segment.underline = underline
+                element.remove(run._r)
+
+
+_RUN_PATHS = "./w:r|./w:hyperlink/w:r|./w:ins/w:r|./w:smartTag/w:r"
+
+
+def _run_flags(run_el):
+    rpr = run_el.find(qn("w:rPr"))
+    bold = rpr is not None and rpr.find(qn("w:b")) is not None and (
+        rpr.find(qn("w:b")).get(qn("w:val")) not in {"0", "false"})
+    underline = None
+    if rpr is not None and rpr.find(qn("w:u")) is not None:
+        value = rpr.find(qn("w:u")).get(qn("w:val")) or "single"
+        underline = None if value == "none" else value
+    return bold, underline
+
+
+def _paragraph_chars(p_el):
+    runs = [(r, "".join(t.text or "" for t in r.findall(qn("w:t")))) for r in p_el.xpath(_RUN_PATHS)]
+    runs = [(r, text) for r, text in runs if text]
+    flags = [_run_flags(r) for r, text in runs for _ in text]
+    return runs, "".join(text for _, text in runs), flags
+
+
+def _set_flags(run_el, bold, underline):
+    rpr = run_el.find(qn("w:rPr"))
+    if rpr is None:
+        rpr = run_el.makeelement(qn("w:rPr"), {})
+        run_el.insert(0, rpr)
+    for tag in ("w:b", "w:bCs", "w:u"):
+        for old in rpr.findall(qn(tag)):
+            rpr.remove(old)
+    anchor = rpr.find(qn("w:rFonts")) if rpr.find(qn("w:rFonts")) is not None else rpr.find(qn("w:rStyle"))
+    position = list(rpr).index(anchor) + 1 if anchor is not None else 0
+    if bold:
+        rpr.insert(position, rpr.makeelement(qn("w:bCs"), {}))
+        rpr.insert(position, rpr.makeelement(qn("w:b"), {}))
+    if underline:
+        rpr.append(rpr.makeelement(qn("w:u"), {qn("w:val"): underline}))
+
+
+def _restore_template_emphasis(doc, template):
+    """Give static template text back its bold/underline after generic cleanup.
+
+    The shared post-processors remove every template underline and bold CRC
+    brand cells; this template is the report group's own final, so its static
+    emphasis is authoritative. Static paragraphs are matched by full text,
+    placeholder paragraphs by the static label before the first tag.
+    Texts the template formats in more than one way, or that the report shows
+    more often than the template (so some copies are generated, e.g. gene
+    links), are left alone.
+    """
+    from collections import Counter
+
+    full, prefix = {}, {}
+    template_counts = Counter()
+    for p_el in template.element.body.iter(qn("w:p")):
+        _, text, flags = _paragraph_chars(p_el)
+        template_counts[text] += 1
+        cut = min((i for i in (text.find("{{"), text.find("{%")) if i >= 0), default=-1)
+        key, target = (text, full) if cut < 0 else (text[:cut], prefix)
+        if len(key.strip()) < 2:
+            continue
+        flags = flags[:len(key)]
+        target[key] = flags if target.get(key, flags) == flags else None
+    prefixes = sorted((k for k, v in prefix.items() if v), key=len, reverse=True)
+    paragraphs = [(p_el, *_paragraph_chars(p_el)) for p_el in doc.element.body.iter(qn("w:p"))]
+    report_counts = Counter(text for _, _, text, _ in paragraphs)
+    restored = 0
+    for p_el, runs, text, current in paragraphs:
+        wanted = full.get(text)
+        if wanted and report_counts[text] > template_counts[text]:
+            continue
+        if wanted is None and text not in full:
+            match = next((k for k in prefixes if text.startswith(k)), None)
+            wanted = prefix[match] if match else None
+        if not wanted or current[:len(wanted)] == wanted:
+            continue
+        # Split only plain text runs; a run carrying breaks/tabs/fields is left as is.
+        simple = {qn("w:rPr"), qn("w:t")}
+        span, plain = 0, True
+        for run_el, value in runs:
+            if span < len(wanted) and any(child.tag not in simple for child in run_el):
+                plain = False
+            span += len(value)
+        if not plain:
+            continue
+        offset = 0
+        for run_el, value in runs:
+            start, offset = offset, offset + len(value)
+            if start >= len(wanted):
+                break
+            cuts = [0] + [i for i in range(1, len(value))
+                          if start + i <= len(wanted) and (
+                              start + i == len(wanted)
+                              or wanted[start + i] != wanted[start + i - 1])] + [len(value)]
+            for left, right in zip(cuts, cuts[1:]):
+                piece = deepcopy(run_el)
+                for t in piece.findall(qn("w:t"))[1:]:
+                    piece.remove(t)
+                node = piece.find(qn("w:t"))
+                node.text = value[left:right]
+                node.set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
+                if start + left < len(wanted):
+                    _set_flags(piece, *wanted[start + left])
+                run_el.addprevious(piece)
+            run_el.getparent().remove(run_el)
+        restored += 1
+    return restored
 
 
 def _section_22(doc):
@@ -77,6 +288,11 @@ def _cover_fields(doc):
 
 
 def prepare_layout(doc, context):
+    clean_pdl1_boxes(doc)
+    for p in doc.paragraphs:
+        if p.text.strip() == "第二部分：检测结果":
+            p.paragraph_format.page_break_before = True
+            p.paragraph_format.keep_with_next = True
     remove_repeated_drugs(doc, context)
     # Fixed tab stops, rather than spaces proportional to the length of a name.
     for p, label, value in _cover_fields(doc):
@@ -134,9 +350,79 @@ def _body_watermark(doc, template_path):
         header.paragraphs[0].add_run()._r.append(deepcopy(drawing))
 
 
+def _restore_guide_fonts(doc, template):
+    """Keep the static reading guide in the template font after field refresh."""
+    def guide(document):
+        active = False
+        for p in document.paragraphs:
+            text = re.sub(r"\s+", "", p.text)
+            if text == "致您的一封信":
+                break
+            if text == "报告导读":
+                active = True
+            elif active and text:
+                yield text, p
+
+    originals = dict(guide(template))
+    for text, paragraph in guide(doc):
+        source = originals.get(text)
+        if source is None:
+            continue
+        # Only restore a uniform font on unchanged paragraphs. Use the
+        # template's paragraph style for any inherited East Asian face.
+        fonts = source.style.element.xpath("./w:rPr/w:rFonts/@w:eastAsia")
+        faces = {
+            (r.font.name, next(iter(r._r.xpath("./w:rPr/w:rFonts/@w:eastAsia")), next(iter(fonts), None)))
+            for r in source.runs if r.text.strip()
+        }
+        if len(faces) != 1:
+            continue
+        latin, east_asian = faces.pop()
+        if not latin or not east_asian:
+            continue
+        for run in paragraph.runs:
+            if run.text.strip():
+                run.font.name = latin
+                run._r.get_or_add_rPr().rFonts.set(qn("w:eastAsia"), east_asian)
+
+
+def _restore_hla_grid(doc, template):
+    """Restore the signed grid after office conversion rounds column widths."""
+    def table(document):
+        for candidate in document.tables:
+            if candidate.rows and [c.text.strip() for c in candidate.rows[0].cells] == [
+                "分类", "分型结果", "杂合性状态", "综合评估",
+            ]:
+                return candidate
+        raise ValueError("未找到 HLA-I 综合评估表。")
+
+    original = table(template)
+    target = table(doc)
+    widths = original._tbl.xpath("./w:tblGrid/w:gridCol/@w:w")
+    grid = target._tbl.xpath("./w:tblGrid/w:gridCol")
+    if len(widths) != 4 or len(grid) != len(widths):
+        raise ValueError("HLA-I 表格列数与模板不一致。")
+    for column, width in zip(grid, widths):
+        column.set(qn("w:w"), width)
+    for row in target.rows:
+        cells = row._tr.tc_lst
+        if len(cells) != len(widths):
+            raise ValueError("HLA-I 表格行结构与模板不一致。")
+        for cell, width in zip(cells, widths):
+            tc_width = cell.get_or_add_tcPr().get_or_add_tcW()
+            tc_width.set(qn("w:type"), "dxa")
+            tc_width.set(qn("w:w"), width)
+
+
 def finish_layout(path, renderer, template_path):
     doc = Document(path)
+    template = Document(template_path)
+    # First, so the deliberate restyles below (letter, cover, brands) still win.
+    _restore_template_emphasis(doc, template)
+    _letter_underlines(doc)
     _body_watermark(doc, template_path)
+    _restore_guide_fonts(doc, template)
+    _restore_hla_grid(doc, template)
     for p, label, value in _cover_fields(doc):
         # LibreOffice splits tabs and Chinese names into separate runs.
         p.clear()
@@ -148,11 +434,12 @@ def finish_layout(path, renderer, template_path):
             if underline:
                 run.underline = True
     for p in doc.paragraphs:
-        if _BRANDS not in p.text or "：" not in p.text:
+        if not any(s in p.text for s in (_BRANDS, "上表涉及的药物名称及对应的商品名或别名")) or "：" not in p.text:
             continue
         label, _, drugs = p.text.partition("：")
         if not drugs:
             continue
+        label = re.sub(r"^(\d+)[.．]\s*", r"\1. ", label)  # 报告组终稿写“2. 上表…”
         size = next((r.font.size for r in p.runs if r.font.size), Pt(9))
         p.clear()
         for text, bold in ((label + "：", False), (drugs, True)):

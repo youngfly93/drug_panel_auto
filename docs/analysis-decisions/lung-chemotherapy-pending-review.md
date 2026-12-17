@@ -12,7 +12,7 @@
 | lung-report-accuracy-review-13 | 保留修复：解析 Cnv 多区块、保留原始 CopyNumber/AvgCP；数值或 gain 不自动等同于扩增 | 原始 CNV 观察是否形成医学结论，仍由报告组复核 | 工程修复保留 |
 | lung-report-accuracy-review-14 | 暂保留历史 UGT1A1 展示规则，未覆盖组合不外推 | 是否修订仅在既有 *28/*6 组合上形成的历史剂量展示；需要怎样的基因型、临床上下文和审核依据 | PENDING_REPORT_GROUP |
 | lung-report-accuracy-review-15 | 暂保留历史长春新碱/长春碱到长春瑞滨的展示映射 | 这些是不同药物名称；报告组需确认是否撤销历史跨药物映射及其联合方案小结 | PENDING_REPORT_GROUP |
-| lung-small-panel-derived-inputs-14 | 六个肺癌 panel 默认 `warn_only`：保留历史解析原文和残留扫描 WARN；压制仅为显式可选项 | 逐段指出不适用的跨癌种原文，并给出经审阅的替换依据；未确认前不代写医学内容 | PENDING_REPORT_GROUP；不阻断 draft |
+| lung-small-panel-derived-inputs-14 | 2026-12-15 起六个肺癌项目默认隔离待审字段。病例解析仍有跨癌种残留或不能定位时质检失败。 | 隔离条目的替换仍需逐条复核适用范围及来源 | 默认隔离已落实，替换文案待审 |
 | lung-small-panel-derived-inputs-13 | 页尾小标题/表头与次页正文分离、个别断词及历史 588 稀疏续页保留为排版待办 | 在 Word/WPS 标注具体页码和希望的换页/断词方式；例如 1fbb294 C13 第 23/28 页、A588 第 28 页；后续按模板族统一修订 | P2；不阻断 draft |
 
 2026-09-06 用户确认：允许部署报告组 draft，不开放临床交付。派生 Excel 文件名

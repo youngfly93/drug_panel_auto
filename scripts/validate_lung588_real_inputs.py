@@ -194,10 +194,9 @@ def _source_revision() -> str:
 
     revision_file = ROOT / "REVISION"
     if revision_file.is_file():
-        lines = revision_file.read_text(encoding="utf-8").strip().splitlines()
-        revision = lines[0] if lines else ""
-        if COMMIT_RE.fullmatch(revision):
-            return revision
+        # Never attribute an incomplete release archive to a parent checkout.
+        revision = revision_file.read_text(encoding="utf-8").strip()
+        return revision if COMMIT_RE.fullmatch(revision) else ""
 
     try:
         completed = subprocess.run(

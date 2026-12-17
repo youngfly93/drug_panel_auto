@@ -436,6 +436,19 @@ class ExcelReader:
                             "toxicity_code": toxicity_code,
                             "efficacy": labels.get(sensitive_code, "/"),
                             "toxicity": labels.get(toxicity_code, "/"),
+                            # 终稿 4.3 逐行展示 Ct1000 原始行（无表头：0 序号、1 药物、
+                            # 2 注释、3 位点、4 基因、6 等级、7 基因型、8 用药提示）。
+                            "rows": [
+                                {
+                                    key: text(row[index] if len(row) > index else "")
+                                    for key, index in (
+                                        ("drug", 1), ("annotation", 2), ("rs", 3),
+                                        ("gene", 4), ("level", 6), ("genotype", 7),
+                                        ("result", 8),
+                                    )
+                                }
+                                for row in block
+                            ],
                         }
                     )
                 block = []
