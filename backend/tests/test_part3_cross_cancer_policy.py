@@ -205,3 +205,18 @@ def test_scan_identifies_cross_cancer_titles_before_bibliography_rebuild(action)
         assert "12345" not in str(rendered) and "NCT98765" not in str(rendered)
         assert "本项目资料[22222]" in rendered[0]["mutation_analysis"]
         assert "待报告组复核" in rendered[0]["intro"]
+
+
+def test_mixed_citation_field_retains_only_exact_selected_paragraphs():
+    data = ReportData()
+    data.set_field("part3_report_group_paragraphs", ["已核对的完整段落。", "未选中的段落。"])
+    data.set_field("reference_lookup", {"pmid": {"12345": "Colorectal evidence"}})
+    mixed = "历史条目[12345]\n已核对的完整段落。\n已核对的完整段落。附加内容"
+    data.set_table("gene_knowledge_sections", [
+        {"gene": "TEST", "mutation_analysis": mixed, "mutation_narrative": mixed}
+    ])
+    apply_part3_cross_cancer_policy(data, POLICY)
+    row, = data.get_table("gene_knowledge_sections")
+    assert row["mutation_analysis"] == row["mutation_narrative"] == (
+        "肺癌专属内容待报告组复核。\n已核对的完整段落。"
+    )

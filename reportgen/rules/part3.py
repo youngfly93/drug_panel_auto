@@ -126,7 +126,15 @@ def apply_part3_cross_cancer_policy(
             row["fixed_domain_text"] = ""
             domain = notice
         if "mutation_narrative" in unsafe:
-            narrative = row["mutation_narrative"] = notice
+            # A reviewed lung paragraph can share a field with an unreviewed
+            # historical reference. Keep only complete, already selected
+            # paragraphs after the panel overlay has replaced the legacy source.
+            keep = [p for p in narrative.splitlines()
+                    if not selected and compact(p) and compact(p) in approved]
+            narrative = "\n".join(keep) or notice
+            if keep and domain != notice:
+                narrative = notice + "\n" + narrative
+            row["mutation_narrative"] = narrative
         if unsafe == {"mutation_analysis"}:
             row["mutation_analysis"] = notice
         else:
