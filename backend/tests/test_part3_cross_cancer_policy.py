@@ -179,3 +179,29 @@ def test_cross_cancer_qa_scan_is_limited_to_rendered_part3():
         part3_compact_text="第三部分结直肠癌历史内容",
     )
     assert actual_part3_leak["part3_cross_cancer_residuals"]["status"] == "WARN"
+
+
+@pytest.mark.parametrize("action", ["suppress_unsafe_fields", "warn_only"])
+def test_scan_identifies_cross_cancer_titles_before_bibliography_rebuild(action):
+    data = ReportData()
+    lookup = {"pmid": {"12345": "Colorectal cancer", "22222": "Lung cancer"},
+              "trial": {"NCT98765": "结直肠癌研究"}}
+    data.set_field("reference_lookup", deepcopy(lookup))
+    genes = [{"gene": "GENE1", "intro": "群体数据[22222，0012345]。",
+              "mutation_narrative": "本项目资料[22222]。",
+              "fixed_domain_text": "背景[NCT98765]。",
+              "mutation_analysis": "背景[NCT98765]。\n本项目资料[22222]。"}]
+    data.set_table("gene_knowledge_sections", deepcopy(genes))
+    rule = deepcopy(POLICY)
+    rule["cross_cancer_residual_scan"]["runtime_action"] = action
+    result = apply_part3_cross_cancer_policy(data, rule)
+    assert all(row["reason"] == "citation_scope" for row in result["rows"])
+    assert {key for row in result["rows"] for key in row["restricted_citations"]} == {"12345", "NCT98765"}
+    assert data.get_field("reference_lookup") == lookup
+    rendered = data.get_table("gene_knowledge_sections")
+    if action == "warn_only":
+        assert rendered == genes
+    else:
+        assert "12345" not in str(rendered) and "NCT98765" not in str(rendered)
+        assert "本项目资料[22222]" in rendered[0]["mutation_analysis"]
+        assert "待报告组复核" in rendered[0]["intro"]

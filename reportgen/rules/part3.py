@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import Any
 
@@ -10,6 +11,24 @@ from reportgen.knowledge.history import HistoryCatalog, compact, digest, matched
 GENE_ANALYSIS_FIELDS = ("mutation_analysis", "mutation_narrative", "fixed_domain_text")
 DRUG_TEXT_FIELDS = ("relation", "clinical")
 ISOLATE = "suppress_unsafe_fields"
+
+
+def _restricted_citations(text, lookup, terms):
+    """Check the titles that rebuild_references will insert for this field."""
+    hits = {}
+    for group in re.findall(r"\[([^\]]+)\]", text):
+        for token in re.split(r"[，,;；、]+", group):
+            token = token.strip()
+            if re.fullmatch(r"0*\d{5,9}", token):
+                key, kind = str(int(token)), "pmid"
+            elif re.fullmatch(r"(?:NCT|CTR|ChiCTR)\d+", token, re.I):
+                key, kind = token.upper(), "trial"
+            else:
+                continue
+            title = (lookup.get(kind) or {}).get(key)
+            if title and (matches := matched_terms(title, terms)):
+                hits[key] = matches
+    return hits
 
 
 def resolve_part3_policy(policy, *, isolate: bool = False) -> dict:
@@ -53,19 +72,22 @@ def apply_part3_cross_cancer_policy(
     hits = []
     # 报告组终稿逐字原文（如肺癌终稿里的“结直肠癌”获批适应症）只按整段豁免。
     approved = {compact(x) for x in report_data.get_field("part3_report_group_paragraphs") or []}
+    lookup = report_data.get_field("reference_lookup") or {}
 
     def collect(table, index, row, field, selected=None):
         text = str(row.get(field) or "").strip()
         scanned = "\n".join(p for p in text.split("\n") if compact(p) not in approved)
-        matches = matched_terms(scanned, terms)
+        direct_matches = matched_terms(scanned, terms)
+        citations = _restricted_citations(scanned, lookup, terms)
+        matches = list(dict.fromkeys(direct_matches + [t for ts in citations.values() for t in ts]))
         if not text or not (matches or selected):
             return False
         gene = str(row.get("gene") or "").strip().upper()
         sources = []
         if selected:
             sources = [{**selected, "match": "selected"}]
-        elif history:
-            sources = history.candidates(gene, field, text, matches, row.get("_kb_rows"))
+        elif history and direct_matches:
+            sources = history.candidates(gene, field, text, direct_matches, row.get("_kb_rows"))
         fingerprint = digest(compact(text))
         # A single source can feed both the composed and narrative fields and
         # be encountered in many templates. Keep candidates distinct from proof.
@@ -75,7 +97,9 @@ def apply_part3_cross_cancer_policy(
             key = digest(f"{gene}|{field}|{fingerprint}")
         hits.append({
             "table": table, "row_index": index, "gene": gene, "field": field,
-            "matched_terms": matches, "reason": "source_scope" if selected else "term",
+            "matched_terms": matches,
+            "reason": "source_scope" if selected else ("term" if direct_matches else "citation_scope"),
+            **({"restricted_citations": sorted(citations)} if citations else {}),
             "content_sha256": fingerprint, "issue_id": key, "sources": sources,
         })
         return True
