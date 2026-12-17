@@ -437,3 +437,53 @@ checks](analysis-decisions/lung588-ihc-and-reference-20261212.md). Verify the
 served UI, both upload controls and the downloadable Word document. Compare
 displayed sites and drug-linked rows separately, including cases with zero
 linked rows.
+
+### Incremental delivery to iyun129
+
+Set `SSH_HOST` to a host alias that has already been verified against the
+production host key. Confirm the host, account, active revision and process
+directory with `bash scripts/iyun129_release.sh status` before switching
+transports. The machine's SSH configuration controls authentication. No
+network address or secret is part of the release.
+
+The build is made from the exact commit, including freshly built frontend
+assets. The receiver uses an empty directory in the releases filesystem.
+`rsync --copy-dest` copies identical files from the running tree without
+hard links. This excludes stale files from the new release. The receiver
+checks SHA-256 over names, file contents, execute bits and directory entries
+before adding REVISION and renaming the directory. An existing version is
+reusable only when the revision and tree match. A mismatch stops publication.
+An interrupted transfer may leave an unpublished .incoming directory. Retry
+from the same commit after the transport has recovered. Runtime state,
+signatures, backups and rollback remain separate from source transfer.
+
+### Lung draft evidence on the Linux renderer
+
+Work from a clean, revision-pinned checkout with private case aliases. Run
+the following commands in that checkout. Keep per-case output under a new
+private directory in `.work`. The PD-L1 source directory is optional. It may
+only contain matched, verified records. A missing source must remain missing.
+
+```bash
+python scripts/validate_lung_small_panel_drafts.py \
+  --raw-dir "$RAW" --derived-dir "$DERIVED" --pdl1-source-dir "$IHC" \
+  --output-dir "$DRAFTS" --render all --blank-page-gate --review-only \
+  --panel lung_13 --panel lung_62 --panel lung_62_pdl1 --panel lung_588
+python scripts/collect_lung_draft_receipts.py \
+  --raw-dir "$RAW" --derived-dir "$DERIVED" --draft-dir "$DRAFTS" \
+  --output "$DRAFTS/linux-evidence.json"
+```
+
+Strict validation requires a QA PASS by default. The explicit review mode
+retains a WARN for manual CNV review and historical-field suppression. It
+also checks the no-source control for lung 62 + PD-L1. All raw scores and
+image data must be absent, all three displayed values must say 未提供, and
+the input stage must identify exactly the missing evidence fields. Unknown
+warnings, residual cross-cancer text, failed checks and incomplete rendering
+block evidence collection.
+
+Use only the verified summary to bind the four readiness manifests. Check
+each producer fingerprint independently. Record which gates were rerun,
+retain the provenance of the other gates and rerun the production scope
+check. The matrix cannot grant clinical approval. Keep source documents,
+individual receipts and images outside Git.

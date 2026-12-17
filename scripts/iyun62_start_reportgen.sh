@@ -293,7 +293,7 @@ if [ "${REPORTGEN_REQUIRE_RENDER_STACK:-1}" = "1" ]; then
         echo "Unable to fingerprint the production report-render stack." >&2
         exit 1
     fi
-    PYTHONPATH="$RELEASE_DIR${PYTHONPATH:+:$PYTHONPATH}" \
+    PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$RELEASE_DIR${PYTHONPATH:+:$PYTHONPATH}" \
     "$VENV_DIR/bin/python" - \
         "$RUNTIME_DIR/renderer_fingerprint.json.next" \
         "$renderer_version" \
@@ -330,6 +330,8 @@ PY
         "$RUNTIME_DIR/renderer_fingerprint.json"
 fi
 
+# Imports during startup, generation and retries must not modify the published tree.
+export PYTHONDONTWRITEBYTECODE=1
 export RG_WEB_STORAGE_ROOT="$STORAGE_DIR"
 export RG_WEB_RUNTIME_DIR="$RUNTIME_DIR"
 export RG_WEB_BACKUP_DIR="$BACKUP_DIR"

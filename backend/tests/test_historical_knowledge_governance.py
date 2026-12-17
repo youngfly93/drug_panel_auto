@@ -133,8 +133,13 @@ def test_all_shared_packages_declare_scope_and_inventory_has_no_raw_workbook_tex
     assert data["panels"]["crc_358_msi"] == "colorectal"
     assert data["panels"]["lung_588_pdl1"] == "suppress_unsafe_fields"
     assert data["panels"]["solid_6"] == "suppress_unsafe_fields"
-    baseline = ROOT / "backend/tests/baselines/historical_workbook_20261212.json"
+    baseline = ROOT / "backend/tests/baselines/historical_workbook_20261217.json"
     previous = json.loads(baseline.read_text(encoding="utf-8"))
+    original = json.loads(baseline.with_name("historical_workbook_20261212.json").read_text())
+    assert original["workbook_sha256"] == previous["workbook_sha256"] == data["workbook_sha256"]
+    assert not new_pairs(original, previous), "原有知识风险不得从基线移除"
+    added = new_pairs(previous, original)
+    assert added and all(previous["candidates"][key]["restricted_citations"] for key, _ in added)
     assert not new_pairs(data, previous), "请核对新增的历史知识候选"
     items = list(data["candidates"].values())
     assert items and all(len(it["source_id"]) == 64 and "text" not in it for it in items)
@@ -202,3 +207,21 @@ def test_short_template_keeps_guide_table_out_of_patient_findings():
     )
     assert [value for _, value in section] == ["靶向用药提示解析", "病例解析包含结直肠癌"]
     assert [value for _, value in guide] == ["3. 阅读说明", "药物介绍包含结直肠癌"]
+
+
+def test_restricted_reference_title_links_back_to_exact_workbook_cell():
+    catalog = HistoryCatalog({"path": "synthetic.xlsx"})
+    source = catalog.add("TEST", "intro", "背景[1234567]", "synthetic.xlsx", "gene!B2")
+    catalog.add("TEST", "intro", "其他文字[1234567]", "synthetic.xlsx", "gene!B3")
+    report = ReportData()
+    report.set_field("reference_lookup", {"pmid": {"1234567": "Colon cancer evidence"}})
+    report.set_table("gene_knowledge_sections", [{"gene": "TEST", "intro": "背景[1234567]"}])
+    review = apply_part3_cross_cancer_policy(
+        report, resolve_part3_policy(POLICY, isolate=True), history=catalog
+    )
+    hit, = review["rows"]
+    assert hit["issue_id"] == source["source_id"]
+    assert hit["restricted_citations"] == ["1234567"]
+    assert hit["sources"][0]["location"] == "gene!B2"
+    assert "背景" not in str(review)
+    assert "1234567" not in str(report.get_table("gene_knowledge_sections"))

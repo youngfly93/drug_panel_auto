@@ -4231,7 +4231,11 @@ class TemplateRenderer:
             context.get("drug_related_count", 0),
         )
         has_static_reading_section = has_following_paragraph("3. 阅读说明")
-        has_static_reference_section = has_following_paragraph("5. 参考文献")
+        # Use the same semantic boundary as rebuild_references. Some drafts
+        # have an unnumbered final bibliography. Adding the entire per-gene
+        # list here would leave a second, unfiltered list in the narrative.
+        ref_idx, _ = find_reference_section_bounds(doc.paragraphs)
+        has_static_reference_section = ref_idx is not None and ref_idx > marker_indices[0]
 
         # 辅助函数：在指定元素后插入新段落
         def add_para_after(
@@ -5145,8 +5149,9 @@ class TemplateRenderer:
                 ref = re.sub(r"^PMID\s*[:：]?\s*", pmid_prefix, ref, flags=re.I)
             refs.append(ref)
         for key in cited_trials if appearance else sorted(cited_trials):
-            # CTR 是国家药监局药物临床试验登记号，不在 clinicaltrials.gov。
-            site = "https://chinadrugtrials.org.cn." if key.startswith("CTR") else (
+            # The new registry display belongs to the final lung layout.
+            # Other templates retain their reviewed reference format.
+            site = "https://chinadrugtrials.org.cn." if appearance and key.startswith("CTR") else (
                 "https://clinicaltrials.gov."
             )
             refs.append(trial_map.get(key) or f"{key} {site}")

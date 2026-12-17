@@ -59,12 +59,19 @@ def expected_variants(excel_path, package):
     table. Annotation/CNV notes without c.HGVS are not SNVs.
     """
     contract = package.raw.get("derived_input") or {}
-    flag = contract.get("membership_column") or "ExistInsmall588"
+    flag = contract.get("membership_column")
+    if not flag and package.panel_id not in {"lung_588", "lung_588_pdl1"}:
+        raise ValueError("Small-panel validation requires an explicit membership column")
     genes = set(contract.get("genes") or [])
     workbook = load_workbook(excel_path, read_only=True, data_only=True)
     try:
         rows = workbook["Variations"].iter_rows(values_only=True)
         header = next(rows)
+        required = {"ExistIn552", "Gene_Symbol", "cHGVS", "pHGVS_S"}
+        if flag:
+            required.add(flag)
+        if not required.issubset(header):
+            raise ValueError("Missing Variations columns: " + ", ".join(sorted(required - set(header))))
         selected = []
         for cells in rows:
             row = dict(zip(header, cells))
@@ -72,7 +79,7 @@ def expected_variants(excel_path, package):
             explicit_class = bool(re.fullmatch(r"(?:Ⅰ|Ⅱ|Ⅲ|I|II|III|1|2|3)类", category))
             gene = str(row.get("Gene_Symbol") or "").strip()
             if (
-                row.get(flag) in (1, "1")
+                (not flag or row.get(flag) in (1, "1"))
                 and explicit_class
                 and (not genes or gene in genes)
                 and str(row.get("cHGVS") or "").strip().startswith("c.")
@@ -130,11 +137,13 @@ def baseline_context(bridge, raw_path, clinical):
     bridge._inject_clinical_info_into_excel(excel, clinical)
     report = bridge.field_mapper.map(excel, panel_package=package)
     report = bridge.data_cleaner.validate_and_clean(report)
+    # Compare the shared superset fields before final-v2 presentation expands
+    # Ct1000 rows. The reference and each draft retain every parity check.
     report = get_enhancer("lung_588_pdl1").enhance(
         report,
         excel,
         field_mapper=bridge.field_mapper,
-        gene_knowledge_provider=bridge._build_gene_knowledge_provider(package),
+        gene_knowledge_provider=bridge.generator.build_gene_knowledge_provider(package, package.panel_id),
         base_path=str(ROOT),
         project_type="lung_588_pdl1",
         panel_package=package,
@@ -209,7 +218,10 @@ def inspect_word_scope(document, context, package):
         failures.append("word_guideline_table_merged")
     if merged_pgx:
         failures.append("word_pgx_tables_merged")
-    if gene_table_count != 1 or Counter(genes) != Counter(config.crc_important_genes):
+    # Mixed-case C8orf34 is the original template label for C8ORF34.
+    # Preserve multiplicity; do not turn unrelated gene aliases into matches.
+    observed = Counter("C8ORF34" if g == "C8orf34" else g for g in genes)
+    if gene_table_count != 1 or observed != Counter(config.crc_important_genes):
         failures.append("word_assayed_gene_list_mismatch")
     configured_guide_genes = [
         compact(row.get("display") or "/".join(row.get("genes") or []))
@@ -227,6 +239,94 @@ def inspect_word_scope(document, context, package):
         "pgx_detail_row_count": len(pgx), "expected_pgx_detail_row_count": len(expected_pgx),
         "failures": failures,
     }
+
+
+def variant_matches(expected, cells):
+    """Require a one-to-one coding match even when there is no protein call."""
+    if cells[0].text.strip() != expected["gene"]:
+        return False
+    text = "|".join(re.sub(r"\s+", "", c.text) for c in cells)
+    coding = expected["c_hgvs"].strip()
+    protein = expected["p_hgvs"].strip()
+    forms = [coding]
+    if re.fullmatch(r"c\.\d+del[ACGT]", coding):
+        # Single-base deletion display can omit the reference nucleotide.
+        forms.append(coding[:-1])
+    if not coding or not any(
+        re.search(r"(?<![a-zA-Z0-9_])" + re.escape(form) + r"(?![a-zA-Z0-9_])", text)
+        for form in forms
+    ):
+        return False
+    if protein in {"", "*", "-", "--", ".", "NA", "N/A"}:
+        return True
+    return bool(re.search(r"(?<![a-zA-Z0-9_])" + re.escape(protein.removeprefix("p."))
+                          + r"(?![a-zA-Z0-9_])", text))
+
+
+def _missing_ihc_only(stage, context):
+    """The no-source control must have no scores, image, or partial provenance."""
+    fields = {"pdl1_assay_profile_id", "pdl1_source_record_id", "pdl1_source_record_date",
+              "pdl1_specimen_id", "pdl1_image_disposition", "pdl1_image_path"}
+    issues = stage.get("issues") or []
+    if len(issues) != 1 or issues[0].get("code") != "PANEL_PDL1_PRODUCT_CONTRACT_WARNING":
+        return False
+    failures = (issues[0].get("details") or {}).get("failures") or []
+    return (
+        issues[0].get("level") == "WARNING"
+        and {f.get("field") for f in failures} == fields
+        and all(f.get("reason") == "per_case_provenance_missing" for f in failures)
+        and all(context.get(k) in (None, "") for k in fields | {"pdl1_tps", "pdl1_cps", "pdl1_result"})
+        and all(context.get(k) == "未提供" for k in
+                ("pdl1_tps_display", "pdl1_cps_display", "pdl1_result_display"))
+        and bool(context.get("pdl1_image_missing_notice"))
+    )
+
+
+def review_warnings_only(result, panel, *, no_ihc_source=False):
+    """Allow only documented manual review signals, never a failed or incomplete check."""
+    if panel not in {"lung_13", "lung_62", "lung_62_pdl1", "lung_588"}:
+        return False
+    qa = result.get("qa_report") or {}
+    checks = qa.get("checks") or {}
+    allowed = {
+        "CNV_SOURCE_REVIEW": "cnv_source_review",
+        "PART3_CROSS_CANCER_SUPPRESSION": "part3_cross_cancer_suppression",
+        "PIPELINE_WARN": "pipeline",
+    }
+    issues = qa.get("issues") or []
+    codes = {i.get("code") for i in issues}
+    if (qa.get("status") != "WARN" or not codes - {"PIPELINE_WARN"}
+            or not codes <= allowed.keys() or any(i.get("level") != "warning" for i in issues)):
+        return False
+    warnings = {k for k, v in checks.items() if isinstance(v, dict) and v.get("status") == "WARN"}
+    if warnings != {allowed[code] for code in codes}:
+        return False
+    if any(isinstance(v, dict) and v.get("status") == "FAIL" for v in checks.values()):
+        return False
+    residuals = checks.get("part3_cross_cancer_residuals") or {}
+    visual = checks.get("visual_render") or {}
+    if (residuals.get("status") != "PASS" or residuals.get("scope_found") is not True
+            or residuals.get("matched_terms") or visual.get("status") != "PASS"
+            or visual.get("requested") != "all" or visual.get("required") is not True
+            or (visual.get("pixel_check") or {}).get("status") != "PASS"):
+        return False
+    stages = result.get("stage_results") or []
+    if not stages or not any(s.get("name") == "QAStage" and s.get("status") == "WARN" for s in stages):
+        return False
+    for stage in stages:
+        if stage.get("status") == "PASS" and not stage.get("issues"):
+            continue
+        if (no_ihc_source and panel == "lung_62_pdl1" and stage.get("status") == "WARN"
+                and stage.get("name") == "InputContractValidationStage"
+                and _missing_ihc_only(stage, result.get("context") or {})):
+            continue
+        expected = {"QAStage": "QA_REPORT_WARN", "PanelRuleExecutionStage":
+                    "PART3_CROSS_CANCER_FIELDS_SUPPRESSED"}.get(stage.get("name"))
+        if not expected or stage.get("status") != "WARN" or not stage.get("issues"):
+            return False
+        if any(i.get("level") != "WARNING" or i.get("code") != expected for i in stage["issues"]):
+            return False
+    return True
 
 
 def run_case(args, panel, case):
@@ -292,7 +392,10 @@ def run_case(args, panel, case):
     failures = []
     if not result.get("success"):
         failures.append("generation_failed")
-    if qa.get("status") != "PASS":
+    review_only = args.review_only and review_warnings_only(
+        result, panel, no_ihc_source=pdl1_receipt.get("status") == "not_provided",
+    )
+    if qa.get("status") != "PASS" and not review_only:
         failures.append("qa_not_pass")
     expected = expected_variants(source, package)
     rows = context.get("variants_2_1") or []
@@ -311,18 +414,13 @@ def run_case(args, panel, case):
             header = "|".join(c.text for c in table.rows[0].cells)
             if len(table.columns) == 9 and "基因突变信息" in header:
                 word_variant_genes = [r.cells[0].text.strip() for r in table.rows[2:]]
+                remaining = list(table.rows[2:])
                 for row in expected:
-                    matches = [
-                        r
-                        for r in table.rows[2:]
-                        if r.cells[0].text.strip() == row["gene"]
-                    ]
-                    if not any(
-                        row["p_hgvs"].removeprefix("p.")
-                        in "|".join(c.text for c in r.cells)
-                        for r in matches
-                    ):
+                    match = next((r for r in remaining if variant_matches(row, r.cells)), None)
+                    if match is None:
                         failures.append("word_variant_hgvs_mismatch:" + row["gene"])
+                    else:
+                        remaining.remove(match)
             if len(table.columns) == 4 and "潜在获益靶向药物" in header:
                 word_targeted_genes = [r.cells[0].text.strip() for r in table.rows[1:]]
         if word_variant_genes != [str(r.get("gene") or "") for r in rows]:
@@ -415,6 +513,7 @@ def run_case(args, panel, case):
         },
         "generation_success": result.get("success"),
         "qa_status": qa.get("status"),
+        "manual_review_required": review_only,
         "qa_issues": qa.get("issues"),
         "page_count": (qa.get("metrics") or {}).get("visual_render_page_count"),
         "expected_variants": expected,
@@ -464,7 +563,11 @@ def main():
     parser.add_argument("--render", choices=["all", "none"], default="all")
     parser.add_argument("--dpi", type=int, default=120)
     parser.add_argument("--blank-page-gate", action="store_true")
+    parser.add_argument("--review-only", action="store_true",
+                        help="Keep narrow CNV/isolation WARNs visible on engineering drafts only")
     args = parser.parse_args()
+    if args.review_only and (args.render != "all" or not args.blank_page_gate):
+        parser.error("--review-only requires --render all --blank-page-gate")
     if ".work" not in args.output_dir.resolve().parts:
         parser.error("Private output must be under .work")
     summaries = [

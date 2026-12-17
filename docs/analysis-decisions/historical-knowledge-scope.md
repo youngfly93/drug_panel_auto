@@ -46,7 +46,7 @@
 ```bash
 python scripts/audit_historical_knowledge.py \
   --output-dir .work/knowledge-preflight \
-  --baseline backend/tests/baselines/historical_workbook_20261212.json
+  --baseline backend/tests/baselines/historical_workbook_20261217.json
 ```
 
 - `workbook.tsv` 按项目基因清单和受限词初筛共享工作簿。它是应用项目覆盖前的候选集。没有基因清单时扩大到整个工作簿。静态初筛不推断具体病例是否会使用某一条记录。
@@ -60,7 +60,17 @@ python scripts/validate_lung588_pilot_boundary_suite.py \
   --output-dir .work/lung588-isolated
 python scripts/audit_historical_knowledge.py \
   --qa-dir .work/lung588-isolated --output-dir .work/knowledge-observed \
-  --baseline backend/tests/baselines/historical_workbook_20261212.json
+  --baseline backend/tests/baselines/historical_workbook_20261217.json
 ```
 
 去掉隔离选项并换用另一个输出目录可运行原文对照。基线下有 5 个原文样本因历史用语命中而未通过专项验收。隔离稿通过专项验收时仍会保留缺失来源或隔离字段的 QA 警告。
+
+### 2026-12-17 复核补充
+
+仅有调用表头或未列出某基因时，默认保留待复核。肺癌 588 + PD-L1 终稿还需上游提供与该基因对应的覆盖清单、质控通过标记和未列出即阴性的明确依据。现有 Excel 读取器不从表头推断上述信息。其他面板不继承此例外。
+
+三条历史位点转录记录沿用试用版的结构化临床范围筛查和缺项提示。显示历史列表不构成对每种药物的个体资格确认。22C3 的克隆名称不能覆盖产品级禁止治疗推断的配置。NRG1 固定提示的范围按 [FDA 2024-12-04 公告](https://www.fda.gov/drugs/resources-information-approved-drugs/fda-grants-accelerated-approval-zenocutuzumab-zbco-non-small-cell-lung-cancer-and-pancreatic) 限定。
+
+草稿核对使用增强步骤中的共享指标，并与原始 588 工作簿逐项对照。588 终版排版阶段展开的 Ct1000 表与小面板的源字段分别验证。仅派生工作簿按声明的成员列过滤，未提供蛋白注释时仍要求编码位点对应。
+
+正文中的方括号引用也按同一项目词表检查其标题。命中后隔离引用它的字段，文献清单继续按实际正文重建。12 月 17 日的候选清单保留 12 月 12 日的全部来源和项目组合。相同工作簿中新增识别到 6 个需复核的单元格，涉及 35 个来源与项目组合。基因变异解析表中为 B12、B28、E3，用药提示解析表中为 K14、M10、G13。新增记录只用于隔离和溯源，未授权使用这些内容。

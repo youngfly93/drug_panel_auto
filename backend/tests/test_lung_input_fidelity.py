@@ -380,9 +380,9 @@ def test_short_lung_drug_analysis_keeps_review_tail_with_its_source_block(
 @pytest.mark.parametrize("rows, expected, negative", [
     (None, "missing_sheet", False),
     ([], "unavailable", False),
-    # 调用表（含 Status 列）表头已导出、无该基因 → 未检出。
-    ([["Gene", "Status"]], "empty", True),
-    ([["Gene", "Status"], ["OTHER", "neutral"]], "no_match", True),
+    # 表头和其他基因的结果都不能证明当前基因的检测覆盖。
+    ([["Gene", "Status"]], "empty", False),
+    ([["Gene", "Status"], ["OTHER", "neutral"]], "no_match", False),
     # 只有汇总块、没有调用表 → 不能当阴性。
     ([["Gene", "Cnvkit"]], "empty", False),
     ([["Gene", "Cnvkit"], ["OTHER", "gain"]], "no_match", False),
@@ -475,3 +475,21 @@ def test_conflicting_cnv_is_consistent_across_lung_table_and_immune_results(tmp_
     assert "无法确认联合变异" in results["MET_EGFR_JOINT"]
     assert "状态不一致" in data.get_field("imm_hyper_EGFR_AMP")
     assert build_immune_variants(source, panel_config=lung_config)["hyperprogression"] == []
+
+@pytest.mark.parametrize("panel", ["lung_13", "lung_62", "lung_62_pdl1", "lung_588",
+                                   "lung_329_pdl1", "crc_358_msi", "lung_588_pdl1"])
+def test_cnv_unlisted_requires_verified_coverage_and_matching_final(tmp_path, panel):
+    from reportgen.rules.cnv import cnv_observation
+
+    source = _xlsx(tmp_path, cnv=[["Gene", "Status"]])
+    scope = {"panel_id": panel, "template_id": "lung_588_pdl1_final_v2"}
+    assert cnv_observation(source, "MET", **scope)["review"]
+    coverage = {"qc_passed": False, "unlisted_means_negative": True, "genes": ["MET"]}
+    source.metadata["cnv_parse"]["validated_coverage"] = coverage
+    assert cnv_observation(source, "MET", **scope)["review"]
+    coverage["qc_passed"] = True
+    assert cnv_observation(source, "OTHER", **scope)["review"]
+    assert cnv_observation(source, "MET", panel_id=panel)["review"]
+    result = cnv_observation(source, "MET", **scope)
+    assert bool(result.get("negative_basis")) == (panel == "lung_588_pdl1")
+    assert bool(result["review"]) == (panel != "lung_588_pdl1")

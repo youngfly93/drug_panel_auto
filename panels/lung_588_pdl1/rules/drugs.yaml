@@ -232,6 +232,12 @@ targeted_drug_rules:
         - "LY3214996+阿贝西利（C）"
         - "OKI-179+贝美替尼（C）"
       caution_drugs: ["--"]
+      # 限制历史终稿转录的试用展示范围。药物逐项适用性仍须病例复核。
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
       review_status: "provisional_runtime"
       runtime_eligible: true
       review_basis: "report_group_revised_final_exact_locus_transcription"
@@ -273,6 +279,12 @@ targeted_drug_rules:
         - "Mirdametinib+Lifirafenib（C）"
         - "贝美替尼+阿培利司（C）"
       caution_drugs: ["--"]
+      # 限制历史终稿转录的试用展示范围。药物逐项适用性仍须病例复核。
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
       review_status: "provisional_runtime"
       runtime_eligible: true
       review_basis: "report_group_final_exact_locus_transcription"
@@ -350,6 +362,12 @@ targeted_drug_rules:
         - "甲磺酸贝福替尼+贝伐珠单抗（C）"
         - "伦康依隆妥单抗+甲磺酸阿美替尼（C）"
       caution_drugs: ["--"]
+      # 限制历史终稿转录的试用展示范围。药物逐项适用性仍须病例复核。
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
       review_status: "provisional_runtime"
       runtime_eligible: true
       review_basis: "report_group_revised_final_exact_locus_transcription"

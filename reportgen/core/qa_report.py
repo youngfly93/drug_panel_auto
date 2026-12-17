@@ -2248,7 +2248,7 @@ def _build_business_checks(
         }
         if negatives := cnv.get("negative_genes"):
             checks["cnv_source_review"]["negative_basis"] = (
-                "CNV 调用表已导出且无以下基因记录，按未检出展示：" + "、".join(negatives)
+                "CNV 质控和基因覆盖已核实，按明确的阴性导出规则展示未检出：" + "、".join(negatives)
             )
     residual_scan = context.get("part3_cross_cancer_residual_scan")
     if isinstance(residual_scan, Mapping) and residual_scan.get("enabled"):

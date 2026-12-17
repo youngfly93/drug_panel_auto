@@ -285,7 +285,12 @@ def _forced_page_break_headings(ctx: ProcessorContext) -> tuple[str, ...]:
     breaks its source document carries without affecting sibling templates.
     """
     report_content = ctx.template_context.get("report_content") or {}
-    headings = list(report_content.get("force_page_break_before_headings") or ())
+    style = ctx.template_context.get("panel_style") or {}
+    # An explicit flow override prevents a global pageBreakBefore from
+    # recreating the break on every native TOC refresh. Template pins win.
+    flowing = set(style.get("flow_before_headings") or ())
+    headings = [heading for heading in report_content.get("force_page_break_before_headings") or ()
+                if heading not in flowing]
     headings.extend(_template_break_headings(ctx))
     return tuple(dict.fromkeys(str(item) for item in headings if str(item).strip()))
 

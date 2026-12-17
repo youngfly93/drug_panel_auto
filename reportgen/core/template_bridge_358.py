@@ -2493,6 +2493,7 @@ def _build_nccn_and_immune_fields(
     excel_data: ExcelDataSource,
     *,
     panel_config: Optional[PanelConfig] = None,
+    panel_id: str = "",
 ) -> None:
     """为 T[5] NCCN 检测基因表和 T[6-8] 免疫基因表生成动态填充变量。
 
@@ -2621,7 +2622,10 @@ def _build_nccn_and_immune_fields(
     def _cnv_review(gene: str) -> str:
         symbol = gene.strip().upper()
         if symbol not in cnv_observations:
-            cnv_observations[symbol] = cnv_observation(excel_data, symbol)
+            cnv_observations[symbol] = cnv_observation(
+                excel_data, symbol, panel_id=panel_id,
+                template_id=report_data.metadata.get("resolved_template_id", ""),
+            )
         return cnv_observations[symbol]["review"]
 
     def _format_result(gene_key: str, exon_filter: str = "") -> str:
@@ -4294,6 +4298,7 @@ def enhance_report_data(
         all_variants,
         excel_data,
         panel_config=pc,
+        panel_id=panel_id or "",
     )
     if not pc.immune_module_enabled:
         disabled_notice = "未启用（待医学审核）"

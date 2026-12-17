@@ -1202,9 +1202,17 @@ def test_lung588_generation_surfaces_pending_pdl1_profile_in_draft(tmp_path):
     assert residual_check["status"] == "PASS"
     assert not residual_check["matched_terms"]
     assert qa["checks"]["part3_cross_cancer_suppression"]["suppressed_field_count"] > 0
-    # TP53 历史跨癌种段落已由报告组终稿肺癌段落替换；报告组没写过的 APC 仍隔离。
-    suppressed_genes = {row["gene"] for row in qa["checks"]["part3_knowledge_review"]["rows"]}
-    assert "APC" in suppressed_genes and "TP53" not in suppressed_genes
+    # TP53 只隔离旧文献。逐段核对报告组的肺癌原文，防止一起删掉。
+    reviewed = qa["checks"]["part3_knowledge_review"]["rows"]
+    assert any(row["gene"] == "APC" and row["reason"] == "source_scope" for row in reviewed)
+    tp53 = [row for row in reviewed if row["gene"] == "TP53"]
+    assert tp53 and all(row["reason"] == "citation_scope" and
+                        row["restricted_citations"] == ["19810096"] for row in tp53)
+    rules = yaml.safe_load((ROOT / "panels/lung_588_pdl1/rules/report_group_part3.yaml").read_text())
+    expected = rules["gene_lung_paragraphs"]["TP53"]["paragraph"]
+    paragraphs = [p.text.strip() for p in Document(result["output_file"]).paragraphs]
+    assert paragraphs.count(expected.strip()) == 1
+    assert "19810096" not in "".join(paragraphs)
     assert any(
         issue["code"] == "PART3_CROSS_CANCER_SUPPRESSION"
         for issue in qa["issues"]

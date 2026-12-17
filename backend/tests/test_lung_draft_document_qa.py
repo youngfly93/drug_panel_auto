@@ -939,3 +939,20 @@ def test_pgx_captions_survive_render_only_for_nonempty_drug_groups(tmp_path):
         caption = "".join(node.text or "" for node in previous.iter(qn("w:t")))
         assert caption == table.cell(0, 0).text.strip() + "药物基因组学明细"
     assert len([p for p in actual.paragraphs if p.text.endswith("药物基因组学明细")]) == 2
+
+
+def test_only_lung588_guide_can_flow_after_pgx_and_keep_template_pins():
+    from types import SimpleNamespace
+    import yaml
+    from reportgen.core.processors.docx import _forced_page_break_headings
+
+    package = load_panel_package("lung_588")
+    style = yaml.safe_load((package.root_dir / "rules/style.yaml").read_text())["style"]
+    settings = {"force_page_break_before_headings": ["3. 阅读说明", "4. 基因检测列表"]}
+    ctx = SimpleNamespace(template_context={"report_content": settings}, template_path="demo.docx")
+    assert _forced_page_break_headings(ctx) == ("3. 阅读说明", "4. 基因检测列表")
+    ctx.template_context["panel_style"] = style
+    assert _forced_page_break_headings(ctx) == ("4. 基因检测列表",)
+    style["page_breaks_by_template"] = {"demo": ["3. 阅读说明"]}
+    assert _forced_page_break_headings(ctx) == ("4. 基因检测列表", "3. 阅读说明")
+    assert settings["force_page_break_before_headings"][0] == "3. 阅读说明"

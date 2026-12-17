@@ -305,7 +305,8 @@ def _extract_features(text: str, *, tables: Iterable[Mapping[str, Any]]) -> dict
     drug_variants = _first_int(DRUG_VARIANTS_RE, text)
     tmb_value, tmb_status = _extract_tmb(text)
     msi_status = _extract_msi_status(text)
-    pdl1_tps, pdl1_cps, pdl1_result = _extract_pdl1(text)
+    tables = list(tables)
+    pdl1_tps, pdl1_cps, pdl1_result = _extract_pdl1(text, tables)
     genes = [
         gene
         for gene, _count in Counter(GENE_RE.findall(text)).most_common(20)
@@ -329,17 +330,44 @@ def _extract_features(text: str, *, tables: Iterable[Mapping[str, Any]]) -> dict
 
 
 def _extract_pdl1(
-    text: str,
-) -> tuple[Optional[float], Optional[float], Optional[str]]:
-    """Extract the neutral PD-L1 transcription sentence from a report."""
-    match = PDL1_RESULT_RE.search(text)
-    if not match:
-        return None, None, None
-    return (
-        float(match.group("tps")),
-        float(match.group("cps")),
-        match.group("result").strip(),
-    )
+    text: str, tables: Iterable[Mapping[str, Any]] = (),
+) -> tuple[float | str | None, float | str | None, str | None]:
+    """Read transcription evidence only, never examples from the grading guide."""
+    missing = (None, None, None)
+    values = {
+        (float(m["tps"]), float(m["cps"]), m["result"].strip())
+        for m in PDL1_RESULT_RE.finditer(text)
+    }
+
+    def score(cell, unit):
+        cell = cell.translate(str.maketrans("＜＞％", "<>%"))
+        found = re.fullmatch(r"([<>≤≥]?)(\d+(?:\.\d+)?)" + unit, cell)
+        if not found:
+            return None
+        op, value = found.groups()
+        return op + value if op else float(value)
+
+    for table in tables:
+        rows = table.get("_raw_rows") or []
+        if not rows:
+            continue
+        header = [re.sub(r"\s+", "", col) for col in rows[0]]
+        if header != ["检测项目", "检测方法", "检测抗体", "TPS", "CPS", "结果判定"]:
+            continue
+        for row in rows[1:]:
+            cells = [re.sub(r"\s+", "", cell) for cell in row]
+            if not cells or cells[0] != "PD-L1蛋白表达":
+                continue
+            if len(cells) != 6 or cells[1] != "免疫组化":
+                return missing
+            tps, cps, result = score(cells[3], "%"), score(cells[4], ""), cells[5]
+            # Raw cells are private. Never pass free-form text into a snapshot.
+            if tps is None or cps is None or not re.fullmatch(
+                r"(?:阴性|阳性)(?:（(?:高|低|中|无)表达）)?", result
+            ):
+                return missing
+            values.add((tps, cps, result))
+    return values.pop() if len(values) == 1 else missing
 
 
 def _select_representative_snapshots(
