@@ -207,3 +207,21 @@ def test_short_template_keeps_guide_table_out_of_patient_findings():
     )
     assert [value for _, value in section] == ["靶向用药提示解析", "病例解析包含结直肠癌"]
     assert [value for _, value in guide] == ["3. 阅读说明", "药物介绍包含结直肠癌"]
+
+
+def test_restricted_reference_title_links_back_to_exact_workbook_cell():
+    catalog = HistoryCatalog({"path": "synthetic.xlsx"})
+    source = catalog.add("TEST", "intro", "背景[1234567]", "synthetic.xlsx", "gene!B2")
+    catalog.add("TEST", "intro", "其他文字[1234567]", "synthetic.xlsx", "gene!B3")
+    report = ReportData()
+    report.set_field("reference_lookup", {"pmid": {"1234567": "Colon cancer evidence"}})
+    report.set_table("gene_knowledge_sections", [{"gene": "TEST", "intro": "背景[1234567]"}])
+    review = apply_part3_cross_cancer_policy(
+        report, resolve_part3_policy(POLICY, isolate=True), history=catalog
+    )
+    hit, = review["rows"]
+    assert hit["issue_id"] == source["source_id"]
+    assert hit["restricted_citations"] == ["1234567"]
+    assert hit["sources"][0]["location"] == "gene!B2"
+    assert "背景" not in str(review)
+    assert "1234567" not in str(report.get_table("gene_knowledge_sections"))
