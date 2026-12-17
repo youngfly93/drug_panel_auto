@@ -144,19 +144,17 @@ python -m py_compile \
 
 echo "== Prepare remote release $short_ref =="
 ssh "$SSH_HOST" "set -euo pipefail
-mkdir -p '$RELEASES_DIR' '$RUNTIME_DIR' '$release_dir.tmp'
-rm -rf '$release_dir.tmp'
-mkdir -p '$release_dir.tmp'
+mkdir -p '$RELEASES_DIR' '$RUNTIME_DIR'
 test -x '$VENV_DIR/bin/python'
 test -x '$VENV_DIR/bin/uvicorn'
+command -v rsync >/dev/null
 "
 
-COPYFILE_DISABLE=1 tar --format ustar -C "$tmp_dir" -cf - . | ssh "$SSH_HOST" "set -euo pipefail
-tar -xf - -C '$release_dir.tmp'
-printf '%s\n' '$resolved_ref' > '$release_dir.tmp/REVISION'
-rm -rf '$release_dir'
-mv '$release_dir.tmp' '$release_dir'
-"
+# Keep bytecode out of the immutable tree: its timestamps and local build paths vary.
+find "$tmp_dir" -type f -name '*.pyc' -delete
+find "$tmp_dir" -depth -type d -name '__pycache__' -empty -delete
+python scripts/stage_immutable_release.py "$SSH_HOST" "$tmp_dir" "$RELEASES_DIR" \
+    "$RUNTIME_DIR/current_release" "$short_ref" "$resolved_ref"
 
 if [ "$SYNC_SIGNATURE_ASSETS" = "1" ]; then
     echo "== Sync external signature assets =="

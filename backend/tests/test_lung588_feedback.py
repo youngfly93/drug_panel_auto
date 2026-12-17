@@ -159,8 +159,8 @@ def test_generic_lung_diagnosis_takes_ihc_subtype(tmp_path, clinical, ihc, shown
 
 
 @pytest.mark.parametrize(("clone", "result", "hint"), [
-    ("22C3", "TPS＜1%，CPS=1，阴性", "匹配度可能较低"),
-    ("22C3", "TPS 60%，CPS=70，阳性", "匹配度可能较高"),
+    ("22C3", "TPS＜1%，CPS=1，阴性", None),
+    ("22C3", "TPS 60%，CPS=70，阳性", None),
     ("SP263", "TPS＜1%，CPS=1，阴性", None),
     ("", "TPS＜1%，CPS=1，阴性", None),
 ])
@@ -504,7 +504,7 @@ def test_fixed_reference_revision_is_template_scoped_and_fusion_requires_source(
     assert "氟申" not in fields["EGFR"]["drugs"]
     assert fields["NRG1"]["clinical_note"] == (
         "非小细胞肺癌NCCN推荐对NRG1基因融合进行检测。"
-        "NRG1基因融合阳性的非小细胞肺癌患者推荐使用泽妥珠单抗进行治疗。"
+        "美国FDA加速批准泽妥珠单抗用于既往系统治疗期间或之后进展的NRG1基因融合阳性晚期、不可切除或转移性非小细胞肺癌。具体用药需核对当地获批适应证。"
     )
     for key, term in (
         ("ALK", "Neladalkib"), ("ALK", "康特替尼"), ("NRG1", "泽妥珠单抗"),
@@ -717,7 +717,11 @@ def test_nf1_report_group_drugs_stay_on_the_exact_588_locus(
     from reportgen.panels.loader import load_panel_package
     from reportgen.rules.targeted_drugs import load_targeted_drug_rule_context
 
-    context = load_targeted_drug_rule_context(load_panel_package(panel, project_root=ROOT))
+    context = load_targeted_drug_rule_context(
+        load_panel_package(panel, project_root=ROOT),
+        clinical_context={"lung_histology": "非小细胞肺癌", "disease_extent": "转移性",
+                          "companion_diagnostic_status": "已确认符合"},
+    )
     assert "NF1" not in context["gene_level_review_pending"]["allowed_genes"]
     mapper = FieldMapper(config_dir=str(ROOT / "config"), log_level="ERROR")
     benefit, caution, _ = mapper._lookup_targeted_drugs_for_variant(
@@ -779,7 +783,11 @@ def test_egfr_l861q_report_group_drugs_stay_on_the_exact_588_locus(
     from reportgen.panels.loader import load_panel_package
     from reportgen.rules.targeted_drugs import load_targeted_drug_rule_context
 
-    context = load_targeted_drug_rule_context(load_panel_package(panel, project_root=ROOT))
+    context = load_targeted_drug_rule_context(
+        load_panel_package(panel, project_root=ROOT),
+        clinical_context={"lung_histology": "非小细胞肺癌", "disease_extent": "转移性",
+                          "companion_diagnostic_status": "已确认符合"},
+    )
     mapper = FieldMapper(config_dir=str(ROOT / "config"), log_level="ERROR")
     benefit, caution, _ = mapper._lookup_targeted_drugs_for_variant(
         "EGFR", c_point=c_hgvs, p_point=p_hgvs, variant_level=level,

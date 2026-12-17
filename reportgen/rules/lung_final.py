@@ -449,6 +449,13 @@ def apply_lung_final_layout(
         if pdl1_raw.get("panel_id") != panel_package.panel_id:
             raise ValueError("PD-L1 合同与项目不一致")
         pdl1_display = dict(pdl1_raw.get("final_template_display") or {})
+        governance = pdl1_raw.get("governance") or {}
+        if not (
+            governance.get("treatment_inference_allowed") is True
+            and governance.get("promotion_blocked") is False
+            and data.get_field("pdl1_assay_reviewed") is True
+        ):
+            pdl1_display.pop("match_hint", None)
         chemo = load_rule_yaml(panel_package.resolve_rule_file("chemotherapy_detail"))
         if chemo.get("panel_id") != panel_package.panel_id:
             raise ValueError("化疗明细与项目不一致")
@@ -492,6 +499,7 @@ def _apply_pdl1_final_display(data: ReportData, display: dict) -> None:
     result = str(data.get_field("pdl1_result") or "").strip()
     if not result or result in {"未提供", "待补充"}:
         return
+    data.set_field("pdl1_match_hint_basis", None)
     hint = display.get("match_hint") or {}
     record = data.get_field("ihc_record") or {}
     clone = re.sub(r"\s+", "", str(record.get("clone") or "")).upper()

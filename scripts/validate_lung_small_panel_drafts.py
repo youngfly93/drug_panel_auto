@@ -59,12 +59,19 @@ def expected_variants(excel_path, package):
     table. Annotation/CNV notes without c.HGVS are not SNVs.
     """
     contract = package.raw.get("derived_input") or {}
-    flag = contract.get("membership_column") or "ExistInsmall588"
+    flag = contract.get("membership_column")
+    if not flag and package.panel_id not in {"lung_588", "lung_588_pdl1"}:
+        raise ValueError("Small-panel validation requires an explicit membership column")
     genes = set(contract.get("genes") or [])
     workbook = load_workbook(excel_path, read_only=True, data_only=True)
     try:
         rows = workbook["Variations"].iter_rows(values_only=True)
         header = next(rows)
+        required = {"ExistIn552", "Gene_Symbol", "cHGVS", "pHGVS_S"}
+        if flag:
+            required.add(flag)
+        if not required.issubset(header):
+            raise ValueError("Missing Variations columns: " + ", ".join(sorted(required - set(header))))
         selected = []
         for cells in rows:
             row = dict(zip(header, cells))
@@ -72,7 +79,7 @@ def expected_variants(excel_path, package):
             explicit_class = bool(re.fullmatch(r"(?:Ⅰ|Ⅱ|Ⅲ|I|II|III|1|2|3)类", category))
             gene = str(row.get("Gene_Symbol") or "").strip()
             if (
-                row.get(flag) in (1, "1")
+                (not flag or row.get(flag) in (1, "1"))
                 and explicit_class
                 and (not genes or gene in genes)
                 and str(row.get("cHGVS") or "").strip().startswith("c.")
@@ -130,11 +137,13 @@ def baseline_context(bridge, raw_path, clinical):
     bridge._inject_clinical_info_into_excel(excel, clinical)
     report = bridge.field_mapper.map(excel, panel_package=package)
     report = bridge.data_cleaner.validate_and_clean(report)
+    # Compare the shared superset fields before final-v2 presentation expands
+    # Ct1000 rows. The reference and each draft retain every parity check.
     report = get_enhancer("lung_588_pdl1").enhance(
         report,
         excel,
         field_mapper=bridge.field_mapper,
-        gene_knowledge_provider=bridge._build_gene_knowledge_provider(package),
+        gene_knowledge_provider=bridge.generator.build_gene_knowledge_provider(package, package.panel_id),
         base_path=str(ROOT),
         project_type="lung_588_pdl1",
         panel_package=package,
@@ -209,7 +218,10 @@ def inspect_word_scope(document, context, package):
         failures.append("word_guideline_table_merged")
     if merged_pgx:
         failures.append("word_pgx_tables_merged")
-    if gene_table_count != 1 or Counter(genes) != Counter(config.crc_important_genes):
+    # Mixed-case C8orf34 is the original template label for C8ORF34.
+    # Preserve multiplicity; do not turn unrelated gene aliases into matches.
+    observed = Counter("C8ORF34" if g == "C8orf34" else g for g in genes)
+    if gene_table_count != 1 or observed != Counter(config.crc_important_genes):
         failures.append("word_assayed_gene_list_mismatch")
     configured_guide_genes = [
         compact(row.get("display") or "/".join(row.get("genes") or []))
@@ -227,6 +239,28 @@ def inspect_word_scope(document, context, package):
         "pgx_detail_row_count": len(pgx), "expected_pgx_detail_row_count": len(expected_pgx),
         "failures": failures,
     }
+
+
+def variant_matches(expected, cells):
+    """Require a one-to-one coding match even when there is no protein call."""
+    if cells[0].text.strip() != expected["gene"]:
+        return False
+    text = "|".join(re.sub(r"\s+", "", c.text) for c in cells)
+    coding = expected["c_hgvs"].strip()
+    protein = expected["p_hgvs"].strip()
+    forms = [coding]
+    if re.fullmatch(r"c\.\d+del[ACGT]", coding):
+        # Single-base deletion display can omit the reference nucleotide.
+        forms.append(coding[:-1])
+    if not coding or not any(
+        re.search(r"(?<![a-zA-Z0-9_])" + re.escape(form) + r"(?![a-zA-Z0-9_])", text)
+        for form in forms
+    ):
+        return False
+    if protein in {"", "*", "-", "--", ".", "NA", "N/A"}:
+        return True
+    return bool(re.search(r"(?<![a-zA-Z0-9_])" + re.escape(protein.removeprefix("p."))
+                          + r"(?![a-zA-Z0-9_])", text))
 
 
 def run_case(args, panel, case):
@@ -311,18 +345,13 @@ def run_case(args, panel, case):
             header = "|".join(c.text for c in table.rows[0].cells)
             if len(table.columns) == 9 and "基因突变信息" in header:
                 word_variant_genes = [r.cells[0].text.strip() for r in table.rows[2:]]
+                remaining = list(table.rows[2:])
                 for row in expected:
-                    matches = [
-                        r
-                        for r in table.rows[2:]
-                        if r.cells[0].text.strip() == row["gene"]
-                    ]
-                    if not any(
-                        row["p_hgvs"].removeprefix("p.")
-                        in "|".join(c.text for c in r.cells)
-                        for r in matches
-                    ):
+                    match = next((r for r in remaining if variant_matches(row, r.cells)), None)
+                    if match is None:
                         failures.append("word_variant_hgvs_mismatch:" + row["gene"])
+                    else:
+                        remaining.remove(match)
             if len(table.columns) == 4 and "潜在获益靶向药物" in header:
                 word_targeted_genes = [r.cells[0].text.strip() for r in table.rows[1:]]
         if word_variant_genes != [str(r.get("gene") or "") for r in rows]:

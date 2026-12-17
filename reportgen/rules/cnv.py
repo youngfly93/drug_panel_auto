@@ -40,7 +40,9 @@ _NO_EVIDENCE = {
 }
 
 
-def cnv_observation(source: ExcelDataSource, gene: str) -> dict[str, Any]:
+def cnv_observation(
+    source: ExcelDataSource, gene: str, *, panel_id: str = "", template_id: str = "",
+) -> dict[str, Any]:
     """Keep missing input, explicit calls and contradictory evidence distinct."""
     gene = gene.strip().upper()
     table = source.get_table_data("Cnv")
@@ -56,10 +58,18 @@ def cnv_observation(source: ExcelDataSource, gene: str) -> dict[str, Any]:
             state = "unavailable"
         else:
             state = "no_match" if table else "empty"
-            # 阴性定义（报告组 12-09 反馈）：导出含 Status 列的 CNV 调用表头，说明调用步骤
-            # 已输出结果；调用表中没有该基因即未检出。只有汇总块、没有调用表头时仍待复核。
+            # Only the reviewed final layout may use an explicitly attested
+            # negative export. Column names do not establish QC or gene coverage.
             calls = [b for b in parse.get("blocks") or [] if b.get("kind") == "calls"]
-            if parse.get("status") == "parsed" and calls:
+            coverage = parse.get("validated_coverage") or {}
+            if (
+                panel_id == "lung_588_pdl1" and template_id == "lung_588_pdl1_final_v2"
+                and parse.get("status") == "parsed" and len(calls) == 1
+                and isinstance(coverage, Mapping) and coverage.get("qc_passed") is True
+                and coverage.get("unlisted_means_negative") is True
+                and isinstance(coverage.get("genes"), (tuple, list, set))
+                and gene in coverage["genes"]
+            ):
                 return {"state": state, "records": [], "review": "", "negative_basis": {
                     "rule": "calls_block_without_gene",
                     "header_rows": [b.get("header_row") for b in calls],

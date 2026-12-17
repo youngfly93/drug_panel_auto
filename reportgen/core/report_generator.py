@@ -1068,6 +1068,59 @@ class ReportGenerator:
                 paths.append(str(path))
         return paths
 
+    def build_gene_knowledge_provider(self, panel_package, project_type, *, trace_history=False):
+        """Use the same panel-scoped knowledge policy in generation and draft validation."""
+        panel_raw = getattr(panel_package, "raw", None) or {}
+        if not resolve_part3_policy(panel_raw.get("part3_knowledge"), isolate=False).get("enabled", True):
+            return None
+        kb_enabled = bool(
+            self.config_loader.get_setting(
+                "knowledge_bases.gene_knowledge_db.enabled", False
+            )
+        ) or bool(
+            self.config_loader.get_setting(
+                "knowledge_bases.gene_transcript_db.enabled", False
+            )
+        )
+        if kb_enabled:
+            from reportgen.knowledge import (  # lazy import
+                GeneKnowledgeProvider,
+                load_panel_knowledge_redactions,
+            )
+
+            kb_cfg = self.config_loader.get_setting("knowledge_bases", {}) or {}
+            # Panel-scope the reviewed Part-3 overlay: each panel uses its
+            # own reviewed_part3_knowledge (declared in panel.yaml rules).
+            # Panels that don't declare one get NO overlay instead of
+            # inheriting the global CRC file — so non-CRC panels
+            # (lung/endometrial) no longer pick up colorectal wording.
+            gene_kb_cfg = dict(kb_cfg.get("gene_knowledge_db", {}) or {})
+            gene_kb_cfg["reviewed_part3_overlay_path"] = ""
+            gene_kb_cfg["reviewed_part3_overlay_paths"] = (
+                self._resolve_panel_reviewed_part3_overlays(panel_package)
+            )
+            provider_cfg = {
+                "enabled": True,
+                "panel_id": project_type,
+                "fixed_domain_source_policy": (
+                    panel_raw.get("fixed_domain_source_policy") or ""
+                ),
+                "gene_symbol_aliases": (
+                    panel_raw.get("gene_symbol_aliases") or {}
+                ),
+                "gene_knowledge_db": gene_kb_cfg,
+                "trace_history": trace_history,
+                "allow_colorectal_column": project_type in (
+                    gene_kb_cfg.get("colorectal_column_panels") or []
+                ),
+                "gene_transcript_db": kb_cfg.get("gene_transcript_db", {}),
+                "knowledge_redactions": (
+                    load_panel_knowledge_redactions(panel_package)
+                ),
+            }
+            return GeneKnowledgeProvider(provider_cfg)
+        return None
+
     def _stage_panel_rule_execution(
         self,
         stage: StageHandle,
@@ -1095,52 +1148,9 @@ class ReportGenerator:
             stage.metrics["part3_knowledge_enabled"] = False
         else:
             try:
-                kb_enabled = bool(
-                    self.config_loader.get_setting(
-                        "knowledge_bases.gene_knowledge_db.enabled", False
-                    )
-                ) or bool(
-                    self.config_loader.get_setting(
-                        "knowledge_bases.gene_transcript_db.enabled", False
-                    )
+                gene_knowledge_provider = self.build_gene_knowledge_provider(
+                    state.panel_package, state.canonical_project_type, trace_history=bool(scan.get("enabled")),
                 )
-                if kb_enabled:
-                    from reportgen.knowledge import (  # lazy import
-                        GeneKnowledgeProvider,
-                        load_panel_knowledge_redactions,
-                    )
-
-                    kb_cfg = self.config_loader.get_setting("knowledge_bases", {}) or {}
-                    # Panel-scope the reviewed Part-3 overlay: each panel uses its
-                    # own reviewed_part3_knowledge (declared in panel.yaml rules).
-                    # Panels that don't declare one get NO overlay instead of
-                    # inheriting the global CRC file — so non-CRC panels
-                    # (lung/endometrial) no longer pick up colorectal wording.
-                    gene_kb_cfg = dict(kb_cfg.get("gene_knowledge_db", {}) or {})
-                    gene_kb_cfg["reviewed_part3_overlay_path"] = ""
-                    gene_kb_cfg["reviewed_part3_overlay_paths"] = (
-                        self._resolve_panel_reviewed_part3_overlays(state.panel_package)
-                    )
-                    provider_cfg = {
-                        "enabled": True,
-                        "panel_id": state.canonical_project_type,
-                        "fixed_domain_source_policy": (
-                            panel_raw.get("fixed_domain_source_policy") or ""
-                        ),
-                        "gene_symbol_aliases": (
-                            panel_raw.get("gene_symbol_aliases") or {}
-                        ),
-                        "gene_knowledge_db": gene_kb_cfg,
-                        "trace_history": bool(scan.get("enabled")),
-                        "allow_colorectal_column": state.canonical_project_type in (
-                            gene_kb_cfg.get("colorectal_column_panels") or []
-                        ),
-                        "gene_transcript_db": kb_cfg.get("gene_transcript_db", {}),
-                        "knowledge_redactions": (
-                            load_panel_knowledge_redactions(state.panel_package)
-                        ),
-                    }
-                    gene_knowledge_provider = GeneKnowledgeProvider(provider_cfg)
                 stage.metrics["part3_knowledge_enabled"] = bool(gene_knowledge_provider)
             except Exception as kb_err:
                 gene_knowledge_provider = None

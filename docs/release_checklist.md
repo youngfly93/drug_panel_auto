@@ -437,3 +437,22 @@ checks](analysis-decisions/lung588-ihc-and-reference-20261212.md). Verify the
 served UI, both upload controls and the downloadable Word document. Compare
 displayed sites and drug-linked rows separately, including cases with zero
 linked rows.
+
+### Incremental delivery to iyun129
+
+Set `SSH_HOST` to a host alias that has already been verified against the
+production host key. Confirm the host, account, active revision and process
+directory with `bash scripts/iyun129_release.sh status` before switching
+transports. The machine's SSH configuration controls authentication. No
+network address or secret is part of the release.
+
+The build is made from the exact commit, including freshly built frontend
+assets. The receiver uses an empty directory in the releases filesystem.
+`rsync --copy-dest` copies identical files from the running tree without
+hard links. This excludes stale files from the new release. The receiver
+checks SHA-256 over names, file contents, execute bits and directory entries
+before adding REVISION and renaming the directory. An existing version is
+reusable only when the revision and tree match. A mismatch stops publication.
+An interrupted transfer may leave an unpublished .incoming directory. Retry
+from the same commit after the transport has recovered. Runtime state,
+signatures, backups and rollback remain separate from source transfer.
