@@ -1,17 +1,17 @@
 {
-  "source_revision": "e623e9e2fac5cc27f48ed3046e9aa3ff9b1e5536",
+  "source_revision": "db11a442a7ccac8912253f8c3559ce72287f4586",
   "scope": "report_group_review_only",
   "clinical_promotion": false,
   "panels": {
     "lung_13": {
-      "producer_sha256": "f6b8a742ee75026f5aae895071802263ab66d39844aab2712cb3de0d2b9fa1e3",
+      "producer_sha256": "8c6bc190be970bcd5cdf665eabea93a22a9f25071a70ab1f2d9807537b3eea5c",
       "template_sha256": "31a3f5a87744ed3902251b196cdf40960c4eb76cf3712ccd87d7bcd4b87afe1a",
       "cases": [
         {
           "case": "A",
-          "receipt_sha256": "b48dc7589b211ca78dad5f139d9bf0dbb792d2f6ee00177de32b554a0b57868b",
-          "qa_sha256": "e079836b43e2c97c76478e84486f176e89b0a72835191ac0a0ca3edefc893b4d",
-          "docx_sha256": "1ea0e1a2151f60caf07798019773289504a43d257ad8f5ff2db46008c3eee321",
+          "receipt_sha256": "d7423b09b72d0fd8b5305bda6c3e9c270abe837abdec1b025315968bee7cbc35",
+          "qa_sha256": "b6caddb9aeed8b09458f2521a599a7e0aead3fad02b79a7b4952e0b38a47f9bb",
+          "docx_sha256": "3573b2181beda2e5d7223b89aa1abb275e56ccf78c690d82899a54b4fbb9de24",
           "pages": 32,
           "qa_status": "WARN",
           "review_codes": [
@@ -27,9 +27,9 @@
         },
         {
           "case": "B",
-          "receipt_sha256": "d5dc6d9a57c49f462c984c6830957c68797d095478cbf7e517bdc3badffedb8d",
-          "qa_sha256": "4ffbf6591485afa9b72e9b6f0ce1a8992353cc5ce54312a550af3b7e0c9ec483",
-          "docx_sha256": "3063bb4aefda98cffa178340fdb1548aa154e9d4d17d68df08b99cca99133a0d",
+          "receipt_sha256": "8f7df9a865fbe15b87bb2d4b430f114ffd24402f403b57851db716a5337192d3",
+          "qa_sha256": "f9982ad85d6c398186ed454ffdf1bf47a7225e990e77312772fd17ae79f1272d",
+          "docx_sha256": "89962fd3c8a602e19f8980d1e9601809456232c23d0d204e74c66bc640479e52",
           "pages": 35,
           "qa_status": "WARN",
           "review_codes": [
@@ -45,9 +45,9 @@
         },
         {
           "case": "C",
-          "receipt_sha256": "8d2b12a8c6d9ac627c56849f319c51304e05cfb7164719afdef8c7f556301eaa",
-          "qa_sha256": "3843f726b3cf32a0f840ac29b1d918ac8ca176ec9fe9d6d5d652f1dd184eafd9",
-          "docx_sha256": "cff91561f28f0f6c85fd03edec94feeffea89c1f16ae26800a6013746c8c67b7",
+          "receipt_sha256": "615c568e430250dbed2d01ea61e9abeeb39b892e73e71b88c587ac2cd339adf1",
+          "qa_sha256": "201004a144b1484e87e841b25c138b5421eb9b51a6e92c2b51e716002d926637",
+          "docx_sha256": "bab22c037b1fd3ca3189708d8ec490ecc48cb830f1519a04ab824a40ff2082b4",
           "pages": 38,
           "qa_status": "WARN",
           "review_codes": [
@@ -64,14 +64,14 @@
       ]
     },
     "lung_62": {
-      "producer_sha256": "178869908f758e8ef897bc8dd72a14ae5b4706941fa92a2dcb91c5c1bb085f9e",
+      "producer_sha256": "b46650c086fad523787a480861707a428fd6aa789b5258108afbe89dee16e348",
       "template_sha256": "dcaf902f13abdecca75d4f88cb0f508e8a56bde746f901e554454044706c61f9",
       "cases": [
         {
           "case": "A",
-          "receipt_sha256": "0bf3304569b011b171375ddf49f35e2bdf090a35d36ce15241d9c4ce078a8b7b",
-          "qa_sha256": "e3b6df0d8cef70bf5926dc20c4695ff3f1e6d217134c2d248fc1b974833c07b9",
-          "docx_sha256": "dc8d05b1aa210ff15e5f66d96fcca289bd5fb7fb4bb49ce140d2730db693ac9b",
+          "receipt_sha256": "09ffe37eeb5f26f059d34541a5f033badb29f78e6e7dcf1e1a6e9d8e61bf53cd",
+          "qa_sha256": "1369f9a88ca29af2a0e9925cfd3880bbfcb07f72e1f4656ccdeda6d374b716c8",
+          "docx_sha256": "1629a65ef45b45c54c4d3406f47bde64500a747dab0b1901b6bb063b4e35546c",
           "pages": 35,
           "qa_status": "WARN",
           "review_codes": [
@@ -87,9 +87,9 @@
         },
         {
           "case": "B",
-          "receipt_sha256": "be4fcdebb3ec3efb625d4bdcf1405c6b0027f7699280d87354d7b3b4d456acbb",
-          "qa_sha256": "e82456cea151f0e1dee79c6d061869425166d37ab0dfeb2e210788a91ff8138a",
-          "docx_sha256": "fe89015acda9fd1503b816e8dda8dac2d35e31dfc096b27bcea45c43765e0149",
+          "receipt_sha256": "d27e0ae411be95485b1ce700cd9a6ac16f8e46bbc8e2970b294b49821a14ae2a",
+          "qa_sha256": "30d28eed9437cf705ba86efaa214f1c420231e27a06dd5e43bf687eae0b3184a",
+          "docx_sha256": "278c3ffe8c4e2ae7dfde114691e15b15247c677fddb3f1f60b9cc4079369fae1",
           "pages": 43,
           "qa_status": "WARN",
           "review_codes": [
@@ -105,9 +105,9 @@
         },
         {
           "case": "C",
-          "receipt_sha256": "82d7a0dd7105ddadcbe374044c7823541873f1e25e8dd35b0096257ffcf6d9b1",
-          "qa_sha256": "7007397a1dcc26bf09e8968480c173d264091034300ba053573d4692967d4c0d",
-          "docx_sha256": "b0b346e024a8ab9ad1bbb0c032fd57a383760355fa589de57ba86d9e02da3413",
+          "receipt_sha256": "5c9528925e40d10bd54d33174036e50bf47d52addd2dfd18cf40a50b916059f1",
+          "qa_sha256": "ab9857f28bdcd8c3cd894c7a285747ad950a9bbdc88db8620a8f991e047eec86",
+          "docx_sha256": "ed4ab1e1c21248e308a780ada972f53584debcd33656283c8f9d7f462d41cea2",
           "pages": 46,
           "qa_status": "WARN",
           "review_codes": [
@@ -124,14 +124,14 @@
       ]
     },
     "lung_62_pdl1": {
-      "producer_sha256": "47fc8115bf28f45355fbc00afe702eaff6a4ac1a2e0172734b01e8a0a9e49f4e",
+      "producer_sha256": "a0bbaeaea1406c149f15656c435b78e1e3a526941bca81f7c62d835f31fe7e75",
       "template_sha256": "94f3983af19e6afe6c9561f8eab8892334e0ef518e9d5be23ee7dc303b49cee8",
       "cases": [
         {
           "case": "A",
-          "receipt_sha256": "7e35dc2f4a4ac4d661807621b39914bca2edee22fd1b836e43e2f6323c66001d",
-          "qa_sha256": "ed35b703438d1934064e4c7685f2bda753eee13e4dc7714782d79a538984dd6c",
-          "docx_sha256": "5b1ba30e8eb6e9e8f9dff2e0f7fdaf154fd04156cc8031d8556b71d9d4dddba9",
+          "receipt_sha256": "9eb5135b1836a2a48221245fe6bdedbb0428ce89e52b9c88e75182b7f9f96dc3",
+          "qa_sha256": "4cfe364371b8d84cedafd7c3a9db727de96631fdb9a2d0a7aaa893be7e7bca55",
+          "docx_sha256": "6ddd11e27bdb80a1f9467a2b40f826f7af67608e0d5f04cd2e3c79517d5b7c12",
           "pages": 35,
           "qa_status": "WARN",
           "review_codes": [
@@ -147,9 +147,9 @@
         },
         {
           "case": "B",
-          "receipt_sha256": "129229e8c6165603a1a2327b4d951dc4a67226da8be1344efa0eeebe55aed688",
-          "qa_sha256": "6213be0d8a14e04541b2ac98f09aa692cc674b0e101500c4480f09785878c599",
-          "docx_sha256": "b70209da8af01d8a90bd15ea4b43835469eef0dd38daf0dd6ec51d82c3bdabd3",
+          "receipt_sha256": "961fc5f488eff99d783ee751b13922f55e47bb94d2fac97d3e0698baa4035fb4",
+          "qa_sha256": "853e9b4043e9218acfdeb4b2781d9fbfe92b287f13be0f285c5d61668319f4ca",
+          "docx_sha256": "cd15a7645d0c8099c98cd38016ea3c6e0ff87b1279e61db80c4acd9ded54de90",
           "pages": 44,
           "qa_status": "WARN",
           "review_codes": [
@@ -165,9 +165,9 @@
         },
         {
           "case": "C",
-          "receipt_sha256": "b27d4af4e1a98292b0b6a5ebbc90db7e1dbc732e6bab24657244d7976f3d750a",
-          "qa_sha256": "f78fecec51b1431406c3ea600569bbb661e9d2870d3591156d9c2d885ab88b33",
-          "docx_sha256": "d7b79f9297b63c42a1e5d6aee9cf26fb7dd1343e867244b4e9b5f7735dfe1d15",
+          "receipt_sha256": "26da06adf9e4cddf004fdb1dc4ec6bedca8da81637bc21f346e9fdd40d1f0245",
+          "qa_sha256": "1442d5b734025f8b5b4325014249e61a9c96a2c5c68af410124798d9d2252237",
+          "docx_sha256": "321e38b82decd91c684a684e5ab45159730c16865f4f1c42b52661b7eb62e2c5",
           "pages": 47,
           "qa_status": "WARN",
           "review_codes": [
@@ -184,14 +184,14 @@
       ]
     },
     "lung_588": {
-      "producer_sha256": "b6296dfbd7e69e623654c6af16e5203e780289b6175942f3d94e3245480f7311",
+      "producer_sha256": "e7949871c736f356b5fe1d7cccfcb992ccf06f1255f43f565d8602235577281a",
       "template_sha256": "9a1485b677b10522e51fe32543141d69d0a39de90ec68d8264f43128ada8ef85",
       "cases": [
         {
           "case": "A",
-          "receipt_sha256": "115345271f52678d787358b7cf03dda795754d2d5459535174c0b746fd1622fb",
-          "qa_sha256": "3fa0d807d60f2d1adbbeae6ce818e83be272aebfa939e193295d95432587e2c6",
-          "docx_sha256": "74a49b413b8cb0f1267422555a010fefa03ab2a3fad25f981efdb3ea57353a45",
+          "receipt_sha256": "789337bfbac3df6bfa57c7d338b36ffc0ae71e6d35d60a0384257df2e48969be",
+          "qa_sha256": "f6e7d0514378d823197964c70a1b8a57e520f48df878af9b3cdf67462b0bb398",
+          "docx_sha256": "7a8269e5156457e0693a0bcebd7322187809ea7c9a46925e8758e2eabeb8dd33",
           "pages": 57,
           "qa_status": "WARN",
           "review_codes": [
@@ -207,9 +207,9 @@
         },
         {
           "case": "B",
-          "receipt_sha256": "ddd168859cd00dbf5f805e51450ec4db702513a6d6571a526b49151df5488582",
-          "qa_sha256": "4ab6edc86d9307fe0769df908cb35e868aa34602bbbdf5ce0ae146bf86a03916",
-          "docx_sha256": "7c1dadaa001a1fc17832ba4141aab8b767074c74e7c050577dc97c030d3ea67b",
+          "receipt_sha256": "d00002b6220c5843770c1c3a133e0ae94c04ea1405a68a2f874cf330bbc1c87c",
+          "qa_sha256": "435664a02d2f7973b1c939163d845b95e9a06a913fdb3871ecdc344ce146ca06",
+          "docx_sha256": "bd6b4832e480c7936c756b0471a4dd62fa2f3f9de39fb7def20bacf828ea5c32",
           "pages": 65,
           "qa_status": "WARN",
           "review_codes": [
@@ -225,9 +225,9 @@
         },
         {
           "case": "C",
-          "receipt_sha256": "3ade58d4432aaca2a3af7240ab34c61383ec3191d5d3779c45d916b595ee452b",
-          "qa_sha256": "3449d188f188689968914d120d128cc30a7a4ae3fe03334cca3d8ee61eb9425d",
-          "docx_sha256": "36b513e779ebab9b4b4f10fbd6362ef31a97fede81c9e3dbf51d4c649e51b30b",
+          "receipt_sha256": "de409405e92f53bd0a095a4a6dd35c6ddf283d10ccbdc9e670aa2c366ea74b38",
+          "qa_sha256": "bf57afedc8612ff8c8cb8ed83f935d870b76da6aefd82dc89beb6385ea007494",
+          "docx_sha256": "5a4491ab62bfff38dbe284162dde32153d708a176c4c08044cc66c7433fa9f5b",
           "pages": 70,
           "qa_status": "WARN",
           "review_codes": [
