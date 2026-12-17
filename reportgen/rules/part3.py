@@ -86,8 +86,11 @@ def apply_part3_cross_cancer_policy(
         sources = []
         if selected:
             sources = [{**selected, "match": "selected"}]
-        elif history and direct_matches:
-            sources = history.candidates(gene, field, text, direct_matches, row.get("_kb_rows"))
+        elif history:
+            # A title may supply the restricted word. Its identifier, rather
+            # than the title itself, appears in the source workbook cell.
+            anchors = direct_matches or list(citations)
+            sources = history.candidates(gene, field, text, anchors, row.get("_kb_rows"))
         fingerprint = digest(compact(text))
         # A single source can feed both the composed and narrative fields and
         # be encountered in many templates. Keep candidates distinct from proof.

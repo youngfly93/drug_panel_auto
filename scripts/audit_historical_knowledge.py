@@ -24,7 +24,7 @@ from reportgen.core.case_result import file_digest, version_hashes  # noqa: E402
 from reportgen.knowledge.gene_knowledge import GeneKnowledgeProvider  # noqa: E402
 from reportgen.knowledge.history import matched_terms  # noqa: E402
 from reportgen.panels.loader import load_panel_package  # noqa: E402
-from reportgen.rules.part3 import resolve_part3_policy  # noqa: E402
+from reportgen.rules.part3 import _restricted_citations, resolve_part3_policy  # noqa: E402
 
 
 def panel_scopes(root, exempt):
@@ -61,20 +61,27 @@ def inventory(root=ROOT):
     if not provider.history or not provider._crc_column_sources or not provider._drug_full_cache:
         raise ValueError("共享工作簿缺少可读取的肠癌专属列或用药解析，请检查来源和表头")
     candidates = {}
+    lookup = provider.build_reference_lookup()
     for (gene, role), entries in provider.history.entries.items():
         for value, source in entries:
             applicable = []
             terms = set()
+            citations = set()
             for panel, scope in scopes.items():
                 if "terms" not in scope or (scope["genes"] and gene not in scope["genes"]):
                     continue
                 hits = matched_terms(value, scope["terms"])
+                titles = _restricted_citations(value, lookup, scope["terms"])
+                citations.update(titles)
+                for matches in titles.values():
+                    hits.extend(matches)
                 if hits or (source["scope"] == "colorectal" and not scope["colorectal"]):
                     applicable.append(panel)
                     terms.update(hits)
             if applicable:
                 candidates[source["source_id"]] = {
                     **source, "gene": gene, "field": role, "terms": sorted(terms),
+                    "restricted_citations": sorted(citations),
                     "candidate_panels": applicable, "observed_reports": 0, "observed_fields": 0,
                     "observed_panels": [], "rendered_links": 0,
                 }

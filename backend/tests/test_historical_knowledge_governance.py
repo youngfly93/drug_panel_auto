@@ -133,8 +133,13 @@ def test_all_shared_packages_declare_scope_and_inventory_has_no_raw_workbook_tex
     assert data["panels"]["crc_358_msi"] == "colorectal"
     assert data["panels"]["lung_588_pdl1"] == "suppress_unsafe_fields"
     assert data["panels"]["solid_6"] == "suppress_unsafe_fields"
-    baseline = ROOT / "backend/tests/baselines/historical_workbook_20261212.json"
+    baseline = ROOT / "backend/tests/baselines/historical_workbook_20261217.json"
     previous = json.loads(baseline.read_text(encoding="utf-8"))
+    original = json.loads(baseline.with_name("historical_workbook_20261212.json").read_text())
+    assert original["workbook_sha256"] == previous["workbook_sha256"] == data["workbook_sha256"]
+    assert not new_pairs(original, previous), "原有知识风险不得从基线移除"
+    added = new_pairs(previous, original)
+    assert added and all(previous["candidates"][key]["restricted_citations"] for key, _ in added)
     assert not new_pairs(data, previous), "请核对新增的历史知识候选"
     items = list(data["candidates"].values())
     assert items and all(len(it["source_id"]) == 64 and "text" not in it for it in items)

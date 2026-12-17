@@ -120,7 +120,7 @@ python -m py_compile \
     "$tmp_dir/backend/app/services/reportgen_bridge.py"
 (cd "$tmp_dir/frontend" && \
     VITE_DISABLED_PROJECT_TYPES="$VITE_DISABLED_PROJECT_TYPES" \
-    npm install --no-audit --no-fund && \
+    npm ci --no-audit --no-fund && \
     VITE_DISABLED_PROJECT_TYPES="$VITE_DISABLED_PROJECT_TYPES" npm run build)
 rm -rf "$tmp_dir/backend/static"
 mkdir -p "$tmp_dir/backend/static"
@@ -161,7 +161,7 @@ if [ "$SYNC_SIGNATURE_ASSETS" = "1" ]; then
     ssh "$SSH_HOST" "mkdir -p '$STORAGE_DIR/signatures'"
     rsync -az "$SIGNATURE_ASSET_DIR/" "$SSH_HOST:$STORAGE_DIR/signatures/"
     ssh "$SSH_HOST" "set -euo pipefail
-RG_WEB_STORAGE_ROOT='$STORAGE_DIR' '$VENV_DIR/bin/python' \
+PYTHONDONTWRITEBYTECODE=1 RG_WEB_STORAGE_ROOT='$STORAGE_DIR' '$VENV_DIR/bin/python' \
   '$release_dir/scripts/check_signature_registry.py' \
   --config-dir '$release_dir/config' \
   --storage-root '$STORAGE_DIR'
