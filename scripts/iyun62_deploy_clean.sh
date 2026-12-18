@@ -230,6 +230,13 @@ if [ "$UPLOAD_CLOUDFLARED_SCRIPTS" = "1" ]; then
     ssh "$SSH_HOST" "set -euo pipefail
 chmod 700 '$RUNTIME_DIR/start_panel_cloudflared.sh.next' \
   '$RUNTIME_DIR/watchdog_panel_cloudflared.sh.next'
+if [ -f '$RUNTIME_DIR/start_panel_cloudflared_standby.sh' ] && \
+   [ -f '$RUNTIME_DIR/watchdog_panel_cloudflared_standby.sh' ]; then
+    install -m 700 '$RUNTIME_DIR/watchdog_panel_cloudflared.sh.next' \
+      '$RUNTIME_DIR/watchdog_panel_cloudflared_standby.sh.next'
+    mv -f '$RUNTIME_DIR/watchdog_panel_cloudflared_standby.sh.next' \
+      '$RUNTIME_DIR/watchdog_panel_cloudflared_standby.sh'
+fi
 mv -f '$RUNTIME_DIR/start_panel_cloudflared.sh.next' \
   '$RUNTIME_DIR/start_panel_cloudflared.sh'
 mv -f '$RUNTIME_DIR/watchdog_panel_cloudflared.sh.next' \

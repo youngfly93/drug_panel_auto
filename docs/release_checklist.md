@@ -270,6 +270,25 @@ The liveness endpoint must remain anonymous and storage-free. Business and
 operational endpoints, including `/api/v1/tasks/stats`, must continue to require
 authentication and must not be reused as deployment probes.
 
+When the public site fails but the origin is healthy, check the public page,
+the two local tunnel metrics and the TCP acknowledgements separately. On
+iyun129, the HTTP/2 watchdog uses `ss -HntiOp '( dport = :7844 )'` for its own
+connector PID. Cloudflared may still report edge connections when all of
+them have stopped acknowledging outstanding traffic. The watchdog requires
+two complete samples three seconds apart with at least 60 seconds of silence,
+pending data and retransmission backoff on every established edge. A single
+healthy edge, missing TCP details or an incomplete sample prevents a stall
+restart. The original zero-connection recovery remains independent.
+
+The installed names `watchdog_panel_cloudflared.sh` and
+`watchdog_panel_cloudflared_standby.sh` select independent launchers, PID
+files, metrics ports (20242 and 20243) and logs. Keep their cron entries
+staggered. A shared lock serializes recovery, and each connector has a
+three-minute cooldown for repeated stalls. Keep a copy of the previous
+watchdogs before changing them. Verify both log streams and test the public
+login page from a separate network after recovery. A client-side TLS timeout
+alone must never trigger a tunnel restart.
+
 Then run one report-generation smoke check on the server:
 
 ```bash
