@@ -484,15 +484,78 @@ def _number_bibliography(doc):
         para.paragraph_format.first_line_indent = Pt(0)
 
 
+def _apply_span(p, start, end, style):
+    """Style only the designated text, including after Word splits runs."""
+    offset = 0
+    for run in p.runs:
+        text = run.text
+        left, right = max(0, start - offset), min(len(text), end - offset)
+        offset += len(text)
+        if left >= right:
+            continue
+        if left == 0 and right == len(text):
+            style(run)
+            continue
+        for part, marked in ((text[:left], False), (text[left:right], True), (text[right:], False)):
+            if part:
+                fragment = Run(deepcopy(run._r), p)
+                run._r.addprevious(fragment._r)
+                fragment.text = part
+                if marked:
+                    style(fragment)
+        p._p.remove(run._r)
+
+
+def _chemo_table_style(doc):
+    from docx.shared import RGBColor
+
+    def conclusion(run):
+        run.font.color.rgb = RGBColor.from_string("0000FF")
+
+    def exponent(run):
+        run.font.superscript = True
+
+    for table in doc.tables:
+        rows = table._tbl.findall(qn("w:tr"))
+        if len(rows) < 2:
+            continue
+        header = re.sub(r"\s+", "", _text(rows[0]))
+        if "检测位点等级检测结果用药提示" in header:
+            for node in rows[-1].iter(qn("w:p")):
+                p = Paragraph(node, table)
+                start = p.text.find("提示您在接受")
+                if start >= 0 and p.text.startswith("结果解析"):
+                    _apply_span(p, start, len(p.text), conclusion)
+        elif header == "化疗方案用法用量":
+            for row in rows[1:]:
+                for node in row.iter(qn("w:p")):
+                    p = Paragraph(node, table)
+                    for match in re.finditer(r"(?<=m)2(?=[.·)）])", p.text):
+                        _apply_span(p, *match.span(), exponent)
+        elif header.startswith("化疗药物检测基因有效性预测"):
+            names = [row.find(qn("w:tc")) for row in rows[1:]]
+            # 4.2 的方案有英文缩写，4.1 药物评估表仍使用原样式。
+            if not any(re.match(r"^[A-Z]+[（(]", _text(c).strip()) for c in names if c is not None):
+                continue
+            for cell in names:
+                if cell is None:
+                    continue
+                combined = bool(re.search(r"[+＋]", _text(cell)))
+                for run in cell.iter(qn("w:r")):
+                    Run(run, table).bold = combined
+
+
 def _feedback_layout(doc):
     """Restore the 12-17 display after office's numbering and character-style changes."""
     from docx.shared import RGBColor
 
+    _chemo_table_style(doc)
     paragraphs = doc.paragraphs
     note = next(
         (p for p in paragraphs if p.text.strip().startswith("*详细的化疗基因")), None
     )
     in_part3 = False
+    has_drug_text = False
     for p in paragraphs:
         text = p.text.strip()
         if text.startswith("化疗药物小结："):
@@ -505,6 +568,9 @@ def _feedback_layout(doc):
             value = p.add_run("：" + rest)
             value.bold = False
             value.font.size = Pt(11)
+            for segment in (run, value):
+                segment.font.name = "微软雅黑"
+                segment._r.rPr.rFonts.set(qn("w:eastAsia"), "微软雅黑")
         if note is not None and text.startswith("4.2 ") and "化疗药物" in text:
             prev = p._p.getprevious()
             if (
@@ -531,6 +597,11 @@ def _feedback_layout(doc):
             in_part3 = False
         if not in_part3:
             continue
+        if text == "药物疗效临床解析：":
+            has_drug_text = True
+        if text.startswith("3. 阅读说明") and has_drug_text:
+            # 有完整的药物解析时，阅读说明另起一页。仅含缺项提示的短稿保持紧凑。
+            p.paragraph_format.page_break_before = True
         if text.startswith(("3. 阅读说明", "3.1 文中", "3.2 文中")):
             p.paragraph_format.first_line_indent = Pt(0)
             p.paragraph_format.left_indent = Pt(0)

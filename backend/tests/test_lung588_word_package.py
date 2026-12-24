@@ -309,3 +309,40 @@ def test_feedback_priority_is_by_site_not_by_gene(monkeypatch):
     _add_summary_rows(data, base_path=".", brand_display={})
     for key in ("targeted_summary_rows", "gene_knowledge_sections", "variants_2_1"):
         assert [r["cHGVS"] for r in data.get_table(key)] == ["c.2A>G", "c.1A>G"]
+
+
+def test_feedback_chemo_emphasis_and_reading_break_are_scoped():
+    from reportgen.core.processors.lung_final import _feedback_layout
+
+    doc = Document()
+    summary = doc.add_table(rows=3, cols=1)
+    summary.cell(0, 0).text = "化疗药物检测基因有效性预测"
+    summary.cell(1, 0).paragraphs[0].add_run("示例甲").bold = True
+    summary.cell(2, 0).text = "AB（示例甲+示例乙）"
+    detail = doc.add_table(rows=2, cols=1)
+    detail.cell(0, 0).text = "检测位点等级检测结果用药提示"
+    body = detail.cell(1, 0).paragraphs[0]
+    body.add_run("结果解析：简介。提示您")
+    body.add_run("在接受示例甲治疗时，示例结论。")
+    dosing = doc.add_table(rows=2, cols=1)
+    dosing.cell(0, 0).text = "化疗方案用法用量"
+    units = dosing.cell(1, 0).paragraphs[0]
+    units.add_run("示例2 mg/(m")
+    units.add_run("2.d) 和 mg/(m2.d)")
+    doc.add_paragraph("第三部分：基因变异及相应靶向/免疫药物解析")
+    doc.add_paragraph("药物疗效临床解析：")
+    doc.add_paragraph("示例内容")
+    doc.add_paragraph("潜在负相关靶向/免疫药物解析")
+    doc.add_paragraph("无。")
+    reading = doc.add_paragraph("3. 阅读说明")
+    for _ in range(2):
+        _feedback_layout(doc)
+        assert not summary.cell(1, 0).paragraphs[0].runs[0].bold
+        assert summary.cell(2, 0).paragraphs[0].runs[0].bold
+        assert body.text == "结果解析：简介。提示您在接受示例甲治疗时，示例结论。"
+        assert "".join(r.text for r in body.runs if str(r.font.color.rgb) == "0000FF") == (
+            "提示您在接受示例甲治疗时，示例结论。"
+        )
+        assert units.text == "示例2 mg/(m2.d) 和 mg/(m2.d)"
+        assert [r.text for r in units.runs if r.font.superscript] == ["2", "2"]
+        assert reading.paragraph_format.page_break_before

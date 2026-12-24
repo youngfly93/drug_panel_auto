@@ -1,8 +1,8 @@
 schema_version: "1.0"
 panel_id: "lung_588_pdl1"
 rule_id: "style"
-version: "0.2.3"
-updated: "2026-12-12"
+version: "0.2.4"
+updated: "2026-12-24"
 status: "draft"
 description: "Lung588 DOCX style tokens."
 
@@ -68,6 +68,7 @@ style:
       - "4.3 临床常用化疗药物评估及解析"
       - "5. 检测结果说明"
       - "第三部分：基因变异及相应靶向/免疫药物解析"
+      - "靶向药物/免疫用药提示解析"
       - "第四部分：附录"
       - "1. 常见问题解答"
       - "3. 癌症相关信号通路"
