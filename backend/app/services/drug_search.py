@@ -155,3 +155,23 @@ def report_matches(db, panel, data):
         for row in approved(db, panel, diagnosis, {q["gene"] for q in queries})
         if row["dx_verified"] and match(row, queries) == "exact"
     ]
+
+
+def web_drug_matches(panel_id, data):
+    """Worker and preview use the same projection, without a process-local cache."""
+    from pathlib import Path
+
+    from sqlalchemy import inspect
+
+    from app.database import SessionLocal, engine
+    from app.models import DrugCandidate
+
+    # The bridge can also be used for offline work before the Web app is initialized.
+    if engine.url.get_backend_name() == "sqlite":
+        name = engine.url.database
+        if name and name != ":memory:" and not Path(name).exists():
+            return []
+    if not inspect(engine).has_table(DrugCandidate.__tablename__):
+        return []
+    with SessionLocal() as db:
+        return report_matches(db, panel_id, data)

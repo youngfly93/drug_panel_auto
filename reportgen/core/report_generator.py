@@ -488,6 +488,7 @@ class ReportGenerator:
             template_dir: 模板目录
             log_file: 日志文件路径
         """
+        self.reviewed_drug_provider = None
         self.config_dir = config_dir
         self.template_dir = template_dir
         self.log_level = log_level
@@ -705,6 +706,8 @@ class ReportGenerator:
             output_file=state.final_output, qa_report=state.qa_report,
             warnings=data.validation_errors,
         )
+        if matches := data.get_table("reviewed_drug_matches"):
+            summary["reviewed_drug_matches"] = matches
         summary["case_result"] = state.case_result.receipt
         return summary
 
@@ -1181,6 +1184,14 @@ class ReportGenerator:
                 stage.metrics["part3_report_group_applied"] = apply_report_group_part3(
                     state.report_data, group_part3,
                 )
+        from reportgen.rules.reviewed_history import bind_history
+
+        bind_history(
+            state.report_data, getattr(state.panel_package, "panel_id", None),
+            getattr(self, "reviewed_drug_provider", None), policy=part3_policy,
+            isolate=state.isolate_historical_knowledge,
+            allow_word=(state.template_identity or {}).get("template_id") == "lung_588_pdl1_final_v2",
+        )
         suppression = apply_part3_cross_cancer_policy(
             state.report_data,
             part3_policy,

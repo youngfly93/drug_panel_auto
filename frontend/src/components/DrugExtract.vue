@@ -40,7 +40,7 @@
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import type { DrugRecord } from '@/api/drugLibrary'
-import { copyDrugs, drugContent, loci } from '@/utils/drugCopy'
+import { copyDrugs, drugContent, loci } from '../utils/drugCopy'
 const props = defineProps<{ row: DrugRecord; copy?: boolean }>()
 const status: Record<string, string> = { pending: '待审核', approved: '审核通过', rejected: '已驳回', revoked: '已撤销' }
 const manual = ref(false)

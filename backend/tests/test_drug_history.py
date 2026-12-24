@@ -170,3 +170,105 @@ def test_search_requires_every_locus_and_governance(client):
     project = lookup("EGFR NM_005228.5 c.2582T>A p.L861Q")[0]
     assert project["source"] == "项目规则" and project["notice"] and project["blocks"]
     assert not lookup("EGFR NM_005228.5 c.2582T>A p.L861Q", "小细胞肺癌")
+
+
+def test_report_integration_preserves_evidence_and_revocation(client):
+    from copy import deepcopy
+
+    from reportgen.core.case_result import fingerprint
+    from reportgen.models.report_data import ReportData
+    from reportgen.rules.reviewed_history import bind_history
+
+    from app.services.drug_search import report_matches
+
+    http, actor, factory = client
+    actor.role = "knowledge_manager"
+    upload(http, word())
+    item = http.get(ROOT + "/queue", params=PARAMS).json()["items"][0]
+    active = review(http, item, "approved").json()
+    var = {
+        "gene": "DEMO",
+        "transcript": "NM_000001.2",
+        "cHGVS": "c.1A>G",
+        "pHGVS": "p.K1R",
+        "benefit_drugs": "示例甲（A）",
+        "caution_drugs": "示例乙（C）",
+    }
+    data = ReportData(
+        context={"clinical_diagnosis": "肺腺癌", "variants": [var], "drug_related_count": 1}
+    )
+
+    def prepare(source=data, panel=PANEL, isolated=False):
+        copy = deepcopy(source)
+        with factory() as db:
+            bind_history(
+                copy,
+                panel,
+                lambda p, d: report_matches(db, p, d),
+                policy={"enabled": True},
+                isolate=isolated,
+                allow_word=True,
+            )
+        return copy
+
+    current = prepare()
+    assert current.get_table("reviewed_drug_matches")[0]["id"] == item["id"]
+    assert current.get_field("drug_related_count") == 1
+    assert current.get_table("variants") == [var]
+    assert not prepare(panel="lung_588").get_table("reviewed_drug_matches")
+    assert not prepare(isolated=True).get_table("reviewed_drug_matches")
+    for field, value in [
+        ("clinical_diagnosis", "肺鳞癌"),
+        ("diagnosis_review", {"state": "conflict"}),
+        ("variants", [{**var, "transcript": "NM_000001.1"}]),
+        ("variants", [{**var, "pHGVS": ""}]),
+    ]:
+        other = deepcopy(data)
+        other.set_field(field, value)
+        assert not prepare(other).get_table("reviewed_drug_matches")
+    review(http, active, "revoked")
+    assert not prepare().get_table("reviewed_drug_matches")
+    assert fingerprint(current.context) != fingerprint(prepare().context)
+
+
+def test_word_fills_only_aligned_placeholder_and_isolates_foreign_text():
+    from reportgen.models.report_data import ReportData
+    from reportgen.rules.reviewed_history import bind_history
+
+    row = {
+        "id": "example",
+        "panel_id": PANEL,
+        "gene": "DEMO",
+        "dx_verified": True,
+        "status": "approved",
+        "benefit": "示例甲（A）",
+        "caution": "",
+        "loci": [{"transcript": "NM_000001.2", "c": "c.1A>G", "p": "p.K1R"}],
+        "blocks": [{"drug": "示例甲", "relation": "关联说明", "clinical": "解析正文"}],
+    }
+
+    def run(drug="示例甲（A）", title="【待报告组审】", terms=None):
+        v = {
+            "gene": "DEMO",
+            "transcript": "NM_000001.2",
+            "cHGVS": "c.1A>G",
+            "pHGVS": "p.K1R",
+            "benefit_drugs": drug,
+        }
+        data = ReportData(
+            context={"variants": [v], "drug_analysis_sections": [dict(v, drug_name=title)]}
+        )
+        bind_history(
+            data,
+            PANEL,
+            lambda p, d: [row],
+            policy={"cross_cancer_residual_scan": {"terms": terms}},
+            isolate=False,
+            allow_word=True,
+        )
+        return data
+
+    assert run().get_table("drug_benefit_sections")[0]["clinical"] == "解析正文"
+    assert not run("示例甲（C）").get_table("reviewed_drug_matches")[0]["in_word"]
+    assert not run(title="已有证据").get_table("reviewed_drug_matches")[0]["in_word"]
+    assert not run(terms=["解析正文"]).get_table("reviewed_drug_matches")

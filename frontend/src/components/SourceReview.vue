@@ -1,4 +1,11 @@
 <template>
+  <details v-if="summary.reviewed_drug_matches?.length" class="source-alert">
+    <summary>已审核历史药物资料 · {{ summary.reviewed_drug_matches.length }} 组</summary>
+    <p>已核对项目、诊断和整组位点。涉及本例的用药适用性仍需报告组复核。</p>
+    <DrugExtract v-for="row in summary.reviewed_drug_matches" :key="row.id" :row="row" copy>
+      <span>{{ row.in_word ? '匹配现有药物，补入解析' : '仅供复核，未改变报告结论' }}</span>
+    </DrugExtract>
+  </details>
   <section v-if="diagnosis && diagnosis.state !== 'consistent'" class="source-alert" role="alert">
     <strong>{{ diagnosis.state === 'missing' ? '临床诊断未填写' : '临床诊断来源不一致' }}</strong>
     <div>临床信息「{{ diagnosis.clinical || '未填写' }}」</div>
@@ -67,6 +74,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import DrugExtract from './DrugExtract.vue'
 import type { ReportSummary } from '@/api/report'
 
 const props = defineProps<{ summary: ReportSummary }>()

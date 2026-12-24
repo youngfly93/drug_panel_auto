@@ -75,11 +75,15 @@ class ReportGenBridge:
     @property
     def generator(self) -> ReportGenerator:
         if self._generator is None:
-            self._generator = ReportGenerator(
+            from app.services.drug_search import web_drug_matches
+
+            generator = ReportGenerator(
                 config_dir=self.config_dir,
                 template_dir=self.template_dir,
                 log_level="WARNING",
             )
+            generator.reviewed_drug_provider = web_drug_matches
+            self._generator = generator
         return self._generator
 
     @property

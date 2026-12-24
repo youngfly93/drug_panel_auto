@@ -188,6 +188,7 @@ export interface VisualRenderResult {
 }
 
 export interface ReportSummary {
+  reviewed_drug_matches?: Array<import('./drugLibrary').DrugRecord & { in_word: boolean }>
   diagnosis_review?: {
     state: 'consistent' | 'conflict' | 'missing'
     clinical: string

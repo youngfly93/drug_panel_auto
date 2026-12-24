@@ -1910,6 +1910,18 @@ def get_report_summary(task_id: str, db: Session = Depends(get_db)):
             status_code=500,
             detail=f"报告结果摘要读取失败: {exc}",
         ) from exc
+    if isinstance(payload, dict) and payload.get("reviewed_drug_matches"):
+        from app.models import DrugCandidate
+
+        matches = payload["reviewed_drug_matches"]
+        active = {
+            (item.id, item.version)
+            for item in db.query(DrugCandidate)
+            .filter(DrugCandidate.id.in_([r["id"] for r in matches]), DrugCandidate.status == "approved")
+        }
+        payload["reviewed_drug_matches"] = [
+            r for r in matches if (r["id"], r["version"]) in active
+        ]
     return ApiResponse(data=payload)
 
 
