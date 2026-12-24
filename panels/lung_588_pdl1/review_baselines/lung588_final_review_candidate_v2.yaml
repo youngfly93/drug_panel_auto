@@ -62,6 +62,8 @@ gene_list:
   header: "Gene List for MLseq (n=588)"
   count: 588
   ordered_sha256: "f9e6be05c954a4d3df97f031d453fe1f58ea0689290b11de3c173f4a0edf08f1"
+  # 修改稿表格逐格取值。保留上面的标准名校验，另核对终版显示的大小写。
+  display_ordered_sha256: "31d1bb661d2fef7b0a98353ef5a447850e5dec09683e307a03e05d650ac20246"
 
 fixed_content_policy:
   status: "retained_for_report_group_review_only"

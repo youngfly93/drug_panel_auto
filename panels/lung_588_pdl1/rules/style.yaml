@@ -1,7 +1,7 @@
 schema_version: "1.0"
 panel_id: "lung_588_pdl1"
 rule_id: "style"
-version: "0.2.5"
+version: "0.2.6"
 updated: "2026-12-24"
 status: "draft"
 description: "Lung588 DOCX style tokens."
@@ -41,6 +41,15 @@ style:
     row_height_rule: "exact"
     header_font_size: 14
     body_font_size: 10.5
+    by_template:
+      lung_588_pdl1_final_v2:
+        # 12 月 17 日修改稿中的基因清单。仅调整印刷标签，不改变匹配用的基因名。
+        display_labels:
+          C8ORF34: C8orf34
+        row_height_rule: at_least
+        row_height_cm: 0.88
+        row_heights_twips:
+          73: 474
   toc:
     font_name: "微软雅黑"
     section_font_color: "00C4D8"

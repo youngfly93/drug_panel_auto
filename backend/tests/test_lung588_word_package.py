@@ -367,3 +367,95 @@ def test_feedback_gene_list_keeps_reviewed_type_size_in_compact_rows(tmp_path):
     assert result.cell(1, 0).paragraphs[0].runs[0].font.size.pt == 10.5
     assert result.rows[1].height_rule == WD_ROW_HEIGHT_RULE.EXACTLY
     assert result.rows[1].height.cm <= 0.73
+
+
+def test_feedback_immune_hit_and_unverified_cnv_have_independent_colors(tmp_path):
+    doc = Document()
+    table = doc.add_table(rows=2, cols=3)
+    for column, heading in enumerate(("基因", "检测结果", "临床解读")):
+        table.cell(0, column).text = heading
+    para = table.cell(1, 1).paragraphs[0]
+    para.add_run("DEMO：c.1")
+    para.add_run("A>G，p.K1R\nCNV未提供，无法判定，待复核")
+    path = tmp_path / "mixed.docx"
+    doc.save(path)
+    TemplateRenderer(log_level="ERROR")._restore_clinical_result_table_style(
+        str(path), {"targeted_summary_rows": []}
+    )
+    actual = Document(path).tables[0].cell(1, 1).paragraphs[0]
+    assert actual.text == para.text
+    assert "".join(r.text for r in actual.runs if str(r.font.color.rgb) == "FF0000") == (
+        "DEMO：c.1A>G，p.K1R"
+    )
+    assert str(actual.runs[-1].font.color.rgb) == "000000"
+
+
+def test_feedback_conditions_are_linked_to_each_table_and_qa_detects_loss():
+    from reportgen.core.processors.lung_final import (
+        _place_drug_notes,
+        check_drug_notes,
+        drug_table_context,
+    )
+
+    notice = "【疾病范围/分期未提供；伴随诊断状态未明确】"
+    raw = "示例甲（A）\n" + notice + "\n【待报告组审】"
+    source = dict(gene="DEMO", variant_site="c.1A>G,\np.K1R", benefit_drugs=raw)
+    second = dict(gene="DEMO", locus="c.2A>G", caution_drugs="示例乙（C）\n" + notice)
+    context = {"targeted_summary_rows": [source], "variants_2_1": [source, second]}
+    rendered = drug_table_context(context)
+    assert rendered["targeted_drug_tips"][0]["benefit_drugs"] == "示例甲（A）\n【待报告组审】"
+    assert rendered["variants_2_1"][1]["caution_drugs"] == "示例乙（C）"
+    assert source["benefit_drugs"] == raw and notice in second["caution_drugs"]
+    doc = Document()
+    for heading in ("基因突变位点潜在获益靶向药物", "基因名称基因突变信息靶向药物信息"):
+        doc.add_table(rows=2, cols=1).cell(0, 0).text = heading
+    _place_drug_notes(doc, context)
+    assert check_drug_notes(doc, context) == {"status": "PASS", "verified": 2, "expected": 2}
+    assert all("DEMO c.1A>G,p.K1R" in p.text and notice in p.text for p in doc.paragraphs)
+    assert "c.2A>G" not in doc.paragraphs[0].text and "c.2A>G" in doc.paragraphs[1].text
+    doc.paragraphs[0].text = doc.paragraphs[1].text
+    assert check_drug_notes(doc, context)["status"] == "FAIL"
+    doc.paragraphs[1].clear()
+    assert check_drug_notes(doc, context)["verified"] == 0
+
+
+def test_feedback_gene_labels_match_reference_without_changing_canonical_list(tmp_path):
+    from reportgen.core.processors.docx import _style_gene_list
+    from reportgen.core.review_candidate_contract import _check_gene_list
+
+    panel = ROOT / "panels" / PANEL
+    cfg = yaml.safe_load((panel / "rules/style.yaml").read_text())["style"]
+    baseline = panel / "review_baselines/lung588_final_review_candidate_v2.yaml"
+    contract = yaml.safe_load(baseline.read_text())["gene_list"]
+    original = Document(TEMPLATE)
+    table = next(t for t in original.tables if contract["header"] in t.cell(0, 0).text)
+    doc = Document()
+    doc._element.body.insert(0, table._tbl)
+    doc.add_paragraph("C8ORF34")
+    path = tmp_path / "labels.docx"
+    doc.save(path)
+    ctx = SimpleNamespace(
+        output_path=str(path), template_path=TEMPLATE,
+        template_context={"panel_style": cfg}, renderer=TemplateRenderer(log_level="ERROR")
+    )
+    checks = {}
+
+    def record(name, passed, **_):
+        checks[name] = passed
+
+    _check_gene_list(record, doc, contract, "TEMPLATE")
+    assert all(checks.values())
+    _style_gene_list(ctx)
+    result = Document(path)
+    _check_gene_list(record, result, contract, "OUTPUT")
+    assert checks["OUTPUT_GENE_LIST_DISPLAY_SHA256"] and all(checks.values())
+    assert result.paragraphs[0].text == "C8ORF34"
+    assert result.tables[0].rows[1].height_rule == WD_ROW_HEIGHT_RULE.AT_LEAST
+    assert result.tables[0].rows[73].height.twips == 474
+    label = next(t for t in result.tables[0]._tbl.iter(qn("w:t")) if t.text == "C8orf34")
+    label.text = "C8ORF34"
+    _check_gene_list(record, result, contract, "OUTPUT")
+    assert not checks["OUTPUT_GENE_LIST_DISPLAY_SHA256"] and checks["OUTPUT_GENE_LIST_SHA256"]
+    label.text = "OTHER"
+    _check_gene_list(record, result, contract, "OUTPUT")
+    assert not checks["OUTPUT_GENE_LIST_SHA256"]

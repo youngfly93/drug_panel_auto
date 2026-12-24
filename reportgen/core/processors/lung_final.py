@@ -287,6 +287,103 @@ def _cover_fields(doc):
             yield p, label + "：", value.strip()
 
 
+_DRUG_TABLES = (
+    ("targeted_summary_rows", "targeted_drug_tips", "基因突变位点潜在获益靶向药物"),
+    ("variants_2_1", "variants_2_1", "基因名称基因突变信息靶向药物信息"),
+)
+_CONTEXT_SUFFIX = re.compile(r"\n(【[^【】\n\r]+(?:未明确|未提供)】)(?=\n|$)")
+
+
+def _drug_rows_and_notes(rows):
+    """Only detach clinical conditions with an unambiguous site. Keep review markers."""
+    visible = []
+    notes = {}
+    for source in rows:
+        row = dict(source)
+        visible.append(row)
+        gene = str(row.get("gene") or "").strip()
+        site = re.sub(r"\s+", "", row.get("variant_site") or row.get("locus") or "")
+        if not gene or not site or site in ("--", "-", "未见突变"):
+            continue
+        for field in ("benefit_drugs", "caution_drugs"):
+            value = row.get(field)
+            if not isinstance(value, str):
+                continue
+            matches = _CONTEXT_SUFFIX.findall(value)
+            if not matches:
+                continue
+            row[field] = _CONTEXT_SUFFIX.sub("", value)
+            for notice in matches:
+                notes.setdefault(notice, {})[f"{gene} {site}"] = None
+    return visible, [
+        "用药条件待核对　" + "、".join(sites) + "　" + notice for notice, sites in notes.items()
+    ]
+
+
+def drug_table_context(context):
+    result = dict(context)
+    for source, loop, _ in _DRUG_TABLES:
+        if source in context:
+            result[loop], _notes = _drug_rows_and_notes(context[source] or [])
+    return result
+
+
+def _drug_note_targets(doc, context):
+    for source, _, header in _DRUG_TABLES:
+        _, notes = _drug_rows_and_notes(context.get(source) or [])
+        if not notes:
+            continue
+        tables = [
+            table for table in doc.tables
+            if table.rows and re.sub(r"\s+", "", _text(table.rows[0]._tr)).startswith(header)
+        ]
+        yield tables[0] if len(tables) == 1 else None, notes
+
+
+def _place_drug_notes(doc, context):
+    for table, notes in _drug_note_targets(doc, context):
+        if table is None:
+            raise ValueError("无法定位用药条件提示所对应的表格")
+        anchor = table._tbl
+        for p in table.rows[-1]._tr.iter(qn("w:p")):
+            Paragraph(p, table).paragraph_format.keep_with_next = True
+        for i, text in enumerate(notes):
+            paragraph = doc.add_paragraph()
+            anchor.addnext(paragraph._p)
+            anchor = paragraph._p
+            fmt = paragraph.paragraph_format
+            fmt.keep_with_next = i < len(notes) - 1
+            fmt.keep_together = True
+            fmt.space_before = Pt(3)
+            fmt.space_after = Pt(3)
+            run = paragraph.add_run(text)
+            run.font.size = Pt(9)
+            run.bold = True
+
+
+def check_drug_notes(doc, context):
+    """A misplaced or lost condition must block the report even after Word field refresh."""
+    def compact(text):
+        return re.sub(r"\s+", "", text)
+
+    expected = verified = 0
+    for table, notes in _drug_note_targets(doc, context):
+        expected += len(notes)
+        if table is None:
+            continue
+        node = table._tbl.getnext()
+        for note in notes:
+            if node is None or node.tag != qn("w:p") or compact(_text(node)) != compact(note):
+                break
+            verified += 1
+            node = node.getnext()
+    return {
+        "status": "PASS" if verified == expected else "FAIL",
+        "expected": expected,
+        "verified": verified,
+    }
+
+
 def prepare_layout(doc, context):
     clean_pdl1_boxes(doc)
     for p in doc.paragraphs:
@@ -294,6 +391,7 @@ def prepare_layout(doc, context):
             p.paragraph_format.page_break_before = True
             p.paragraph_format.keep_with_next = True
     remove_repeated_drugs(doc, context)
+    _place_drug_notes(doc, context)
     # Fixed tab stops, rather than spaces proportional to the length of a name.
     for p, label, value in _cover_fields(doc):
         fmt = p.paragraph_format
@@ -504,6 +602,23 @@ def _apply_span(p, start, end, style):
                 if marked:
                     style(fragment)
         p._p.remove(run._r)
+
+
+def color_immune_result(cell, is_detected, color):
+    """A sequence hit and pending copy-number evidence can share a single Word run."""
+    from docx.shared import RGBColor
+
+    def mark(run):
+        run.font.color.rgb = color
+
+    for p in cell.paragraphs:
+        for run in p.runs:
+            run.font.color.rgb = RGBColor(0, 0, 0)
+            run.font.underline = False
+        for line in re.finditer(r"[^\r\n]+", p.text):
+            text = line.group()
+            if is_detected(text) and not any(s in text for s in ("待复核", "无法判定", "未提供", "未见")):
+                _apply_span(p, *line.span(), mark)
 
 
 def _chemo_table_style(doc):

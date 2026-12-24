@@ -220,8 +220,21 @@ def _remove_configured_page_breaks(
         )
 
 
+def _style_gene_list(ctx: ProcessorContext) -> None:
+    from pathlib import Path
+
+    context = ctx.template_context
+    panel = context.get("panel_style") or {}
+    style = panel.get("gene_list_table") or {}
+    by_template = style.get("by_template") or {}
+    if by_template:
+        overrides = by_template.get(Path(ctx.template_path).stem) or {}
+        context = {**context, "panel_style": {**panel, "gene_list_table": {**style, **overrides}}}
+    ctx.renderer._compact_gene_list_tables(ctx.output_path, context)
+
+
 def _run_gene_list_and_qc(ctx: ProcessorContext) -> None:
-    ctx.renderer._compact_gene_list_tables(ctx.output_path, ctx.template_context)
+    _style_gene_list(ctx)
     ctx.renderer._normalize_quality_control_tables(ctx.output_path)
 
 
@@ -331,7 +344,7 @@ def _run_final_refresh_cleanup(ctx: ProcessorContext) -> None:
         ("第三部分：基因变异及相应靶向/免疫药物解析",),
     )
     ctx.renderer._remove_standalone_page_breaks_before_pathway_tables(ctx.output_path)
-    ctx.renderer._compact_gene_list_tables(ctx.output_path, ctx.template_context)
+    _style_gene_list(ctx)
     ctx.renderer._normalize_quality_control_tables(ctx.output_path)
     ctx.renderer._optimize_variant_table_layout(ctx.output_path)
     ctx.renderer._cleanup_trailing_blank_page(ctx.output_path)
