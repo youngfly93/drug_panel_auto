@@ -4,8 +4,9 @@ import csv
 import io
 import re
 
-from app.services import knowledge_service as catalog
 from reportgen.rules.lung_final import load_report_group_part3
+
+from app.services import knowledge_service as catalog
 
 COLUMNS = {
     "layer": "资料类型",

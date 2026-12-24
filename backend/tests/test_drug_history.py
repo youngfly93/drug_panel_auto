@@ -1,0 +1,145 @@
+import io
+
+import pytest
+from docx import Document
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+
+from app.api.router import api_router
+from app.database import Base, get_db
+from app.dependencies import get_current_user
+from app.models import AuditLog, DrugCandidate, DrugSource, User
+from app.services.drug_extract import extract
+
+PANEL = "lung_588_pdl1"
+PARAMS = {"panel_id": PANEL, "diagnosis": "肺腺癌"}
+ROOT = "/api/v1/knowledge/drugs"
+
+
+def word(drug="示例甲（A）", *, grouped=False, extra="", dx="肺腺癌", transcript="NM_000001.2"):
+    doc = Document()
+    info = doc.add_table(rows=1, cols=4)
+    for c, value in zip(info.rows[0].cells, ["姓名：", "模拟姓名甲", "临床诊断：", dx]):
+        c.text = value
+    table = doc.add_table(rows=1, cols=5)
+    for c, v in zip(
+        table.rows[0].cells, ["基因", "转录本号", "突变位点", "潜在获益靶向药物", "可能耐药药物"]
+    ):
+        c.text = v
+    for c, v in zip(
+        table.add_row().cells, ["DEMO", transcript, "c.1A>G，p.K1R", drug, "示例乙（C）"]
+    ):
+        c.text = v
+    heading = "DEMO：c.1A>G，p.K1R"
+    if grouped:
+        table.add_row().cells[2].text = "c.2A>C,p.K2T"
+        for j in [0, 1, 3, 4]:
+            table.cell(1, j).merge(table.cell(2, j))
+        heading += "&DEMO：c.2A>C，p.K2T"
+    for v in [
+        "DEMO：c.1A>G，p.K1R；10%",
+        "基因变异解析：",
+        "模拟变异解析。",
+        heading + "突变相应靶向药物",
+        "示例甲",
+        "基因变异与药物关联分析：",
+        "模拟关联。" + extra,
+        "药物疗效临床解析：",
+        "模拟解析[12345678]。",
+        "阅读说明",
+        "此段不导入",
+    ]:
+        doc.add_paragraph(v)
+    raw = io.BytesIO()
+    doc.save(raw)
+    return raw.getvalue()
+
+
+@pytest.fixture
+def client(tmp_path):
+    engine = create_engine(
+        f"sqlite:///{tmp_path / 'sample.db'}", connect_args={"check_same_thread": False}
+    )
+    Base.metadata.create_all(engine)
+    factory = sessionmaker(engine, expire_on_commit=False)
+
+    def db():
+        with factory() as s:
+            yield s
+
+    actor = User(id=1, role="operator")
+    app = FastAPI()
+    app.include_router(api_router)
+    app.dependency_overrides[get_db] = db
+    app.dependency_overrides[get_current_user] = lambda: actor
+    with TestClient(app) as http:
+        yield http, actor, factory
+    engine.dispose()
+
+
+def upload(http, *docs):
+    return http.post(
+        ROOT + "/import", data=PARAMS, files=[("files", ("synthetic.docx", doc)) for doc in docs]
+    ).json()
+
+
+def review(http, row, status, **kw):
+    return http.post(
+        ROOT + "/review/" + row["id"],
+        json={
+            "version": row["version"],
+            "status": status,
+            "reason": "已核对模拟原文",
+            "verified": True,
+            **kw,
+        },
+    )
+
+
+def test_preserve_combined_loci_and_boundaries():
+    rows, skipped = extract(word(grouped=True), PANEL, "肺腺癌")
+    assert len(rows) == 1 and not skipped
+    r = rows[0]
+    assert [x["c"] for x in r["loci"]] == ["c.1A>G", "c.2A>C"]
+    assert r["analysis"] == "模拟变异解析。"
+    assert r["blocks"] == [
+        {"drug": "示例甲", "relation": "模拟关联。", "clinical": "模拟解析[12345678]。"}
+    ]
+    assert "模拟姓名" not in str(rows)
+    assert extract(word(extra="样本编号：LZ123456"), PANEL, "肺腺癌") == ([], 1)
+    with pytest.raises(ValueError):
+        extract(word(), PANEL, "肺鳞癌")
+    with pytest.raises(ValueError):
+        extract(word(), "crc_358_msi", "肺腺癌")
+
+
+def test_batch_duplicate_conflict_governance_and_revocation(client):
+    http, actor, factory = client
+    sample = word()
+    results = upload(http, sample, b"broken", sample, word("示例丙（C）"), word(dx="肺鳞癌"))
+    assert results[0]["added"] == 1 and "error" in results[1] and results[2]["duplicate"] == 1
+    assert results[3]["conflict"] == 1 and "error" in results[4]
+    assert http.get(ROOT + "/queue", params=PARAMS).status_code == 403
+    with factory() as db:
+        assert db.query(DrugSource).count() == 2
+        assert db.query(DrugCandidate).count() == 2
+        assert db.query(DrugCandidate).filter_by(status="approved").count() == 0
+        assert "synthetic.docx" not in str([r.details for r in db.query(AuditLog)])
+    actor.role = "knowledge_manager"
+    queue = http.get(ROOT + "/queue", params=PARAMS).json()
+    a, b = queue["items"]
+    assert a["conflicts"] == [b["id"][:12]]
+    actor.role = "operator"
+    assert review(http, a, "approved").status_code == 403
+    actor.role = "knowledge_manager"
+    assert review(http, a, "approved", verified=False).status_code == 422
+    active = review(http, a, "approved").json()
+    assert review(http, b, "approved").status_code == 409
+    assert review(http, a, "revoked").status_code == 409
+    assert review(http, active, "revoked").status_code == 200
+    assert review(http, b, "approved").status_code == 200
+    with factory() as db:
+        assert db.query(DrugCandidate).filter_by(status="approved").one().id == b["id"]
+        assert db.query(AuditLog).filter_by(action="drug_review").count() == 3
