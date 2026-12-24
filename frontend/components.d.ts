@@ -12,6 +12,7 @@ export {}
 declare module 'vue' {
   export interface GlobalComponents {
     AppLayout: typeof import('./src/components/common/AppLayout.vue')['default']
+    DrugExtract: typeof import('./src/components/DrugExtract.vue')['default']
     DynamicClinicalForm: typeof import('./src/components/clinical/DynamicClinicalForm.vue')['default']
     ElAlert: typeof import('element-plus/es')['ElAlert']
     ElBreadcrumb: typeof import('element-plus/es')['ElBreadcrumb']

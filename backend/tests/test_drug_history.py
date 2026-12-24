@@ -143,3 +143,30 @@ def test_batch_duplicate_conflict_governance_and_revocation(client):
     with factory() as db:
         assert db.query(DrugCandidate).filter_by(status="approved").one().id == b["id"]
         assert db.query(AuditLog).filter_by(action="drug_review").count() == 3
+
+
+def test_search_requires_every_locus_and_governance(client):
+    http, actor, _ = client
+    actor.role = "knowledge_manager"
+    upload(http, word(grouped=True))
+
+    def lookup(query, dx="肺腺癌"):
+        return http.post(ROOT + "/lookup", json={**PARAMS, "query": query, "diagnosis": dx}).json()[
+            "items"
+        ]
+
+    one = "DEMO NM_000001.2 c.1A>G p.K1R"
+    both = one + "\nDEMO NM_000001.2 c.2A>C p.K2T"
+    assert not lookup(both)
+    a = http.get(ROOT + "/queue", params=PARAMS).json()["items"][0]
+    active = review(http, a, "approved").json()
+    assert lookup("DEMO")[0]["match"] == "related"
+    assert lookup(one)[0]["match"] == "related"
+    assert not lookup(both, "肺鳞癌")
+    assert not lookup("DEMO NM_000001.1 c.1A>G p.K1R")
+    assert lookup(both)[0]["match"] == "exact"
+    assert review(http, active, "revoked").status_code == 200
+    assert not lookup(both)
+    project = lookup("EGFR NM_005228.5 c.2582T>A p.L861Q")[0]
+    assert project["source"] == "项目规则" and project["notice"] and project["blocks"]
+    assert not lookup("EGFR NM_005228.5 c.2582T>A p.L861Q", "小细胞肺癌")

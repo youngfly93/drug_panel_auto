@@ -47,7 +47,7 @@ import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import {
   Grid, DocumentAdd, User, Reading, Setting, List, Fold, Expand, Odometer,
-  SwitchButton, Files, DataLine,
+  SwitchButton, Files, DataLine, FirstAidKit,
 } from '@element-plus/icons-vue'
 
 const route = useRoute()
@@ -69,6 +69,7 @@ const groups = computed(() => {
     ] },
     { name: '数据管理', items: [
       { path: '/patients', title: '患者信息', icon: User },
+      { path: '/drug-workbench', title: '药物关联', icon: FirstAidKit },
       { path: '/knowledge', title: '知识库', icon: Reading },
       ...(['admin', 'reviewer', 'knowledge_manager'].includes(role)
         ? [{ path: '/references', title: '基准报告', icon: Files }] : []),

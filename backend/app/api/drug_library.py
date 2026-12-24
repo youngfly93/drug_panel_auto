@@ -129,3 +129,21 @@ def decide(
         raise HTTPException(
             409, str(exc) if isinstance(exc, ValueError) else "已有其他审核操作，请刷新"
         ) from None
+
+
+class Search(BaseModel):
+    panel_id: str = Field(min_length=1, max_length=80)
+    diagnosis: str = Field(min_length=1, max_length=60)
+    query: str = Field(min_length=1, max_length=12000)
+
+
+@router.post("/lookup")
+def lookup(payload: Search, db: Session = Depends(get_db)):
+    from app.services.drug_search import search
+
+    if payload.diagnosis not in check_panel(payload.panel_id):
+        raise HTTPException(422, "请核对项目与诊断")
+    try:
+        return search(db, payload.panel_id, payload.diagnosis, payload.query)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
