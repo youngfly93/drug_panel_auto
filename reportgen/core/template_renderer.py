@@ -1768,6 +1768,7 @@ class TemplateRenderer:
         self, file_path: str, context: dict | None = None
     ) -> None:
         """Normalize reviewed borders for 2.2/2.3/3.3 tables and mark detected 3.3 results."""
+        from docx.enum.table import WD_ROW_HEIGHT_RULE
         from docx.oxml import OxmlElement
         from docx.oxml.ns import qn
         from docx.shared import RGBColor
@@ -1875,6 +1876,10 @@ class TemplateRenderer:
                     if "targeted_summary_rows" in (context or {}):
                         from reportgen.core.processors.lung_final import color_immune_result
 
+                        # Fixed-height rows clipped the last line of CNV warnings and
+                        # longer multi-site results even when all XML text survived.
+                        if row.height_rule == WD_ROW_HEIGHT_RULE.EXACTLY:
+                            row.height_rule = WD_ROW_HEIGHT_RULE.AT_LEAST
                         color_immune_result(result_cell, is_detected_result, detected_result_color)
                     elif is_detected_result(result_cell.text):
                         for paragraph in result_cell.paragraphs:

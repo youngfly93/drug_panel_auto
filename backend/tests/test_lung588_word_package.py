@@ -377,12 +377,19 @@ def test_feedback_immune_hit_and_unverified_cnv_have_independent_colors(tmp_path
     para = table.cell(1, 1).paragraphs[0]
     para.add_run("DEMO：c.1")
     para.add_run("A>G，p.K1R\nCNV未提供，无法判定，待复核")
+    from docx.shared import Twips
+
+    table.rows[1].height = Twips(567)
+    table.rows[1].height_rule = WD_ROW_HEIGHT_RULE.EXACTLY
     path = tmp_path / "mixed.docx"
     doc.save(path)
     TemplateRenderer(log_level="ERROR")._restore_clinical_result_table_style(
         str(path), {"targeted_summary_rows": []}
     )
-    actual = Document(path).tables[0].cell(1, 1).paragraphs[0]
+    result = Document(path).tables[0]
+    assert result.rows[1].height_rule == WD_ROW_HEIGHT_RULE.AT_LEAST
+    assert result.rows[1].height.twips == 567
+    actual = result.cell(1, 1).paragraphs[0]
     assert actual.text == para.text
     assert "".join(r.text for r in actual.runs if str(r.font.color.rgb) == "FF0000") == (
         "DEMO：c.1A>G，p.K1R"
