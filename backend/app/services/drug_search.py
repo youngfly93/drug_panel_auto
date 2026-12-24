@@ -44,7 +44,7 @@ def match(row, queries):
     gene = row["gene"]
     if not row["loci"]:
         return None
-    complete = True
+    complete = row.get("dx_verified", True)
     partial = False
     for site in row["loci"]:
         same = [
@@ -119,10 +119,14 @@ def project_rows(package, genes, diagnosis):
 def search(db, panel, diagnosis, text):
     items = parse_query(text)
     genes = {q["gene"] for q in items}
-    available = [
-        *approved(db, panel, diagnosis, genes),
-        *project_rows(catalog._get_panel_package(panel), genes, diagnosis),
-    ]
+    from reportgen.knowledge.history import matched_terms
+
+    package = catalog._get_panel_package(panel)
+    policy = package.raw.get("part3_knowledge") or {}
+    terms = (policy.get("cross_cancer_residual_scan") or {}).get("terms") or []
+    stored = approved(db, panel, diagnosis, genes) if policy.get("enabled", True) else []
+    available = [row for row in stored if not matched_terms(str(row), terms)]
+    available.extend(project_rows(package, genes, diagnosis))
     results = []
     for row in available:
         state = match(row, items)

@@ -2,6 +2,7 @@
 
 import csv
 import io
+import json
 import re
 
 from reportgen.rules.lung_final import load_report_group_part3
@@ -23,6 +24,7 @@ COLUMNS = {
     "level": "变异分级",
     "evidence": "证据标注",
     "use": "项目使用条件",
+    "requires": "临床条件原文",
     "review": "审核状态",
     "analysis": "变异解析",
     "relation": "变异与药物关联",
@@ -65,11 +67,17 @@ def inventory(panel_id: str):
                 use = "未启用"
             else:
                 use = "按项目规则匹配，须复核适用条件"
+            if review.get("status") == "provisional_runtime":
+                use += "，待二次审核"
             yield dict(
                 layer=layer,
                 panel=panel_id,
                 id=entry["entry_id"],
                 gene=entry["gene"],
+                transcript=content.get("transcript"),
+                requires=json.dumps(content["context_requirements"], ensure_ascii=False)
+                if content.get("context_requirements")
+                else "",
                 c_hgvs=entry["c_hgvs"],
                 p_hgvs=entry["p_hgvs"],
                 use=use,

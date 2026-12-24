@@ -493,3 +493,13 @@ def test_cnv_unlisted_requires_verified_coverage_and_matching_final(tmp_path, pa
     result = cnv_observation(source, "MET", **scope)
     assert bool(result.get("negative_basis")) == (panel == "lung_588_pdl1")
     assert bool(result["review"]) == (panel != "lung_588_pdl1")
+
+
+def test_amplification_review_does_not_show_unrelated_sequence_variant(tmp_path, lung_config):
+    source = _xlsx(tmp_path, cnv=[CALL_HEADER])
+    data = ReportData()
+    sequence = {"gene": "EGFR", "gene_class": "Ⅰ类", "cHGVS": "c.1A>G", "pHGVS": "p.K1R"}
+    _build_nccn_and_immune_fields(data, [sequence], source, panel_config=lung_config)
+    result = data.get_field("imm_hyper_EGFR_AMP")
+    assert "待复核" in result
+    assert "c.1A>G" not in result and "p.K1R" not in result

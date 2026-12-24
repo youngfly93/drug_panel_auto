@@ -272,3 +272,34 @@ def test_word_fills_only_aligned_placeholder_and_isolates_foreign_text():
     assert not run("示例甲（C）").get_table("reviewed_drug_matches")[0]["in_word"]
     assert not run(title="已有证据").get_table("reviewed_drug_matches")[0]["in_word"]
     assert not run(terms=["解析正文"]).get_table("reviewed_drug_matches")
+
+
+def test_never_reduce_partial_merged_group_or_copy_unverified():
+    from app.services.drug_search import match, parse_query
+
+    doc = Document(io.BytesIO(word(grouped=True)))
+    doc.tables[1].cell(2, 2).text = "p.?"
+    raw = io.BytesIO()
+    doc.save(raw)
+    assert extract(raw.getvalue(), PANEL, "肺腺癌") == ([], 1)
+    row = extract(word(dx=""), PANEL, "肺腺癌")[0][0]
+    assert match(row, parse_query("DEMO NM_000001.2 c.1A>G p.K1R")) == "related"
+    assert extract(word(extra="【待报告组审】"), PANEL, "肺腺癌") == ([], 1)
+
+
+def test_accept_separate_nucleotide_and_protein_columns():
+    doc = Document()
+    table = doc.add_table(rows=2, cols=5)
+    for r, values in zip(
+        table.rows,
+        [
+            ["基因", "核苷酸变化", "氨基酸变化", "转录本", "潜在获益药物"],
+            ["DEMO", "c.1A>G", "p.K1R", "NM_000001.2", "示例甲（A）"],
+        ],
+    ):
+        for cell, text in zip(r.cells, values):
+            cell.text = text
+    raw = io.BytesIO()
+    doc.save(raw)
+    result, skipped = extract(raw.getvalue(), PANEL, "肺腺癌")
+    assert skipped == 0 and result[0]["loci"][0]["transcript"] == "NM_000001.2"

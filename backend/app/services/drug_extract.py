@@ -96,7 +96,15 @@ def _drug_rows(rows, table_no):
 
         site, tr = col("位点", "HGVS"), col("转录本")
         benefit, caution = col("潜在获益", "敏感药物"), col("耐药", "慎重药物", "慎用")
-        if site is None or benefit is None or benefit == site:
+        gene_col = col("基因名称", "基因名", "基因")
+        if gene_col is None:
+            gene_col = 0
+        c_col, p_col = (
+            col("核苷酸变化", "cHGVS", "c.HGVS"),
+            col("氨基酸变化", "蛋白变化", "pHGVS", "p.HGVS"),
+        )
+        split_site = c_col is not None and p_col is not None and c_col != p_col
+        if (site is None and not split_site) or benefit is None or benefit == site:
             continue
         groups, skipped = [], 0
         previous = None
@@ -114,20 +122,26 @@ def _drug_rows(rows, table_no):
             if not (good or bad):
                 previous = None
                 continue
-            gene = compact(cells[0]).upper()
-            loc = SITE.fullmatch(compact(cells[site]))
+            gene = compact(cells[gene_col]).upper()
+            joined = cells[c_col] + "," + cells[p_col] if split_site else cells[site]
+            loc = SITE.fullmatch(compact(joined))
+            continuation = bool((benefit in merged and good) or (caution in merged and bad))
             transcript = compact(cells[tr]) if tr is not None else ""
             if (
                 not re.fullmatch(GENE, gene)
                 or not loc
                 or "?" in loc[2]
+                or re.search("待报告组审|待复核|临床信息未核实|伴随诊断状态未明确", good + bad)
                 or (transcript and not TRANSCRIPT.fullmatch(transcript))
             ):
+                # Never leave the first half of a merged group as a single-site match.
+                if continuation and previous:
+                    groups.remove(previous)
                 skipped += 1
                 previous = None
                 continue
             locus = {"c": loc[1], "p": loc[2], "transcript": transcript}
-            if (benefit in merged and good) or (caution in merged and bad):
+            if continuation:
                 if (
                     not previous
                     or previous["gene"] != gene
@@ -215,8 +229,13 @@ def extract(raw: bytes, panel_id: str, diagnosis: str):
     body = _word(raw)
     tables, source_dx, identifiers = [], set(), set()
     found_panels = set()
-    for match in re.findall(r"(?:肺癌|结直肠癌|胃癌|泛实体瘤)(\d{1,4})基因", compact(_text(body))):
-        found_panels.add(match)
+    families = {"肺癌": "lung", "结直肠癌": "crc", "胃癌": "gastric", "泛实体瘤": "solid"}
+    for cancer, count in re.findall(
+        r"(肺癌|结直肠癌|胃癌|泛实体瘤)(\d{1,4})基因", compact(_text(body))
+    ):
+        if not panel_id.startswith(families[cancer] + "_"):
+            raise ValueError("原报告与所选项目癌种不符")
+        found_panels.add(count)
     size = re.search(r"_(\d+)(?:_|$)", panel_id)
     if found_panels and size and found_panels != {size[1]}:
         raise ValueError("原报告项目与所选基因数不一致")
@@ -266,6 +285,9 @@ def extract(raw: bytes, panel_id: str, diagnosis: str):
             row["dx_verified"] = bool(source_dx)
             if (
                 any(token in compact(str(row)) for token in identifiers)
+                or any(
+                    term in str(row) for term in ("【待报告组审】", "__PART3_MARKER__", "{{", "{%")
+                )
                 or SENSITIVE.search(str(row))
                 or len(str(row)) > 70000
                 or len(results) >= 250

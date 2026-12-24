@@ -1071,6 +1071,8 @@ def _targeted_drug_rule_entries(
             },
             content={
                 "variant_level": raw.get("variant_level") or "",
+                "transcript": _rule_text(raw.get("transcript")),
+                "context_requirements": raw.get("context_requirements") or {},
                 "applicability": applicability,
                 "benefit_drugs": raw.get("benefit_drugs") or "",
                 "caution_drugs": raw.get("caution_drugs") or "",
