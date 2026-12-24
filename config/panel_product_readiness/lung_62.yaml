@@ -36,11 +36,11 @@ draft_generation_evidence:
   user_authorized: true
   authorization_date: "2026-09-06"
   business_source_commit: 1fbb2948410c75321530f93d6936498e07c9f3fd
-  producer_sha256: 8d6074f2bf2f36b5824aca51e33a059a1f3a447c76880cbbcbd7fe818d2a0ecc
+  producer_sha256: 7b9e0b45d4f353667324ff0062c9f59a4406c49a56d8c76d1dc4ce7c9276fad9
   linux_draft_revalidation:
-    tested_revision: 146bb451b57ec968dd5da38c0fd3852222ef4dff
-    receipt: backend/tests/baselines/lung_drafts_20261224_linux.json
-    receipt_sha256: d48a863feb4b067a2a7588289c07a6950c3ca453278434c33045a7c13b7e573f
+    tested_revision: 74e1dba6da91afd696f26a5ea715b4187a92398b
+    receipt: backend/tests/baselines/lung_drafts_20261224T1755_linux.json
+    receipt_sha256: b186e501843b5d7673565a40af2408fe9fe1f06a60116ba9d2fc79a93b000a1e
     scope: report_group_review_only
     fresh_checks: [derived_input_matrix, linux_visual_qa, render_blank_page_check, scan_hardcoded_literals]
     inherited_gates: [two_case_leak_test, web_batch_uat, qa_gate]
@@ -100,19 +100,19 @@ draft_generation_evidence:
   gates:
     scan_hardcoded_literals:
       status: PASS
-      receipt_sha256: d48a863feb4b067a2a7588289c07a6950c3ca453278434c33045a7c13b7e573f
+      receipt_sha256: b186e501843b5d7673565a40af2408fe9fe1f06a60116ba9d2fc79a93b000a1e
     two_case_leak_test:
       status: PASS
       receipt_sha256: 3380387cb28a97142ec9c23416fef36c418812a732ee48006e202adc3bdb017f
     render_blank_page_check:
       status: PASS
-      receipt_sha256: d48a863feb4b067a2a7588289c07a6950c3ca453278434c33045a7c13b7e573f
+      receipt_sha256: b186e501843b5d7673565a40af2408fe9fe1f06a60116ba9d2fc79a93b000a1e
     linux_visual_qa:
       status: PASS
-      receipt_sha256: d48a863feb4b067a2a7588289c07a6950c3ca453278434c33045a7c13b7e573f
+      receipt_sha256: b186e501843b5d7673565a40af2408fe9fe1f06a60116ba9d2fc79a93b000a1e
     derived_input_matrix:
       status: PASS
-      receipt_sha256: d48a863feb4b067a2a7588289c07a6950c3ca453278434c33045a7c13b7e573f
+      receipt_sha256: b186e501843b5d7673565a40af2408fe9fe1f06a60116ba9d2fc79a93b000a1e
     web_batch_uat:
       status: PASS
       receipt_sha256: 3380387cb28a97142ec9c23416fef36c418812a732ee48006e202adc3bdb017f
