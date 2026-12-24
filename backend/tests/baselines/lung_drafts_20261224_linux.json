@@ -1,0 +1,247 @@
+{
+  "source_revision": "146bb451b57ec968dd5da38c0fd3852222ef4dff",
+  "scope": "report_group_review_only",
+  "clinical_promotion": false,
+  "panels": {
+    "lung_13": {
+      "producer_sha256": "78dad45c45e098ffb206981704e022466ffa0750e4466ee4fef3908456e2ee2f",
+      "template_sha256": "31a3f5a87744ed3902251b196cdf40960c4eb76cf3712ccd87d7bcd4b87afe1a",
+      "cases": [
+        {
+          "case": "A",
+          "receipt_sha256": "528cfce4ce11bf9ac35de13f4de81c95292fc88781d72e78171835e0719803da",
+          "qa_sha256": "df0f20ff0cf0d2d98c3a1ddfaa1a5c70392a2c9c403165b72c9a3c20197bde94",
+          "docx_sha256": "cdbbe02974d077652c02670a05b82942042f2a55d6a4636858d00ce471d8dad5",
+          "pages": 32,
+          "qa_status": "WARN",
+          "review_codes": [
+            "CNV_SOURCE_REVIEW",
+            "PART3_CROSS_CANCER_SUPPRESSION",
+            "PIPELINE_WARN"
+          ],
+          "ihc_input": "not_in_product",
+          "renderer": "LibreOffice 7.3.7.2 30(Build:2)",
+          "engineering_status": "PASS",
+          "blank_page_gate": "PASS",
+          "linux_visual_qa": "PASS"
+        },
+        {
+          "case": "B",
+          "receipt_sha256": "ce1419a6a64d1c817f4dec5c114a75ee11b29d5e8781c63ca031aed89cd0c816",
+          "qa_sha256": "b30702849d99d10395c352efc3aaf2b00126482f3fe57430a63dcef7a1ed707c",
+          "docx_sha256": "cd7d7259455c096244ad14c9ae0a832da13684e88c704940c634fa7da0b3e0d7",
+          "pages": 35,
+          "qa_status": "WARN",
+          "review_codes": [
+            "CNV_SOURCE_REVIEW",
+            "PART3_CROSS_CANCER_SUPPRESSION",
+            "PIPELINE_WARN"
+          ],
+          "ihc_input": "not_in_product",
+          "renderer": "LibreOffice 7.3.7.2 30(Build:2)",
+          "engineering_status": "PASS",
+          "blank_page_gate": "PASS",
+          "linux_visual_qa": "PASS"
+        },
+        {
+          "case": "C",
+          "receipt_sha256": "deeb720950adc1728657e539ab72dc405d0bc586a9bc132adeeb4b67d8cd7703",
+          "qa_sha256": "bbb72dfccc27195943e08f1b121aa374d59d62d882a420b6c55fda3607abd365",
+          "docx_sha256": "98d9fd3c844718be6239930bd23e504f03695d0ecb9cf7a8205e5d5a84138b4b",
+          "pages": 38,
+          "qa_status": "WARN",
+          "review_codes": [
+            "CNV_SOURCE_REVIEW",
+            "PART3_CROSS_CANCER_SUPPRESSION",
+            "PIPELINE_WARN"
+          ],
+          "ihc_input": "not_in_product",
+          "renderer": "LibreOffice 7.3.7.2 30(Build:2)",
+          "engineering_status": "PASS",
+          "blank_page_gate": "PASS",
+          "linux_visual_qa": "PASS"
+        }
+      ]
+    },
+    "lung_62": {
+      "producer_sha256": "8d6074f2bf2f36b5824aca51e33a059a1f3a447c76880cbbcbd7fe818d2a0ecc",
+      "template_sha256": "dcaf902f13abdecca75d4f88cb0f508e8a56bde746f901e554454044706c61f9",
+      "cases": [
+        {
+          "case": "A",
+          "receipt_sha256": "e37a0555c9901b12fae6c5b93f368f396f050899ac6a7636bec2fedb4f504e76",
+          "qa_sha256": "c895f34e2dbfe7ba3e0ec65ecd53436ea6c492106fec5915a4cabc424ad55b6e",
+          "docx_sha256": "efb77121eb396014efe72f1f0dec6f750c2bb1b732f0a9200069e3b2224d96e0",
+          "pages": 35,
+          "qa_status": "WARN",
+          "review_codes": [
+            "CNV_SOURCE_REVIEW",
+            "PART3_CROSS_CANCER_SUPPRESSION",
+            "PIPELINE_WARN"
+          ],
+          "ihc_input": "not_in_product",
+          "renderer": "LibreOffice 7.3.7.2 30(Build:2)",
+          "engineering_status": "PASS",
+          "blank_page_gate": "PASS",
+          "linux_visual_qa": "PASS"
+        },
+        {
+          "case": "B",
+          "receipt_sha256": "c205094e3564eef4f141cbccb2b9fd564699f2a1a7572aceaae759a24619dfac",
+          "qa_sha256": "20774cde3b0961e9c45fe2cdccd2b54de59ee86233a63208b2130e7f791c57ff",
+          "docx_sha256": "6b96448b36a50409b0cd57b3864630b93fa0a794fe3fc542a8dfc81143e83208",
+          "pages": 43,
+          "qa_status": "WARN",
+          "review_codes": [
+            "CNV_SOURCE_REVIEW",
+            "PART3_CROSS_CANCER_SUPPRESSION",
+            "PIPELINE_WARN"
+          ],
+          "ihc_input": "not_in_product",
+          "renderer": "LibreOffice 7.3.7.2 30(Build:2)",
+          "engineering_status": "PASS",
+          "blank_page_gate": "PASS",
+          "linux_visual_qa": "PASS"
+        },
+        {
+          "case": "C",
+          "receipt_sha256": "98f82c1c6ee1fcffb3207682d03dbb339695b1cbbdbf5e87bee654d021f24f25",
+          "qa_sha256": "e7e6a435003cf5c872ac0b60501d879fb5602f729de7ed748e2da51c16a59f6c",
+          "docx_sha256": "ac9398324e591fab6b62fbbad6da234960c88150e6b5746837d8a089b4f4a248",
+          "pages": 46,
+          "qa_status": "WARN",
+          "review_codes": [
+            "CNV_SOURCE_REVIEW",
+            "PART3_CROSS_CANCER_SUPPRESSION",
+            "PIPELINE_WARN"
+          ],
+          "ihc_input": "not_in_product",
+          "renderer": "LibreOffice 7.3.7.2 30(Build:2)",
+          "engineering_status": "PASS",
+          "blank_page_gate": "PASS",
+          "linux_visual_qa": "PASS"
+        }
+      ]
+    },
+    "lung_62_pdl1": {
+      "producer_sha256": "b1a8f13f5dd16454d98cfcd33d11ffb1ed417f1bd7aa79251f20d1d580d67a0f",
+      "template_sha256": "94f3983af19e6afe6c9561f8eab8892334e0ef518e9d5be23ee7dc303b49cee8",
+      "cases": [
+        {
+          "case": "A",
+          "receipt_sha256": "2934887b5b25c5099a76dcaf9de378a674a31c869bd2d1f1d406640a6a6570be",
+          "qa_sha256": "d9b9e3cee93a433e8473e9a525f02904503762b2190cdfe5523683f002883518",
+          "docx_sha256": "396d6078762c2aaca8ca6528cff533a58b9e8d48c05fd6cf5bed33d4fe775082",
+          "pages": 35,
+          "qa_status": "WARN",
+          "review_codes": [
+            "CNV_SOURCE_REVIEW",
+            "PART3_CROSS_CANCER_SUPPRESSION",
+            "PIPELINE_WARN"
+          ],
+          "ihc_input": "not_provided",
+          "renderer": "LibreOffice 7.3.7.2 30(Build:2)",
+          "engineering_status": "PASS",
+          "blank_page_gate": "PASS",
+          "linux_visual_qa": "PASS"
+        },
+        {
+          "case": "B",
+          "receipt_sha256": "4759a7a1f384c9ada121ff26534353f6392bfd8480572daf7605f43b58c729ac",
+          "qa_sha256": "4ac8d47b610b3f79f2edff09c67f276b56c45ac06a9110eb750d17822190aef0",
+          "docx_sha256": "dcd1e52a6eb1daf1389b752fe3f751a77717e6de6166e706cf17d45938d5041f",
+          "pages": 44,
+          "qa_status": "WARN",
+          "review_codes": [
+            "CNV_SOURCE_REVIEW",
+            "PART3_CROSS_CANCER_SUPPRESSION",
+            "PIPELINE_WARN"
+          ],
+          "ihc_input": "historical_transcription_review_only",
+          "renderer": "LibreOffice 7.3.7.2 30(Build:2)",
+          "engineering_status": "PASS",
+          "blank_page_gate": "PASS",
+          "linux_visual_qa": "PASS"
+        },
+        {
+          "case": "C",
+          "receipt_sha256": "100ef7a27472e8e68413d843c9348c71fa3956f97cf22b0e33c30c7acdbe7e21",
+          "qa_sha256": "2602a58b594c54142b2bc63d99cc8efd367b9a4485f4bf5d1b1224ca6cc2ce6a",
+          "docx_sha256": "4da3751033a9e9a7f8c80b912eb7bd151e889bd500a95fa4ff36dff288203d88",
+          "pages": 47,
+          "qa_status": "WARN",
+          "review_codes": [
+            "CNV_SOURCE_REVIEW",
+            "PART3_CROSS_CANCER_SUPPRESSION",
+            "PIPELINE_WARN"
+          ],
+          "ihc_input": "historical_transcription_review_only",
+          "renderer": "LibreOffice 7.3.7.2 30(Build:2)",
+          "engineering_status": "PASS",
+          "blank_page_gate": "PASS",
+          "linux_visual_qa": "PASS"
+        }
+      ]
+    },
+    "lung_588": {
+      "producer_sha256": "b2c1e7d620253d6e7720f6f485501eb16af68b2ba617a2f4cdf45e155070a120",
+      "template_sha256": "9a1485b677b10522e51fe32543141d69d0a39de90ec68d8264f43128ada8ef85",
+      "cases": [
+        {
+          "case": "A",
+          "receipt_sha256": "b0c9023f1edf01a3812ef1788a05125c1f5d7c2b251629d0f6a8d3b7c73e5ee4",
+          "qa_sha256": "fa77901c978932058cef6393d0c38ca3fa6ba7362b11ebeb819c7932fb10927c",
+          "docx_sha256": "5b94f0778375cd01918af2213a91dedbeb2c58c29ef19d011bbf8406e688c119",
+          "pages": 57,
+          "qa_status": "WARN",
+          "review_codes": [
+            "CNV_SOURCE_REVIEW",
+            "PART3_CROSS_CANCER_SUPPRESSION",
+            "PIPELINE_WARN"
+          ],
+          "ihc_input": "not_in_product",
+          "renderer": "LibreOffice 7.3.7.2 30(Build:2)",
+          "engineering_status": "PASS",
+          "blank_page_gate": "PASS",
+          "linux_visual_qa": "PASS"
+        },
+        {
+          "case": "B",
+          "receipt_sha256": "1d93fc107e11dc2d9529a61e2297e4d1fa959a994e30d425ba22a5d391c1b4a2",
+          "qa_sha256": "242669cb9920f47b030a4e701e14cedfe934bc58223c6a0285c9d9045f32575e",
+          "docx_sha256": "7d0d1cd29e16a79b7779dc1b00583c4839d1643e52f55498526d81714fae9dfc",
+          "pages": 65,
+          "qa_status": "WARN",
+          "review_codes": [
+            "CNV_SOURCE_REVIEW",
+            "PART3_CROSS_CANCER_SUPPRESSION",
+            "PIPELINE_WARN"
+          ],
+          "ihc_input": "not_in_product",
+          "renderer": "LibreOffice 7.3.7.2 30(Build:2)",
+          "engineering_status": "PASS",
+          "blank_page_gate": "PASS",
+          "linux_visual_qa": "PASS"
+        },
+        {
+          "case": "C",
+          "receipt_sha256": "d54292d1ce51c54366d35507c7a96c007241f630fbd42b58a021eb8e7d9d10e9",
+          "qa_sha256": "074dc20ca1aba2f5fdb177e92e9890d46cdb98b4fa38ee40524657f6e6999948",
+          "docx_sha256": "781291e2eca4956998c46f0adb41e3827503aab8cdfb1f894e4fab1ac95c65c2",
+          "pages": 70,
+          "qa_status": "WARN",
+          "review_codes": [
+            "CNV_SOURCE_REVIEW",
+            "PART3_CROSS_CANCER_SUPPRESSION",
+            "PIPELINE_WARN"
+          ],
+          "ihc_input": "not_in_product",
+          "renderer": "LibreOffice 7.3.7.2 30(Build:2)",
+          "engineering_status": "PASS",
+          "blank_page_gate": "PASS",
+          "linux_visual_qa": "PASS"
+        }
+      ]
+    }
+  }
+}
