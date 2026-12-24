@@ -66,18 +66,19 @@ def _add_summary_rows(data: ReportData, *, base_path: str, brand_display: dict) 
     data.set_table("targeted_evidence_gaps", gaps)
     data.set_table("variants_2_1", sorted(details, key=_priority))
     # 第三部分基因解析与 2.1 表同序：有 A 级药物的基因排在前面（报告组 12-09 修改版终稿）。
-    a_genes = {row.get("gene") for row in rows if _priority(row) == 0}
-    sections = data.get_table("gene_knowledge_sections") or []
-    if a_genes and sections:
-        data.set_table("gene_knowledge_sections", sorted(
-            sections, key=lambda section: 0 if section.get("gene") in a_genes else 1,
-        ))
-        # 用药块与基因解析同序（12-09 修改版终稿：EGFR 用药块在 TP53 之前）。
-        for table in ("drug_analysis_sections", *_DRUG_TABLES.values()):
+    # 同一基因可同时有 A 级与非 A 级位点。按位点排序，避免整组被误提前。
+    a_sites = {_row_variant_identity(row) for row in rows if _priority(row) == 0}
+    if a_sites:
+        def has_top_site(row):
+            members = [row, *(row.get("merged_variants") or [])]
+            return any(
+                _row_variant_identity({"gene": row.get("gene"), **member}) in a_sites
+                for member in members
+            )
+
+        for table in ("gene_knowledge_sections", "drug_analysis_sections", *_DRUG_TABLES.values()):
             if data.get_table(table):
-                data.set_table(table, sorted(
-                    data.get_table(table), key=lambda row: 0 if row.get("gene") in a_genes else 1,
-                ))
+                data.set_table(table, sorted(data.get_table(table), key=lambda row: not has_top_site(row)))
     summary, warnings = _build_targeted_drug_brand_summary_result(
         [{key: row.get(key + "_full") or row.get(key)
           for key in ("benefit_drugs", "caution_drugs")} for row in rows],
@@ -468,7 +469,9 @@ def apply_lung_final_layout(
     _attach_review_sources(data, rules, contract)
     _excel_frequency_display(data)
     # 报告组终稿参考文献按正文首次引用顺序排列，统一写作“PMID: 编号”。
-    data.set_field("reference_section_display", {"order": "appearance", "pmid_prefix": "PMID: "})
+    data.set_field("reference_section_display", {
+        "order": "appearance", "pmid_prefix": "PMID: ", "include_trial_tables": True,
+    })
     # 3.1 TMB 句子：两份终稿均写“3.2mutations/Mb”（小结表仍带空格，不动）。
     sentence = str(data.get_field("tmb_detail_sentence") or "")
     data.set_field("tmb_detail_sentence", re.sub(r"(?<=\d) mutations/Mb", "mutations/Mb", sentence))

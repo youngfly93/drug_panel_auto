@@ -414,6 +414,147 @@ def _restore_hla_grid(doc, template):
             tc_width.set(qn("w:w"), width)
 
 
+def citation_texts_in_order(doc, heading):
+    """Include trial identifiers in drug/trial tables, before the main bibliography only."""
+    for element in doc.element.body:
+        if element is heading._p:
+            break
+        if element.tag == qn("w:p"):
+            yield Paragraph(element, doc).text
+        if element.tag != qn("w:tbl"):
+            continue
+        headers = "".join(_text(r) for r in element.findall(qn("w:tr"))[:2])
+        if not re.search("临床试验|试验编号|登记号|相关药物|试验药物", headers):
+            continue
+        for cell in element.iter(qn("w:tc")):
+            # Numbers in genotype or dosage columns are not PMID identifiers.
+            text = _text(cell)
+            yield text
+            for key in re.findall(
+                r"(?<![a-zA-Z0-9])(?:NCT|ChiCTR|CTR)\d+\b", text, re.I
+            ):
+                yield f"[{key}]"
+
+
+def _number_bibliography(doc):
+    """Give every entry, including the first and overflow entries, one fresh Word list."""
+    from docx.oxml import OxmlElement
+
+    from reportgen.docx_sections import find_reference_section_bounds
+
+    paragraphs = doc.paragraphs
+    start, end = find_reference_section_bounds(paragraphs)
+    if start is None:
+        return
+    entries = [p for p in paragraphs[start + 1 : end] if p.text.strip()]
+    if not entries or not re.match(
+        r"(?:PMID|NCT|CTR|ChiCTR)", entries[0].text.strip(), re.I
+    ):
+        return
+    numbering = doc.part.numbering_part.element
+    abstract_id = 1 + max(
+        (
+            int(n.get(qn("w:abstractNumId")))
+            for n in numbering.findall(qn("w:abstractNum"))
+        ),
+        default=-1,
+    )
+    abstract = OxmlElement("w:abstractNum")
+    abstract.set(qn("w:abstractNumId"), str(abstract_id))
+    level = OxmlElement("w:lvl")
+    level.set(qn("w:ilvl"), "0")
+    for key, value in (
+        ("start", "1"),
+        ("numFmt", "decimal"),
+        ("suff", "space"),
+        ("lvlText", "%1."),
+        ("lvlJc", "left"),
+    ):
+        tag = OxmlElement("w:" + key)
+        tag.set(qn("w:val"), value)
+        level.append(tag)
+    abstract.append(level)
+    numbering.insert_element_before(abstract, "w:num", "w:numIdMacAtCleanup")
+    num = numbering.add_num(abstract_id)
+    for para in entries:
+        props = para._p.get_or_add_pPr().get_or_add_numPr()
+        props.get_or_add_ilvl().val = 0
+        props.get_or_add_numId().val = num.numId
+        para.paragraph_format.left_indent = Pt(0)
+        para.paragraph_format.first_line_indent = Pt(0)
+
+
+def _feedback_layout(doc):
+    """Restore the 12-17 display after office's numbering and character-style changes."""
+    from docx.shared import RGBColor
+
+    paragraphs = doc.paragraphs
+    note = next(
+        (p for p in paragraphs if p.text.strip().startswith("*详细的化疗基因")), None
+    )
+    in_part3 = False
+    for p in paragraphs:
+        text = p.text.strip()
+        if text.startswith("化疗药物小结："):
+            label, _, rest = p.text.partition("：")
+            p.clear()
+            run = p.add_run(label)
+            run.bold = True
+            run.font.size = Pt(10.5)
+            run.font.color.rgb = RGBColor.from_string("0000FF")
+            value = p.add_run("：" + rest)
+            value.bold = False
+            value.font.size = Pt(11)
+        if note is not None and text.startswith("4.2 ") and "化疗药物" in text:
+            prev = p._p.getprevious()
+            if (
+                prev is not None
+                and prev.tag == qn("w:tbl")
+                and "有效性预测" in _text(prev)
+            ):
+                p._p.addprevious(deepcopy(note._p))
+        if re.fullmatch(
+            r"(?:4\.化疗药物相关检测结果|4\.3\s*临床常用化疗药物评估及解析|5\.\s*检测结果说明)",
+            text,
+        ):
+            p.paragraph_format.page_break_before = True
+            p.paragraph_format.keep_with_next = True
+        if text.startswith("检测者：") and "审核者" in text:
+            for run in p.runs:
+                if any(
+                    label in run.text for label in ("检测", "审核", "报告日期", "者：")
+                ):
+                    run.bold = True
+        if text.startswith("第三部分：基因变异"):
+            in_part3 = True
+        if text.startswith("第四部分："):
+            in_part3 = False
+        if not in_part3:
+            continue
+        if text.startswith(("3. 阅读说明", "3.1 文中", "3.2 文中")):
+            p.paragraph_format.first_line_indent = Pt(0)
+            p.paragraph_format.left_indent = Pt(0)
+        if text in {
+            "基因变异解析",
+            "靶向/免疫药物用药提示解析",
+            "潜在获益靶向/免疫药物解析",
+            "潜在负相关靶向/免疫药物解析",
+            "基因简介：",
+            "基因变异说明：",
+            "基因变异解析：",
+            "药物疗效临床解析：",
+            "基因变异与药物关联分析：",
+        } or text.startswith("在本次检测范围内"):
+            p.paragraph_format.keep_with_next = True
+        if text.startswith("3. 阅读说明"):
+            in_part3 = False
+        if not text and not p._p.xpath(
+            ".//w:br|.//w:sectPr|.//w:drawing|.//w:bookmarkStart|.//w:fldChar|.//w:pict"
+        ):
+            p._p.getparent().remove(p._p)
+    _number_bibliography(doc)
+
+
 def finish_layout(path, renderer, template_path):
     doc = Document(path)
     template = Document(template_path)
@@ -423,6 +564,7 @@ def finish_layout(path, renderer, template_path):
     _body_watermark(doc, template_path)
     _restore_guide_fonts(doc, template)
     _restore_hla_grid(doc, template)
+    _feedback_layout(doc)
     for p, label, value in _cover_fields(doc):
         # LibreOffice splits tabs and Chinese names into separate runs.
         p.clear()

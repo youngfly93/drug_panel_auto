@@ -1917,7 +1917,9 @@ def get_report_summary(task_id: str, db: Session = Depends(get_db)):
         active = {
             (item.id, item.version)
             for item in db.query(DrugCandidate)
-            .filter(DrugCandidate.id.in_([r["id"] for r in matches]), DrugCandidate.status == "approved")
+            .filter(
+                DrugCandidate.id.in_([r["id"] for r in matches]), DrugCandidate.status == "approved"
+            )
         }
         payload["reviewed_drug_matches"] = [
             r for r in matches if (r["id"], r["version"]) in active

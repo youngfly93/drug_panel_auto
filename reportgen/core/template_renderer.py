@@ -1864,10 +1864,17 @@ class TemplateRenderer:
                     set_cell_borders(cell)
                 if kind == "immune" and row_idx > 0 and len(row.cells) >= 2:
                     result_cell = row.cells[1]
-                    if is_detected_result(result_cell.text):
+                    positive = is_detected_result(result_cell.text)
+                    final_lung = "targeted_summary_rows" in (context or {})
+                    if positive or final_lung:
                         for paragraph in result_cell.paragraphs:
                             for run in paragraph.runs:
-                                run.font.color.rgb = detected_result_color
+                                # Never inherit a red placeholder for a negative or unresolved result.
+                                detected = positive and not (
+                                    final_lung and any(s in result_cell.text for s in
+                                                       ("待复核", "无法判定", "未提供", "未见"))
+                                )
+                                run.font.color.rgb = detected_result_color if detected else RGBColor(0, 0, 0)
                                 run.font.underline = False
             changed = True
 
@@ -5108,8 +5115,13 @@ class TemplateRenderer:
         cited_trials: list[str] = []
         cited_other: list[str] = []
         seen: set[str] = set()
-        for paragraph in paragraphs[:ref_idx]:
-            ptext_full = paragraph.text or ""
+        display = context.get("reference_section_display") or {}
+        citation_texts = [p.text or "" for p in paragraphs[:ref_idx]]
+        if display.get("include_trial_tables"):
+            from reportgen.core.processors.lung_final import citation_texts_in_order
+
+            citation_texts = citation_texts_in_order(doc, paragraphs[ref_idx])
+        for ptext_full in citation_texts:
             # 跳过"阅读说明"里讲解引用格式的示例（如"如编号[17401425]…"）
             if "如编号" in ptext_full:
                 continue
@@ -5132,14 +5144,13 @@ class TemplateRenderer:
                             seen.add(key)
                             cited_trials.append(key)
             # 会议摘要等无规则标识：按前缀匹配 other_refs
-            ptext = paragraph.text or ""
+            ptext = ptext_full
             for ref in other_refs:
                 head = ref[:18]
                 if head and head in ptext and ref not in cited_other:
                     cited_other.append(ref)
 
         # 默认按编号排序；模板可声明按正文首次引用顺序排、统一 PMID 前缀（肺癌 588 终稿）。
-        display = context.get("reference_section_display") or {}
         appearance = display.get("order") == "appearance"
         pmid_prefix = str(display.get("pmid_prefix") or "")
         refs: list[str] = []

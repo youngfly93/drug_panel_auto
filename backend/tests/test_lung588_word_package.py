@@ -217,3 +217,95 @@ def test_cached_toc_uses_gene_section_heading_and_its_printed_footer(tmp_path, m
     assert numbers["基因变异解析"] == 13
     pages[2:] = ["5. 检测结果说明\n12"]
     assert "基因变异解析" not in renderer._detect_toc_page_numbers_from_pdf_layout(**options)
+
+
+def test_feedback_chemo_numbering_and_trial_table_references(tmp_path):
+    from reportgen.core.processors.lung_final import _feedback_layout
+    from reportgen.core.template_renderer import TemplateRenderer
+
+    doc = Document()
+    doc.add_paragraph("化疗药物小结： 经分析，未形成可优先选择的化疗方案。")
+    doc.add_table(rows=1, cols=1).cell(0, 0).text = "有效性预测"
+    doc.add_paragraph("4.2 国内大型三甲医院常用的非小细胞肺癌化疗药物及化疗方案评估")
+    doc.add_table(rows=1, cols=1).cell(0, 0).text = "有效性预测"
+    doc.add_paragraph("*详细的化疗基因多态性检测结果和药物信息请参见下文")
+    doc.add_paragraph("5. 检测结果说明")
+    doc.add_paragraph("第三部分：基因变异及相应靶向/免疫药物解析")
+    doc.add_paragraph("参见文献[12345678]。")
+    doc.add_paragraph("")
+    table = doc.add_table(rows=2, cols=2)
+    table.cell(0, 0).text = "临床试验"
+    table.cell(1, 0).text = "NCT01234567"
+    table.cell(1, 1).text = "[12345678，CTR20234567]"
+    doc.add_paragraph("3. 阅读说明")
+    doc.add_paragraph("如编号[76543210]。")
+    doc.add_paragraph("5. 参考文献")
+    doc.add_paragraph("PMID:0000001 stale")
+    doc.add_paragraph("本次检测质控结果")
+    path = tmp_path / "localized.docx"
+    doc.save(path)
+    ctx = {
+        "reference_lookup": {"pmid": {"12345678": "PMID:12345678 Synthetic Study"}},
+        "reference_section_display": {
+            "include_trial_tables": True,
+            "order": "appearance",
+            "pmid_prefix": "PMID: ",
+        },
+    }
+    TemplateRenderer(log_level="ERROR")._rebuild_reference_section(str(path), ctx)
+    doc = Document(path)
+    _feedback_layout(doc)
+    assert str(doc.paragraphs[0].runs[0].font.color.rgb) == "0000FF"
+    assert doc.paragraphs[0].runs[0].bold
+    assert sum(p.text.startswith("*详细的化疗基因") for p in doc.paragraphs) == 2
+    assert next(
+        p for p in doc.paragraphs if p.text == "5. 检测结果说明"
+    ).paragraph_format.page_break_before
+    refs = doc.paragraphs[-4:-1]
+    assert [p.text.split()[0] for p in refs] == ["PMID:", "NCT01234567", "CTR20234567"]
+    assert len({p._p.pPr.numPr.numId.val for p in refs}) == 1
+    assert not doc.paragraphs[-1]._p.xpath("./w:pPr/w:numPr")
+    assert not any(p.text == "" for p in doc.paragraphs)
+
+
+def test_feedback_immune_resets_inherited_red_and_keeps_hits(tmp_path):
+    from docx.shared import RGBColor
+    from reportgen.core.template_renderer import TemplateRenderer
+
+    doc = Document()
+    table = doc.add_table(rows=4, cols=3)
+    for i, name in enumerate(["基因", "检测结果", "临床解读"]):
+        table.cell(0, i).text = name
+    for i, value in enumerate(["未检出有害变异", "CNV 未提供，待复核", "DEMO：c.1A>G，p.K1R"], 1):
+        table.cell(i, 1).paragraphs[0].add_run(value).font.color.rgb = RGBColor(255, 0, 0)
+    path = tmp_path / "immune.docx"
+    doc.save(path)
+    TemplateRenderer(log_level="ERROR")._restore_clinical_result_table_style(
+        str(path), {"targeted_summary_rows": []}
+    )
+    rows = Document(path).tables[0].rows
+    assert [str(row.cells[1].paragraphs[0].runs[-1].font.color.rgb) for row in rows[1:]] == [
+        "000000",
+        "000000",
+        "FF0000",
+    ]
+
+
+def test_feedback_priority_is_by_site_not_by_gene(monkeypatch):
+    from reportgen.core import template_bridge_358 as bridge
+    from reportgen.models.report_data import ReportData
+    from reportgen.rules.lung_final import _add_summary_rows
+
+    monkeypatch.setattr(
+        bridge, "_build_targeted_drug_brand_summary_result", lambda *a, **kw: ("", [])
+    )
+    data = ReportData()
+    rows = [
+        {"gene": "DEMO", "cHGVS": c, "pHGVS": p, "benefit_drugs": drug}
+        for c, p, drug in [("c.1A>G", "p.K1R", "示例甲（C）"), ("c.2A>G", "p.K2R", "示例乙（A）")]
+    ]
+    for key in ("targeted_drug_tips", "all_variants", "gene_knowledge_sections", "variants_2_1"):
+        data.set_table(key, rows)
+    _add_summary_rows(data, base_path=".", brand_display={})
+    for key in ("targeted_summary_rows", "gene_knowledge_sections", "variants_2_1"):
+        assert [r["cHGVS"] for r in data.get_table(key)] == ["c.2A>G", "c.1A>G"]
