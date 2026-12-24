@@ -7,8 +7,10 @@ from pathlib import Path
 from types import SimpleNamespace
 from zipfile import ZipFile
 
+import yaml
 from docx import Document
 from docx.enum.style import WD_STYLE_TYPE
+from docx.enum.table import WD_ROW_HEIGHT_RULE
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from lxml import etree
@@ -346,3 +348,22 @@ def test_feedback_chemo_emphasis_and_reading_break_are_scoped():
         assert units.text == "示例2 mg/(m2.d) 和 mg/(m2.d)"
         assert [r.text for r in units.runs if r.font.superscript] == ["2", "2"]
         assert reading.paragraph_format.page_break_before
+
+
+def test_feedback_gene_list_keeps_reviewed_type_size_in_compact_rows(tmp_path):
+    config = ROOT / "panels" / PANEL / "rules/style.yaml"
+    style = yaml.safe_load(config.read_text())["style"]
+    doc = Document()
+    table = doc.add_table(rows=2, cols=1)
+    table.cell(0, 0).text = "Gene List for MLseq (n=588)"
+    table.cell(1, 0).text = "GENE"
+    path = tmp_path / "gene-list.docx"
+    doc.save(path)
+    TemplateRenderer(log_level="ERROR")._compact_gene_list_tables(
+        str(path), {"panel_style": style}
+    )
+    result = Document(path).tables[0]
+    assert result.cell(0, 0).paragraphs[0].runs[0].font.size.pt == 14
+    assert result.cell(1, 0).paragraphs[0].runs[0].font.size.pt == 10.5
+    assert result.rows[1].height_rule == WD_ROW_HEIGHT_RULE.EXACTLY
+    assert result.rows[1].height.cm <= 0.73

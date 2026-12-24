@@ -1,7 +1,7 @@
 schema_version: "1.0"
 panel_id: "lung_588_pdl1"
 rule_id: "style"
-version: "0.2.4"
+version: "0.2.5"
 updated: "2026-12-24"
 status: "draft"
 description: "Lung588 DOCX style tokens."
@@ -40,7 +40,7 @@ style:
     header_row_height_cm: 0.88
     row_height_rule: "exact"
     header_font_size: 14
-    body_font_size: 10
+    body_font_size: 10.5
   toc:
     font_name: "微软雅黑"
     section_font_color: "00C4D8"
