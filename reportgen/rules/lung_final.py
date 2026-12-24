@@ -69,7 +69,15 @@ def _add_summary_rows(data: ReportData, *, base_path: str, brand_display: dict) 
     # 同一基因可同时有 A 级与非 A 级位点。按位点排序，避免整组被误提前。
     a_sites = {_row_variant_identity(row) for row in rows if _priority(row) == 0}
     if a_sites:
+        # 旧模板的基因简介可能只有基因名。仅在该基因没有低优先级位点时提前。
+        all_top = {site[0] for site in a_sites} - {
+            _row_variant_identity(row)[0] for row in rows if _priority(row) != 0
+        }
+
         def has_top_site(row):
+            gene, c, p = _row_variant_identity(row)
+            if not c and not p and not row.get("merged_variants"):
+                return gene in all_top
             members = [row, *(row.get("merged_variants") or [])]
             return any(
                 _row_variant_identity({"gene": row.get("gene"), **member}) in a_sites

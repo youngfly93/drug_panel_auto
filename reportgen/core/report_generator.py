@@ -1184,6 +1184,37 @@ class ReportGenerator:
                 stage.metrics["part3_report_group_applied"] = apply_report_group_part3(
                     state.report_data, group_part3,
                 )
+        pdl1_product_contract = load_pdl1_product_contract(state.panel_package)
+        apply_pdl1_product_display_fields(
+            state.report_data,
+            pdl1_product_contract,
+        )
+        apply_pdl1_display_fields(
+            state.report_data,
+            state.report_text_rules,
+        )
+        from reportgen.rules.pdl1 import apply_ihc_record
+
+        if state.canonical_project_type == "lung_588_pdl1":
+            apply_ihc_record(state.report_data, state.excel_data.metadata.get("ihc_record"))
+        governance = (pdl1_product_contract or {}).get("governance") or {}
+        apply_final_report_display_fields(
+            state.report_data,
+            treatment_inference_allowed=(
+                governance.get("treatment_inference_allowed") is True
+                and governance.get("promotion_blocked") is False
+                and state.report_data.get_field("pdl1_assay_reviewed") is True
+            ),
+        )
+        if (state.template_identity or {}).get("template_id") == "lung_588_pdl1_final_v2":
+            from reportgen.rules.lung_final import apply_lung_final_layout
+
+            apply_lung_final_layout(
+                state.report_data, base_path=str(Path(self.config_dir).parent),
+                panel_package=state.panel_package,
+                ct1000_summaries=state.excel_data.get_table_data("Ct1000_summary"),
+            )
+        # 同一送检记录核对诊断后再匹配历史资料，随后对完整正文执行跨癌种检查。
         from reportgen.rules.reviewed_history import bind_history
 
         bind_history(
@@ -1216,36 +1247,6 @@ class ReportGenerator:
                 )},
             )
             stage.metrics["part3_cross_cancer_residual_scan_enabled"] = True
-        pdl1_product_contract = load_pdl1_product_contract(state.panel_package)
-        apply_pdl1_product_display_fields(
-            state.report_data,
-            pdl1_product_contract,
-        )
-        apply_pdl1_display_fields(
-            state.report_data,
-            state.report_text_rules,
-        )
-        from reportgen.rules.pdl1 import apply_ihc_record
-
-        if state.canonical_project_type == "lung_588_pdl1":
-            apply_ihc_record(state.report_data, state.excel_data.metadata.get("ihc_record"))
-        governance = (pdl1_product_contract or {}).get("governance") or {}
-        apply_final_report_display_fields(
-            state.report_data,
-            treatment_inference_allowed=(
-                governance.get("treatment_inference_allowed") is True
-                and governance.get("promotion_blocked") is False
-                and state.report_data.get_field("pdl1_assay_reviewed") is True
-            ),
-        )
-        if (state.template_identity or {}).get("template_id") == "lung_588_pdl1_final_v2":
-            from reportgen.rules.lung_final import apply_lung_final_layout
-
-            apply_lung_final_layout(
-                state.report_data, base_path=str(Path(self.config_dir).parent),
-                panel_package=state.panel_package,
-                ct1000_summaries=state.excel_data.get_table_data("Ct1000_summary"),
-            )
         self._apply_clinical_diagnosis_for_display(state.report_data)
         self.logger.log_event(
             "template_enhancement_completed",

@@ -303,3 +303,37 @@ def test_accept_separate_nucleotide_and_protein_columns():
     doc.save(raw)
     result, skipped = extract(raw.getvalue(), PANEL, "肺腺癌")
     assert skipped == 0 and result[0]["loci"][0]["transcript"] == "NM_000001.2"
+
+
+def test_generation_checks_ihc_diagnosis_before_loading_history(monkeypatch):
+    from types import SimpleNamespace
+
+    from reportgen.core import report_generator as rg
+    from reportgen.models.report_data import ReportData
+
+    from app.services.knowledge_service import _get_panel_package
+
+    generator = rg.ReportGenerator()
+    monkeypatch.setattr(generator, "build_gene_knowledge_provider", lambda *a, **k: None)
+    enhancer = SimpleNamespace(enhance=lambda data, *a, **k: data)
+    monkeypatch.setattr(rg, "get_enhancer", lambda key: enhancer)
+    observed = []
+
+    def capture(panel_id, data):
+        observed.append(data.get_field("diagnosis_review"))
+        return []
+
+    generator.reviewed_drug_provider = capture
+    sheet = {"source": "ihc_workbook", "sheet": 1, "row": 2, "diagnosis": "肺鳞癌"}
+    state = rg._GenerationState(
+        "",
+        "",
+        "",
+        canonical_project_type=PANEL,
+        panel_package=_get_panel_package(PANEL),
+        excel_data=SimpleNamespace(metadata={"ihc_record": sheet}, get_table_data=lambda key: []),
+        report_data=ReportData(context={"clinical_diagnosis": "肺腺癌"}),
+        template_identity={"template_id": "lung_588_pdl1_final_v2"},
+    )
+    generator._stage_panel_rule_execution(SimpleNamespace(metrics={}), state)
+    assert observed and observed[0] and observed[0]["state"] == "conflict"
