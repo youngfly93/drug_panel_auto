@@ -330,6 +330,15 @@ class FieldMapper(TargetedDrugMixin, ImmuneGeneMixin):
         except Exception as e:
             self.logger.warning("免疫基因分类摘要生成失败", error=str(e))
 
+        unreadable_fusion = int(
+            (getattr(excel_data, "metadata", None) or {}).get("fusion_unreadable_rows") or 0
+        )
+        if unreadable_fusion > 0:
+            report_data.add_validation_error(
+                f"Fusion 表有 {unreadable_fusion} 行数据没有识别出融合基因，"
+                "报告里的融合结果可能不完整，请人工核对融合结果"
+            )
+
         self.logger.info(
             "字段映射完成",
             fields_mapped=len(

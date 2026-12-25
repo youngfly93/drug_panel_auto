@@ -529,3 +529,42 @@ def test_amplification_review_does_not_show_unrelated_sequence_variant(tmp_path,
     result = data.get_field("imm_hyper_EGFR_AMP")
     assert "待复核" in result
     assert "c.1A>G" not in result and "p.K1R" not in result
+
+
+_FUSION_BLOCKS = [
+    ["Est_Type", "chr1", "gene1", "pos1", "annotation1", "support_reads1", "depth1", "var1", "chr2", "gene2"],
+    ["#Est_Type", "Gene1", "Gene2", "Chr1", "Break1", "Region1", "Support1", "Depth1", "Freq1", "Strand1"],
+    ["Gene1", "Chr1", "Pos1", "Gene2", "Chr2", "Pos2", "Pe_rds_num", "Span_rds_num", "Sv_type"],
+]
+
+
+def _fusion_workbook(path, rows):
+    """按真实下机 Fusion 页排版：三组表头分别在第 1、3、8 行。"""
+    wb = Workbook()
+    wb.active.title = "Variations"
+    wb.active.append(["Gene_Symbol", "cHGVS", "pHGVS_S"])
+    ws = wb.create_sheet("Fusion")
+    for row_no, values in rows.items():
+        for col, value in enumerate(values, 1):
+            ws.cell(row_no, col, value)
+    wb.save(path)
+    return path
+
+
+@pytest.mark.parametrize(("extra", "unreadable"), [
+    ({}, None),
+    ({4: ["fusion", "EML4", "ALK", "chr2", "42491832", "exon6", "35", "800", "0.04", "+"]}, 1),
+    ({9: ["EML4", "chr2", "42491832", "ALK", "chr2", "29446394", "12", "20", "fusion"]}, 1),
+])
+def test_unreadable_fusion_rows_raise_a_generation_warning(tmp_path, extra, unreadable):
+    """Fusion 页读不出的行不能静默变成“未检出”。"""
+    from reportgen.core.field_mapper import FieldMapper
+
+    rows = {1: _FUSION_BLOCKS[0], 3: _FUSION_BLOCKS[1], 8: _FUSION_BLOCKS[2], **extra}
+    path = _fusion_workbook(tmp_path / "fusion.xlsx", rows)
+    data = ExcelReader(config_dir=str(ROOT / "config")).read(str(path))
+    assert data.metadata.get("fusion_unreadable_rows") == unreadable
+
+    warnings = FieldMapper(config_dir=str(ROOT / "config"), log_level="ERROR").map(data).validation_errors
+    flagged = [w for w in warnings if w.startswith("Fusion 表有")]
+    assert len(flagged) == (1 if unreadable else 0)

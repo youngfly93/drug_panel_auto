@@ -16,6 +16,47 @@ from reportgen.utils.logger import get_logger
 from reportgen.utils.validators import validate_excel_file
 
 
+_FUSION_HEADER_TOKENS = {"est_type", "gene1", "gene2"}
+_FUSION_GENE_KEYS = ("Gene1", "Gene2", "gene1", "gene2", "基因1", "基因2", "融合基因1", "融合基因2")
+
+
+def _is_blank_cell(value: Any) -> bool:
+    if value is None:
+        return True
+    try:
+        if pd.isna(value):
+            return True
+    except (TypeError, ValueError):
+        pass
+    return str(value).strip() == ""
+
+
+def count_fusion_content_rows(df_raw: Optional[pd.DataFrame]) -> int:
+    """Fusion 原表里有内容、且不是表头的行数（不依赖 skip_rows）。"""
+    if df_raw is None or df_raw.empty:
+        return 0
+    count = 0
+    for _, row in df_raw.iterrows():
+        cells = [str(v).strip() for v in row.tolist() if not _is_blank_cell(v)]
+        if not cells:
+            continue
+        if any(c.lstrip("#").lower() in _FUSION_HEADER_TOKENS for c in cells):
+            continue
+        count += 1
+    return count
+
+
+def count_readable_fusion_rows(rows: Optional[List[Dict[str, Any]]]) -> int:
+    """已解析的融合行里，能读出融合基因名的行数。"""
+    count = 0
+    for row in rows or []:
+        names = [str(row.get(k) or "").strip() for k in _FUSION_GENE_KEYS]
+        names = [n for n in names if n and n.lower() != "nan" and n.lstrip("#").lower() not in _FUSION_HEADER_TOKENS]
+        if names:
+            count += 1
+    return count
+
+
 class ExcelReader:
     """
     Excel读取器
@@ -795,6 +836,18 @@ class ExcelReader:
                         excel_file, sheet_name, sheet_cache, skip_rows=0, header=0
                     )
                 self._extract_table_data(sheet_name, df, data_source)
+                if sheet_name == "Fusion":
+                    # 下机 Fusion 页有多组表头且位置不固定；固定 skip_rows 读不到的
+                    # 行会被静默丢弃，报告误写“未检出”。这里只计数，交给生成阶段告警。
+                    fusion_raw = self._parse_sheet(
+                        excel_file, "Fusion", sheet_cache, skip_rows=0, header=None
+                    )
+                    content = count_fusion_content_rows(fusion_raw)
+                    readable = count_readable_fusion_rows(
+                        data_source.table_data.get("Fusion")
+                    )
+                    if content > readable:
+                        data_source.metadata["fusion_unreadable_rows"] = content - readable
 
             self.logger.info(
                 "Excel文件读取成功",
