@@ -539,8 +539,14 @@ def test_review_selectors_cannot_match_a_prefix_or_conflicting_structured_input(
     assert _variant_override_matches(rule, "SYN", locus="c.10del，\np.M4fs*3")
     assert not _variant_override_matches(rule, "SYN", locus="c.10delinsA,p.M4fs*31")
     assert not _variant_override_matches(
-        rule, "SYN", c_hgvs="c.12del", locus="c.10del,p.M4fs*3",
+        rule, "SYN", c_hgvs="c.12del", locus="c.12del,p.M4fs*5",
     )
+    # 报告组 12-24：p. 对上优先，其次 c.。前缀仍不算对上。
+    assert _variant_override_matches(rule, "SYN", c_hgvs="c.12del", p_hgvs="p.M4fs*3")
+    assert _variant_override_matches(rule, "SYN", c_hgvs="c.10del", p_hgvs="p.M4fs")
+    assert not _variant_override_matches(rule, "SYN", c_hgvs="c.10", p_hgvs="p.M4fs*")
+    assert not _variant_override_matches(rule, "SYN", c_hgvs="c.10del", hgvs_mode="p")
+    assert _variant_override_matches(rule, "SYN", c_hgvs="c.10del", hgvs_mode="c")
 
 
 def test_exact_literature_review_does_not_populate_treatment_columns():
@@ -703,16 +709,17 @@ def test_lung_aliases_require_an_actual_drug_and_keep_crc_order_separate():
 @pytest.mark.parametrize(("panel", "transcript", "c_hgvs", "p_hgvs", "level", "drugs"), [
     (PANEL, "NM_001042492.3", "c.6226del", "p.D2076Mfs*6", "Ⅱ类", 7),
     (PANEL, "NM_001042492.3", "c.6226delG", "p.D2076Mfs*6", "Ⅱ类", 7),
-    (PANEL, "NM_000267.3", "c.6226del", "p.D2076Mfs*6", "Ⅱ类", 0),
-    (PANEL, "NM_001042492.3", "c.6855C>A", "p.Y2285*", "Ⅱ类", 0),
-    (PANEL, "NM_001042492.3", "c.1A>G", "p.M1V", "Ⅰ类", 0),
-    ("lung_329_pdl1", "NM_001042492.3", "c.6226del", "p.D2076Mfs*6", "Ⅱ类", 0),
-    ("lung_329_pdl1", "NM_001042492.3", "c.6855C>A", "p.Y2285*", "Ⅱ类", 0),
+    (PANEL, "NM_000267.3", "c.6226del", "p.D2076Mfs*6", "Ⅱ类", 7),
+    (PANEL, "NM_001042492.3", "c.6855C>A", "p.Y2285*", "Ⅱ类", 7),
+    (PANEL, "NM_001042492.3", "c.1A>G", "p.M1V", "Ⅰ类", 7),
+    (PANEL, "NM_001042492.3", "c.6855C>A", "p.Y2285*", "Ⅲ类", 0),
+    ("lung_329_pdl1", "NM_001042492.3", "c.6226del", "p.D2076Mfs*6", "Ⅱ类", 7),
+    ("lung_329_pdl1", "NM_001042492.3", "c.6855C>A", "p.Y2285*", "Ⅱ类", 7),
 ])
-def test_nf1_report_group_drugs_stay_on_the_exact_588_locus(
+def test_nf1_drugs_follow_the_exact_locus_then_the_gene(
     panel, transcript, c_hgvs, p_hgvs, level, drugs,
 ):
-    """报告组修改版只给了一个 NF1 位点的药物列，不外推到其他位点或 329。"""
+    """NF1 是失活类基因：精确位点按终稿药物列；其他位点按基因级条目（历史终稿两个 NF1 位点药物列相同），Ⅲ类不出。"""
     from reportgen.core.field_mapper import FieldMapper
     from reportgen.panels.loader import load_panel_package
     from reportgen.rules.targeted_drugs import load_targeted_drug_rule_context
@@ -722,7 +729,7 @@ def test_nf1_report_group_drugs_stay_on_the_exact_588_locus(
         clinical_context={"lung_histology": "非小细胞肺癌", "disease_extent": "转移性",
                           "companion_diagnostic_status": "已确认符合"},
     )
-    assert "NF1" not in context["gene_level_review_pending"]["allowed_genes"]
+    assert "NF1" in context["gene_level_review_pending"]["allowed_genes"]
     mapper = FieldMapper(config_dir=str(ROOT / "config"), log_level="ERROR")
     benefit, caution, _ = mapper._lookup_targeted_drugs_for_variant(
         "NF1", c_point=c_hgvs, p_point=p_hgvs, variant_level=level,
@@ -771,8 +778,11 @@ def test_braf_row_never_claims_whole_gene_negative_when_other_braf_found(
     (PANEL, "NM_005228.5", "c.2582T>A", "p.L861Q", "Ⅰ类", 45),
     (PANEL, "NM_005228.5", "c.2582T>A", "p.L861Q", "Ⅱ类", 45),
     (PANEL, "NM_005228.4", "c.2582T>A", "p.L861Q", "Ⅰ类", 0),
-    (PANEL, "NM_005228.5", "c.2573T>G", "p.L858R", "Ⅰ类", 0),
+    (PANEL, "NM_005228.5", "c.2303G>T", "p.S768I", "Ⅰ类", 0),
     (PANEL, "NM_005228.5", "c.2582T>A", "p.L861Q", "Ⅲ类", 0),
+    # p. 对上即可（c. 写法不同），没有 p. 时看 c.
+    (PANEL, "NM_005228.5", "c.2581_2582delinsCA", "p.L861Q", "Ⅰ类", 45),
+    (PANEL, "NM_005228.5", "c.2582T>A", "", "Ⅰ类", 45),
     ("lung_329_pdl1", "NM_005228.5", "c.2582T>A", "p.L861Q", "Ⅰ类", 0),
 ])
 def test_egfr_l861q_report_group_drugs_stay_on_the_exact_588_locus(
@@ -1183,3 +1193,109 @@ def test_gene_level_drugs_cover_class_one_and_two_but_not_three(panel, gene, fir
     assert found["Ⅰ类"] == found["Ⅱ类"]
     assert len(found["Ⅱ类"]) == count and found["Ⅱ类"][0] == first
     assert found["Ⅲ类"] == []
+
+
+_FULL_CONTEXT = {"lung_histology": "非小细胞肺癌", "disease_extent": "转移性",
+                 "companion_diagnostic_status": "已确认符合"}
+
+
+def _history_lookup(gene, c_hgvs, p_hgvs, level="Ⅱ类", transcript=""):
+    from reportgen.core.field_mapper import FieldMapper
+    from reportgen.panels.loader import load_panel_package
+    from reportgen.rules.targeted_drugs import load_targeted_drug_rule_context
+
+    context = load_targeted_drug_rule_context(
+        load_panel_package(PANEL, project_root=ROOT), clinical_context=_FULL_CONTEXT,
+    )
+    mapper = FieldMapper(config_dir=str(ROOT / "config"), log_level="ERROR")
+    benefit, caution, _ = mapper._lookup_targeted_drugs_for_variant(
+        gene, c_point=c_hgvs, p_point=p_hgvs, variant_level=level,
+        transcript=transcript, cancer_type="肺癌", targeted_drug_rules=context,
+    )
+    return [x for x in benefit.splitlines() if x.strip() and x != "--"], caution
+
+
+def _history_rule(rule_id):
+    rows = load_rule_yaml(ROOT / "panels" / PANEL / "rules" / "drugs.yaml")[
+        "targeted_drug_rules"]["reviewed_variant_overrides"]
+    return next(r for r in rows if r["rule_id"] == rule_id)
+
+
+def test_history_finals_bring_each_locus_its_own_drug_list():
+    """报告组 12-24 历史终稿：位点按 p.→c. 对上就出该位点终稿药物列。"""
+    l858r = _history_rule("lung588_history_egfr_p_l858r")
+    items, caution = _history_lookup("EGFR", "c.2573T>G", "p.L858R", "Ⅰ类", "NM_005228.5")
+    assert items == l858r["benefit_drugs"] and items[0] == "吉非替尼（A）" and len(items) == 57
+    # L858R 与 L861Q 各用各的终稿药物列
+    l861q, _ = _history_lookup("EGFR", "c.2582T>A", "p.L861Q", "Ⅰ类", "NM_005228.5")
+    assert l861q[0] == "阿法替尼（A）" and l861q != items
+    # 剪接位点没有 p.，按 c. 对上
+    splice = _history_rule("lung588_history_mlh1_c_677_1g_a")
+    assert "p_hgvs" not in splice
+    items, _ = _history_lookup("MLH1", "c.677+1G>A", "", "Ⅱ类", splice["transcript"])
+    assert items == splice["benefit_drugs"]
+    # 失活类基因：位点没对上按基因带；Ⅲ类不出
+    assert _history_lookup("VHL", "c.1A>G", "p.M1V", "Ⅱ类")[0] == ["贝伐珠单抗（C）", "舒尼替尼（C）", "依维莫司（C）"]
+    assert _history_lookup("VHL", "c.1A>G", "p.M1V", "Ⅲ类")[0] == []
+    # 驱动基因：位点没对上就不带（EGFR S768I 不在历史终稿里）
+    assert _history_lookup("EGFR", "c.2303G>T", "p.S768I", "Ⅰ类", "NM_005228.5")[0] == []
+
+
+def test_history_finals_library_is_scoped_and_carries_no_case_identifiers():
+    import re
+
+    raw_drugs = (ROOT / "panels" / PANEL / "rules" / "drugs.yaml").read_text(encoding="utf-8")
+    raw_part3 = (ROOT / "panels" / PANEL / "rules" / "report_group_part3.yaml").read_text(encoding="utf-8")
+    for text in (raw_drugs, raw_part3):
+        assert not re.search(r"LZ\d{6}", text)
+        assert not re.search(r"丰度为\s*\d", text)
+    policy = load_rule_yaml(ROOT / "panels" / PANEL / "rules" / "drugs.yaml")["targeted_drug_rules"]
+    history = [r for r in policy["reviewed_variant_overrides"]
+               if r["rule_id"].startswith("lung588_history_")]
+    assert len(history) == 43
+    for row in history:
+        assert row["panels"] == ["lung_588_pdl1"]
+        assert row["variant_level"] == ["Ⅰ类", "Ⅱ类"]
+        assert row["transcript"].startswith("NM_") and row["c_hgvs"].startswith("c.")
+        assert row["source_refs"] == [{"type": "report_group_history_final",
+                                       "id": "wechat-20261224-588-history-finals"}]
+        assert row["required_context_fields"] == [
+            "lung_histology", "disease_extent", "companion_diagnostic_status"]
+    selectors = [(r["gene"], r["transcript"], r.get("p_hgvs") or r["c_hgvs"])
+                 for r in policy["reviewed_variant_overrides"]]
+    assert len(selectors) == len(set(selectors))
+    # 驱动基因的药跟具体位点走，不登记基因级条目（BRAF、PIK3CA 为 12-25 前内部库已有条目）
+    drivers = {"EGFR", "KRAS", "NRAS", "HRAS", "ALK", "ROS1", "RET", "MET", "ERBB2",
+               "IDH1", "IDH2", "NTRK1", "NTRK2", "NTRK3", "FGFR1", "FGFR2", "FGFR3", "KIT"}
+    pending = policy["gene_level_review_pending"]
+    assert not drivers & set(pending["allowed_genes"])
+    assert not drivers & set(pending["fallback_overrides"])
+
+
+def test_report_group_part3_matches_by_p_then_c():
+    rules = _group_part3_rules()
+    # c. 写法不同、p. 相同：仍按同一位点
+    for block in (rules["variant_analyses"][0], rules["drug_blocks"][0]["variants"][0]):
+        block["c_hgvs"] = "c.1_3delinsTTG"
+    data = _group_part3_data()
+    applied = apply_report_group_part3(data, rules)
+    exact, other, *_ = data.get_table("gene_knowledge_sections")
+    assert exact["mutation_analysis"] == "结构域段。\n含结直肠癌适应症的原文段。"
+    assert other["mutation_analysis"] == "其他位点解析。"
+    assert applied["analyses"] == 1 and applied["inserted_blocks"] == 1
+
+    # 原文层只有 c.（剪接等）：按 c. 对上
+    rules = _group_part3_rules()
+    for block in (rules["variant_analyses"][0], rules["drug_blocks"][0]["variants"][0]):
+        block["p_hgvs"] = ""
+    data = _group_part3_data()
+    assert apply_report_group_part3(data, rules)["analyses"] == 1
+
+    # p.、c. 都不同：不生效
+    rules = _group_part3_rules()
+    for block in (rules["variant_analyses"][0], rules["drug_blocks"][0]["variants"][0]):
+        block.update(c_hgvs="c.9A>T", p_hgvs="p.M3L")
+    data = _group_part3_data()
+    applied = apply_report_group_part3(data, rules)
+    assert applied["analyses"] == 0 and applied["inserted_blocks"] == 0
+    assert data.get_table("gene_knowledge_sections")[0]["mutation_analysis"] == "占位解析。"

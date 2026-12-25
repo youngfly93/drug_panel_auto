@@ -36,8 +36,9 @@ from reportgen.rules.approved_drugs import (
 )
 from reportgen.rules.targeted_drugs import (
     load_targeted_drug_rule_context,
+    reviewed_variant_hgvs_matches,
     reviewed_variant_transcript_matches,
-    select_reviewed_variant_rule,
+    select_reviewed_variant_rule_by_hgvs,
 )
 from reportgen.utils.hgvs_utils import (
     infer_variant_type_cn,
@@ -1523,6 +1524,7 @@ def _variant_override_matches(
     locus: str = "",
     gene_class: str = "",
     transcript: str = "",
+    hgvs_mode: str = "any",
 ) -> bool:
     """Match a variant row against a reviewed YAML override rule."""
     gene_norm = _norm_text(gene).upper()
@@ -1558,9 +1560,8 @@ def _variant_override_matches(
 
     # The locus is a fallback for a missing HGVS field, never a substring
     # override. A shorter deletion or protein token can prefix another event.
-    if c_values and c_norm not in c_values:
-        return False
-    if p_values and p_norm not in p_values:
+    # 报告组 12-24：p. 对上优先，其次 c.（转录本仍须一致）。
+    if not reviewed_variant_hgvs_matches(c_values, p_values, c_norm, p_norm, hgvs_mode):
         return False
 
     applicability = _norm_text(
@@ -1607,10 +1608,10 @@ def _select_reviewed_variant_override(
     gene_class: str = "",
     transcript: str = "",
 ) -> Tuple[Optional[Dict[str, Any]], bool]:
-    return select_reviewed_variant_rule(
+    return select_reviewed_variant_rule_by_hgvs(
         panel_config.reviewed_variant_overrides,
         panel_config.blocked_reviewed_variant_overrides,
-        matches=lambda override: _variant_override_matches(
+        matches=lambda override, mode: _variant_override_matches(
             override,
             gene,
             c_hgvs,
@@ -1618,6 +1619,7 @@ def _select_reviewed_variant_override(
             locus,
             gene_class=gene_class,
             transcript=transcript,
+            hgvs_mode=mode,
         ),
     )
 

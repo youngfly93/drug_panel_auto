@@ -291,6 +291,32 @@ def _locus(gene, transcript, c_hgvs, p_hgvs) -> tuple:
     return tuple(_norm(x) for x in (gene, transcript, c_hgvs, p_hgvs))
 
 
+def _same_site(a: tuple, b: tuple) -> bool:
+    """同基因、同转录本，p. 对上即可；没有 p. 时看 c.（报告组 2026-12-24）。"""
+    if not (a[0] and a[0] == b[0] and a[1] and a[1] == b[1]):
+        return False
+    if a[3] and b[3]:
+        return a[3] == b[3] or bool(a[2] and a[2] == b[2])
+    return bool(a[2] and a[2] == b[2])
+
+
+def _find_site(entries: dict, key: tuple):
+    """entries 以 _locus 为键；先找 p. 一致的，再找 c. 一致的。"""
+    if key in entries:
+        return entries[key]
+    by_p = [v for k, v in entries.items() if key[3] and k[3] == key[3] and _same_site(k, key)]
+    if by_p:
+        return by_p[0]
+    by_c = [v for k, v in entries.items() if _same_site(k, key)]
+    return by_c[0] if by_c else None
+
+
+def _same_sites(a: frozenset, b: frozenset) -> bool:
+    return len(a) == len(b) and all(any(_same_site(x, y) for y in b) for x in a) and all(
+        any(_same_site(y, x) for x in a) for y in b
+    )
+
+
 def _drug_items(text) -> list[str]:
     items = re.split(r"[、\n]", str(text or ""))
     # 第二部分写“药名（A）”，第三部分药物名行写“药名（English）”；只比较中文主名。
@@ -313,8 +339,9 @@ def apply_report_group_part3(data: ReportData, rules: dict) -> dict:
     """第三部分报告组原文层（两份终稿逐字转录）。
 
     基因简介按基因替换；TP53 肺癌段落仅替换以相同结论句结尾的历史跨癌种段落；
-    变异解析和用药块只对转录本、c.、p. 完全一致的位点生效，用药块还要求同组位点
-    完全一致且药物名行与本例第二部分一致。其他情况保持原内容（含占位与隔离提示）。
+    变异解析和用药块只对同一位点生效（同转录本，p. 一致优先，没有 p. 时看 c.），
+    用药块还要求同组位点一致且药物名行与本例第二部分一致。其他情况保持原内容
+    （含占位与隔离提示）。
     """
     applied = {"intros": 0, "analyses": 0, "lung_paragraphs": 0, "drug_items": 0, "inserted_blocks": 0}
     sections = [dict(row) for row in data.get_table("gene_knowledge_sections") or []]
@@ -338,7 +365,7 @@ def apply_report_group_part3(data: ReportData, rules: dict) -> dict:
         if intros.get(gene):
             row["intro"] = intros[gene]
             applied["intros"] += 1
-        paragraphs = analyses.get(locus(gene, row.get("c_hgvs"), row.get("p_hgvs")))
+        paragraphs = _find_site(analyses, locus(gene, row.get("c_hgvs"), row.get("p_hgvs")))
         if paragraphs:
             row["mutation_analysis"] = row["mutation_narrative"] = "\n".join(paragraphs)
             row["fixed_domain_text"] = ""
@@ -367,7 +394,7 @@ def apply_report_group_part3(data: ReportData, rules: dict) -> dict:
     for block in rules.get("drug_blocks") or []:
         loci = frozenset(_locus(v["gene"], v["transcript"], v["c_hgvs"], v["p_hgvs"]) for v in block["variants"])
         items = {_norm(item["drug_name"]): item for item in block["items"]}
-        matched = [r for r in rows if r.get("drug_type", "benefit") == "benefit" and row_loci(r) == loci]
+        matched = [r for r in rows if r.get("drug_type", "benefit") == "benefit" and _same_sites(row_loci(r), loci)]
         # 桥接层给无知识库药物块的位点插的“待报告组审”占位块，可由报告组原文取代。
         placeholders = [r for r in matched if "【待报告组审】" in str(r.get("drug_name") or "")]
         matched = [r for r in matched if r not in placeholders]
@@ -380,7 +407,7 @@ def apply_report_group_part3(data: ReportData, rules: dict) -> dict:
         if matched or len(loci) != 1:
             continue
         (key,) = loci
-        source = part2.get(key)
+        source = _find_site(part2, key)
         offered = set(_drug_items(source.get("benefit_drugs"))) if source else set()
         listed = [_drug_items(item["drug_name"]) for item in block["items"]]
         if not offered or not all(names and set(names) <= offered for names in listed):
