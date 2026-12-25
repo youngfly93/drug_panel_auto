@@ -349,12 +349,16 @@ def test_explicit_lung_policy_never_reopens_ctdrug_when_base_db_is_unavailable(
         targeted_drug_rules=rules,
     )
 
-    assert len(rows) == 1
-    assert rows[0]["gene"] == "BRAF"
-    assert "p.V600E" in rows[0]["variant_site"]
-    assert "达拉非尼+曲美替尼" in rows[0]["benefit_drugs"]
-    assert "肺癌病理类型、疾病范围/分期、伴随诊断状态未提供" in rows[0][
+    # BRAF 基因级药物登记在项目配置中（2026-12-25），不依赖内部药物库；
+    # 非 V600E 的Ⅱ类位点按基因级带药，仍不得回退到 CtDrug。
+    assert [row["gene"] for row in rows] == ["BRAF", "BRAF"]
+    exact = next(row for row in rows if "p.V600E" in row["variant_site"])
+    other = next(row for row in rows if "p.D594G" in row["variant_site"])
+    assert "达拉非尼+曲美替尼" in exact["benefit_drugs"]
+    assert "肺癌病理类型、疾病范围/分期、伴随诊断状态未提供" in exact[
         "benefit_drugs"
     ]
-    assert "待报告组审" not in rows[0]["benefit_drugs"]
+    assert other["benefit_drugs"].splitlines()[0] == "康奈非尼+贝美替尼（C）"
+    assert "达拉非尼+曲美替尼" not in other["benefit_drugs"]
+    assert "待报告组审" not in str(rows)
     assert "SENTINEL-GENE-FALLBACK" not in str(rows)

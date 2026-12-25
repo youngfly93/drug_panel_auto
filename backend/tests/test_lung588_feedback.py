@@ -1154,3 +1154,32 @@ def test_final_layout_restores_template_bold_and_underline():
     assert flags[1] == [("[福可维]", False, False)]
     assert flags[2] == [("对委托人", False, False), ("     组织     ", False, True), ("的PD-L1", False, False)]
     assert flags[3] == flags[4] == [("EGFR", False, False)]
+
+
+@pytest.mark.parametrize(("panel", "gene", "first", "count"), [
+    (PANEL, "TP53", "AZD1775（C）", 5),
+    (PANEL, "ATM", "奥拉帕利（C）", 13),
+    (PANEL, "BRCA2", "奥拉帕利（C）", 14),
+    (PANEL, "MLH1", "他拉唑帕利+阿替利珠单抗（C）", 3),
+    (PANEL, "PMS2", "奥拉帕利（C）", 1),
+    (PANEL, "BRAF", "康奈非尼+贝美替尼（C）", 10),
+    ("lung_329_pdl1", "TP53", "AZD1775（C）", 5),
+])
+def test_gene_level_drugs_cover_class_one_and_two_but_not_three(panel, gene, first, count):
+    """内部库基因级条目只标Ⅱ类，Ⅰ类变异曾因此不带药。"""
+    from reportgen.core.field_mapper import FieldMapper
+    from reportgen.panels.loader import load_panel_package
+    from reportgen.rules.targeted_drugs import load_targeted_drug_rule_context
+
+    context = load_targeted_drug_rule_context(load_panel_package(panel, project_root=ROOT))
+    mapper = FieldMapper(config_dir=str(ROOT / "config"), log_level="ERROR")
+    found = {}
+    for level in ("Ⅰ类", "Ⅱ类", "Ⅲ类"):
+        benefit, _, _ = mapper._lookup_targeted_drugs_for_variant(
+            gene, c_point="c.1A>G", p_point="p.M1V", variant_level=level,
+            transcript="", cancer_type="肺癌", targeted_drug_rules=context,
+        )
+        found[level] = [x for x in benefit.splitlines() if x.strip() and x != "--"]
+    assert found["Ⅰ类"] == found["Ⅱ类"]
+    assert len(found["Ⅱ类"]) == count and found["Ⅱ类"][0] == first
+    assert found["Ⅲ类"] == []
