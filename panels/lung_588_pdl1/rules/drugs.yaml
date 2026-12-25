@@ -1,8 +1,8 @@
 schema_version: "1.0"
 panel_id: "lung_588_pdl1"
 rule_id: "drugs"
-version: "0.4.3"
-updated: "2026-12-16"
+version: "0.5.0"
+updated: "2026-12-25"
 status: "pilot"
 description: >
   Exact-event lung treatment policy plus gene-level C/D drug rows transcribed
@@ -110,6 +110,18 @@ targeted_drug_rules:
       - "TSC2"
       - "BRIP1"
       - "PIK3CA"
+      - "APC"
+      - "ARID1A"
+      - "ATR"
+      - "BAP1"
+      - "CDH1"
+      - "FANCD2"
+      - "FANCM"
+      - "NF1"
+      - "NF2"
+      - "PTCH1"
+      - "SMARCB1"
+      - "VHL"
     # 2026-12-02 报告组终版模板不在药物列显示审核后缀。
     notice: ""
     fallback_overrides:
@@ -278,10 +290,95 @@ targeted_drug_rules:
           - "HH2710（C）"
           - "KIN-2787（C）"
         caution_drugs: ["--"]
+      # 2026-12-25 以下按报告组 12-24 发来的历史终稿登记，药物列与终稿中该基因各位点一致。
+      # 失活类基因：位点没对上时按基因带药名（不带药物解析段落）。驱动基因不在此登记。
+      APC:
+        benefit_drugs:
+          - "REC-4881（C）"
+        caution_drugs: ["--"]
+      ARID1A:
+        benefit_drugs:
+          - "奥拉帕利（C）"
+          - "尼拉帕利（C）"
+          - "他拉唑帕利（C）"
+          - "AZD5363+奥拉帕利（C）"
+          - "盐酸可泮利塞+奥拉帕利+度伐利尤单抗（C）"
+          - "PLX2853（C）"
+          - "奥拉帕利+帕博利珠单抗（C）"
+          - "帕米帕利+替雷利珠单抗（C）"
+          - "NXP800（C）"
+          - "芦卡帕利（D）"
+        caution_drugs: ["--"]
+      ATR:
+        benefit_drugs:
+          - "奥拉帕利（C）"
+          - "尼拉帕利（C）"
+          - "他拉唑帕利（C）"
+          - "LY2606368（C）"
+          - "SRA737（C）"
+          - "奥拉帕利+帕博利珠单抗（C）"
+          - "他拉唑帕利+阿替利珠单抗（C）"
+          - "芦卡帕利（D）"
+        caution_drugs: ["--"]
+      BAP1:
+        benefit_drugs:
+          - "奥拉帕利（C）"
+          - "尼拉帕利（C）"
+          - "奥拉帕利+帕博利珠单抗（C）"
+        caution_drugs: ["--"]
+      CDH1:
+        benefit_drugs:
+          - "克唑替尼（C）"
+        caution_drugs: ["--"]
+      FANCD2:
+        benefit_drugs:
+          - "奥拉帕利（C）"
+          - "芦卡帕利（C）"
+          - "尼拉帕利（C）"
+          - "他拉唑帕利（C）"
+          - "奥拉帕利+帕博利珠单抗（C）"
+        caution_drugs: ["--"]
+      FANCM:
+        benefit_drugs:
+          - "奥拉帕利（C）"
+          - "芦卡帕利（C）"
+          - "他拉唑帕利（C）"
+          - "帕米帕利+替雷利珠单抗（C）"
+        caution_drugs: ["--"]
+      NF1:
+        benefit_drugs:
+          - "依维莫司（C）"
+          - "替西罗莫司（C）"
+          - "曲美替尼（C）"
+          - "贝美替尼（C）"
+          - "Buparlisib+依维莫司（C）"
+          - "LY3214996+阿贝西利（C）"
+          - "OKI-179+贝美替尼（C）"
+        caution_drugs: ["--"]
+      NF2:
+        benefit_drugs:
+          - "依维莫司（C）"
+          - "替西罗莫司（C）"
+        caution_drugs: ["--"]
+      PTCH1:
+        benefit_drugs:
+          - "维莫德吉（C）"
+          - "索立德吉（C）"
+        caution_drugs: ["--"]
+      SMARCB1:
+        benefit_drugs:
+          - "他泽司他（C）"
+        caution_drugs: ["--"]
+      VHL:
+        benefit_drugs:
+          - "贝伐珠单抗（C）"
+          - "舒尼替尼（C）"
+          - "依维莫司（C）"
+        caution_drugs: ["--"]
   overrides: {}
   reviewed_variant_overrides:
     # 只限本位点、本转录本、588 项目：报告组 12-09《自动化问题12.9》图 8（修改版终稿）
-    # 在该位点药物列给出的 7 项 C 级药物，原样转录。不外推到 NF1 其他位点或 329。
+    # 在该位点药物列给出的 7 项 C 级药物，原样转录。NF1 其他位点按下方基因级条目带药（历史终稿两个 NF1 位点药物列相同）。
     - rule_id: "lung588_nf1_d2076mfs_report_group_revised_final"
       panels: ["lung_588_pdl1"]
       gene: "NF1"
@@ -539,6 +636,1748 @@ targeted_drug_rules:
           authority: "FDA"
           id: "Enhertu-label-2026"
           url: "https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/761139s041s043lbl.pdf"
+    # 2026-12-25 报告组 12-24 发来的历史终稿 2.1 表药物列，逐位点原样转录（含顺序）。
+    # 与上方已登记位点重复的不再写；几份报告药物列不一致的位点不入库。
+    - rule_id: "lung588_history_apc_p_r216ter"
+      panels: ["lung_588_pdl1"]
+      gene: "APC"
+      transcript: "NM_000038.6"
+      c_hgvs: "c.646C>T"
+      p_hgvs: "p.R216*"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "REC-4881（C）"
+      caution_drugs: ["--"]
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_arid1a_p_d1196rfster6"
+      panels: ["lung_588_pdl1"]
+      gene: "ARID1A"
+      transcript: "NM_006015.6"
+      c_hgvs: "c.3586_3598del"
+      p_hgvs: "p.D1196Rfs*6"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "奥拉帕利（C）"
+        - "尼拉帕利（C）"
+        - "他拉唑帕利（C）"
+        - "AZD5363+奥拉帕利（C）"
+        - "盐酸可泮利塞+奥拉帕利+度伐利尤单抗（C）"
+        - "PLX2853（C）"
+        - "奥拉帕利+帕博利珠单抗（C）"
+        - "帕米帕利+替雷利珠单抗（C）"
+        - "NXP800（C）"
+        - "芦卡帕利（D）"
+      caution_drugs: ["--"]
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_atm_p_r3008h"
+      panels: ["lung_588_pdl1"]
+      gene: "ATM"
+      transcript: "NM_000051.4"
+      c_hgvs: "c.9023G>A"
+      p_hgvs: "p.R3008H"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "奥拉帕利（C）"
+        - "芦卡帕利（C）"
+        - "尼拉帕利（C）"
+        - "他拉唑帕利（C）"
+        - "AZD6738+奥拉帕利（C）"
+        - "阿维鲁单抗+他拉唑帕利（C）"
+        - "LY2606368（C）"
+        - "盐酸可泮利塞+奥拉帕利+度伐利尤单抗（C）"
+        - "奥拉帕利+帕博利珠单抗（C）"
+        - "帕米帕利+替雷利珠单抗（C）"
+        - "芦卡帕利+阿替利珠单抗（C）"
+        - "他拉唑帕利+阿替利珠单抗（C）"
+      caution_drugs: ["--"]
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_atr_p_r431gfster8"
+      panels: ["lung_588_pdl1"]
+      gene: "ATR"
+      transcript: "NM_001184.4"
+      c_hgvs: "c.1291del"
+      p_hgvs: "p.R431Gfs*8"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "奥拉帕利（C）"
+        - "尼拉帕利（C）"
+        - "他拉唑帕利（C）"
+        - "LY2606368（C）"
+        - "SRA737（C）"
+        - "奥拉帕利+帕博利珠单抗（C）"
+        - "他拉唑帕利+阿替利珠单抗（C）"
+        - "芦卡帕利（D）"
+      caution_drugs: ["--"]
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_atr_p_r2008ter"
+      panels: ["lung_588_pdl1"]
+      gene: "ATR"
+      transcript: "NM_001184.4"
+      c_hgvs: "c.6022C>T"
+      p_hgvs: "p.R2008*"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "奥拉帕利（C）"
+        - "尼拉帕利（C）"
+        - "他拉唑帕利（C）"
+        - "LY2606368（C）"
+        - "SRA737（C）"
+        - "奥拉帕利+帕博利珠单抗（C）"
+        - "他拉唑帕利+阿替利珠单抗（C）"
+        - "芦卡帕利（D）"
+      caution_drugs: ["--"]
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_bap1_p_n229k"
+      panels: ["lung_588_pdl1"]
+      gene: "BAP1"
+      transcript: "NM_004656.4"
+      c_hgvs: "c.687C>A"
+      p_hgvs: "p.N229K"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "奥拉帕利（C）"
+        - "尼拉帕利（C）"
+        - "奥拉帕利+帕博利珠单抗（C）"
+      caution_drugs: ["--"]
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_brca2_p_w2725ter"
+      panels: ["lung_588_pdl1"]
+      gene: "BRCA2"
+      transcript: "NM_000059.4"
+      c_hgvs: "c.8175G>A"
+      p_hgvs: "p.W2725*"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "奥拉帕利（C）"
+        - "芦卡帕利（C）"
+        - "尼拉帕利（C）"
+        - "他拉唑帕利（C）"
+        - "氟唑帕利（C）"
+        - "帕米帕利（C）"
+        - "阿维鲁单抗+他拉唑帕利（C）"
+        - "LY2606368（C）"
+        - "盐酸可泮利塞+奥拉帕利+度伐利尤单抗（C）"
+        - "奥拉帕利+帕博利珠单抗（C）"
+        - "SRA737（C）"
+        - "他拉唑帕利+阿替利珠单抗（C）"
+        - "芦卡帕利+阿替利珠单抗（C）"
+        - "帕米帕利+替雷利珠单抗（C）"
+      caution_drugs: ["--"]
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_cdh1_p_r87gfster30"
+      panels: ["lung_588_pdl1"]
+      gene: "CDH1"
+      transcript: "NM_004360.5"
+      c_hgvs: "c.259del"
+      p_hgvs: "p.R87Gfs*30"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "克唑替尼（C）"
+      caution_drugs: ["--"]
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_egfr_p_g719s"
+      panels: ["lung_588_pdl1"]
+      gene: "EGFR"
+      transcript: "NM_005228.5"
+      c_hgvs: "c.2155G>A"
+      p_hgvs: "p.G719S"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "阿法替尼（A）"
+        - "奥希替尼（A）"
+        - "厄洛替尼（A）"
+        - "达可替尼（A）"
+        - "吉非替尼（A）"
+        - "盐酸埃克替尼（A）"
+        - "甲磺酸阿美替尼（A）"
+        - "甲磺酸伏美替尼（A）"
+        - "甲磺酸贝福替尼（A）"
+        - "厄洛替尼+贝伐珠单抗（A）"
+        - "芦康沙妥珠单抗（A）"
+        - "德达博妥单抗（A）"
+        - "奥希替尼+贝伐珠单抗（C）"
+        - "马来酸美凡厄替尼（C）"
+        - "埃万妥单抗+兰泽替尼（C）"
+        - "兰泽替尼（C）"
+        - "马来酸苏特替尼（C）"
+        - "厄洛替尼+雷莫西尤单抗（C）"
+        - "HS-10241+甲磺酸阿美替尼（C）"
+        - "MCLA-129+甲磺酸贝福替尼（C）"
+        - "Alisertib+奥希替尼（C）"
+        - "Pelcitoclax+奥希替尼（C）"
+        - "Patritumab Deruxtecan（C）"
+        - "盐酸佐利替尼（C）"
+        - "TQB3804（C）"
+        - "EMB01（C）"
+        - "TY-9591（C）"
+        - "甲磺酸贝福替尼+盐酸埃克替尼（C）"
+        - "马来酸艾维替尼（C）"
+        - "TRX-221（C）"
+        - "PLB1004（C）"
+        - "BL-B01D1（C）"
+        - "BL-B01D1+奥希替尼（C）"
+        - "JMT101+奥希替尼（C）"
+        - "舒沃替尼+AZD4205（C）"
+        - "舒沃替尼+贝伐珠单抗（C）"
+        - "阿法替尼+西妥昔单抗（C）"
+        - "芦康沙妥珠单抗+奥希替尼（C）"
+        - "芦康沙妥珠单抗+KL-A167（C）"
+        - "Datopotamab Deruxtecan（C）"
+        - "奈拉替尼（C）"
+        - "MCLA-129（C）"
+        - "FWD1509 MsOH（C）"
+      caution_drugs: ["--"]
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_egfr_p_e746_a750del"
+      panels: ["lung_588_pdl1"]
+      gene: "EGFR"
+      transcript: "NM_005228.5"
+      c_hgvs: "c.2236_2250del"
+      p_hgvs: "p.E746_A750del"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "吉非替尼（A）"
+        - "厄洛替尼（A）"
+        - "盐酸埃克替尼（A）"
+        - "阿法替尼（A）"
+        - "达可替尼（A）"
+        - "奥希替尼（A）"
+        - "厄洛替尼+雷莫西尤单抗（A）"
+        - "甲磺酸阿美替尼（A）"
+        - "甲磺酸伏美替尼（A）"
+        - "甲磺酸贝福替尼（A）"
+        - "厄洛替尼+贝伐珠单抗（A）"
+        - "埃万妥单抗（A）"
+        - "埃万妥单抗+兰泽替尼（A）"
+        - "盐酸佐利替尼（A）"
+        - "芦康沙妥珠单抗（A）"
+        - "利厄替尼（A）"
+        - "德达博妥单抗（A）"
+        - "甲磺酸氘申艾替尼（A）"
+        - "甲磺酸瑞厄替尼（A）"
+        - "甲磺酸瑞齐替尼（A）"
+        - "奥希替尼+贝伐珠单抗（C）"
+        - "吉非替尼+阿帕替尼（C）"
+        - "Keynatinib（C）"
+        - "甲磺酸伏美替尼+安罗替尼（C）"
+        - "吉非替尼+安罗替尼（C）"
+        - "厄洛替尼+安罗替尼（C）"
+        - "盐酸埃克替尼+安罗替尼（C）"
+        - "奥希替尼+安罗替尼（C）"
+        - "Alisertib+奥希替尼（C）"
+        - "TQB3804（C）"
+        - "HS-10241+甲磺酸阿美替尼（C）"
+        - "EMB01（C）"
+        - "Patritumab Deruxtecan（C）"
+        - "兰泽替尼（C）"
+        - "伦康依隆妥单抗（C）"
+        - "伦康依隆妥单抗+奥希替尼（C）"
+        - "JMT101+奥希替尼（C）"
+        - "舒沃替尼+AZD4205（C）"
+        - "舒沃替尼+贝伐珠单抗（C）"
+        - "马来酸苏特替尼（C）"
+        - "马来酸艾维替尼（C）"
+        - "甲磺酸阿美替尼+安罗替尼（C）"
+        - "阿法替尼+西妥昔单抗（C）"
+        - "芦康沙妥珠单抗+奥希替尼（C）"
+        - "芦康沙妥珠单抗+KL-A167（C）"
+        - "奥希替尼+德达博妥单抗（C）"
+        - "纳扎替尼（C）"
+        - "MCLA-129（C）"
+        - "FWD1509 MsOH（C）"
+        - "MCLA-129+甲磺酸贝福替尼（C）"
+        - "PLB1004（C）"
+        - "甲磺酸伏美替尼+贝伐珠单抗（C）"
+        - "SHR-A2009（C）"
+        - "苹果酸法米替尼+甲磺酸阿美替尼（C）"
+        - "甲磺酸贝福替尼+贝伐珠单抗（C）"
+        - "伦康依隆妥单抗+甲磺酸阿美替尼（C）"
+      caution_drugs: ["--"]
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_egfr_p_t790m"
+      panels: ["lung_588_pdl1"]
+      gene: "EGFR"
+      transcript: "NM_005228.5"
+      c_hgvs: "c.2369C>T"
+      p_hgvs: "p.T790M"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "奥希替尼（A）"
+        - "利厄替尼（A）"
+        - "甲磺酸阿美替尼（A）"
+        - "甲磺酸伏美替尼（A）"
+        - "甲磺酸贝福替尼（A）"
+        - "甲磺酸瑞齐替尼（A）"
+        - "甲磺酸瑞厄替尼（A）"
+        - "芦康沙妥珠单抗（A）"
+        - "德达博妥单抗（A）"
+        - "马来酸艾维替尼（C）"
+        - "HM61713（C）"
+        - "纳扎替尼（C）"
+        - "奥希替尼+雷莫西尤单抗（C）"
+        - "奥希替尼+贝伐珠单抗（C）"
+        - "索凡替尼+特瑞普利单抗（C）"
+        - "YZJ-0318（C）"
+        - "JIN-A02（C）"
+        - "利美替尼（C）"
+        - "HS-10241+甲磺酸阿美替尼（C）"
+      caution_drugs:
+        - "吉非替尼（A）"
+        - "厄洛替尼（A）"
+        - "阿法替尼（A）"
+        - "盐酸埃克替尼（A）"
+        - "达可替尼（A）"
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_egfr_p_l858r"
+      panels: ["lung_588_pdl1"]
+      gene: "EGFR"
+      transcript: "NM_005228.5"
+      c_hgvs: "c.2573T>G"
+      p_hgvs: "p.L858R"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "吉非替尼（A）"
+        - "厄洛替尼（A）"
+        - "盐酸埃克替尼（A）"
+        - "阿法替尼（A）"
+        - "达可替尼（A）"
+        - "奥希替尼（A）"
+        - "厄洛替尼+雷莫西尤单抗（A）"
+        - "甲磺酸阿美替尼（A）"
+        - "甲磺酸伏美替尼（A）"
+        - "甲磺酸贝福替尼（A）"
+        - "厄洛替尼+贝伐珠单抗（A）"
+        - "埃万妥单抗（A）"
+        - "埃万妥单抗+兰泽替尼（A）"
+        - "盐酸佐利替尼（A）"
+        - "芦康沙妥珠单抗（A）"
+        - "利厄替尼（A）"
+        - "德达博妥单抗（A）"
+        - "马来酸美凡厄替尼（A）"
+        - "甲磺酸氘申艾替尼（A）"
+        - "甲磺酸瑞厄替尼（A）"
+        - "甲磺酸瑞齐替尼（A）"
+        - "奥希替尼+贝伐珠单抗（C）"
+        - "吉非替尼+阿帕替尼（C）"
+        - "Keynatinib（C）"
+        - "甲磺酸伏美替尼+安罗替尼（C）"
+        - "吉非替尼+安罗替尼（C）"
+        - "厄洛替尼+安罗替尼（C）"
+        - "盐酸埃克替尼+安罗替尼（C）"
+        - "奥希替尼+安罗替尼（C）"
+        - "Alisertib+奥希替尼（C）"
+        - "TQB3804（C）"
+        - "HS-10241+甲磺酸阿美替尼（C）"
+        - "EMB01（C）"
+        - "Patritumab Deruxtecan（C）"
+        - "兰泽替尼（C）"
+        - "伦康依隆妥单抗（C）"
+        - "伦康依隆妥单抗+奥希替尼（C）"
+        - "JMT101+奥希替尼（C）"
+        - "舒沃替尼+AZD4205（C）"
+        - "舒沃替尼+贝伐珠单抗（C）"
+        - "马来酸苏特替尼（C）"
+        - "马来酸艾维替尼（C）"
+        - "甲磺酸阿美替尼+安罗替尼（C）"
+        - "阿法替尼+西妥昔单抗（C）"
+        - "芦康沙妥珠单抗+奥希替尼（C）"
+        - "芦康沙妥珠单抗+KL-A167（C）"
+        - "奥希替尼+德达博妥单抗（C）"
+        - "纳扎替尼（C）"
+        - "MCLA-129（C）"
+        - "FWD1509 MsOH（C）"
+        - "MCLA-129+甲磺酸贝福替尼（C）"
+        - "PLB1004（C）"
+        - "SHR-A2009（C）"
+        - "甲磺酸伏美替尼+贝伐珠单抗（C）"
+        - "苹果酸法米替尼+甲磺酸阿美替尼（C）"
+        - "甲磺酸贝福替尼+贝伐珠单抗（C）"
+        - "伦康依隆妥单抗+甲磺酸阿美替尼（C）"
+      caution_drugs: ["--"]
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_fancd2_p_e163ter"
+      panels: ["lung_588_pdl1"]
+      gene: "FANCD2"
+      transcript: "NM_001018115.3"
+      c_hgvs: "c.486dup"
+      p_hgvs: "p.E163*"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "奥拉帕利（C）"
+        - "芦卡帕利（C）"
+        - "尼拉帕利（C）"
+        - "他拉唑帕利（C）"
+        - "奥拉帕利+帕博利珠单抗（C）"
+      caution_drugs: ["--"]
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_fancm_p_y1307mfster6"
+      panels: ["lung_588_pdl1"]
+      gene: "FANCM"
+      transcript: "NM_020937.4"
+      c_hgvs: "c.3919del"
+      p_hgvs: "p.Y1307Mfs*6"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "奥拉帕利（C）"
+        - "芦卡帕利（C）"
+        - "他拉唑帕利（C）"
+        - "帕米帕利+替雷利珠单抗（C）"
+      caution_drugs: ["--"]
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_hras_p_g12c"
+      panels: ["lung_588_pdl1"]
+      gene: "HRAS"
+      transcript: "NM_005343.4"
+      c_hgvs: "c.34G>T"
+      p_hgvs: "p.G12C"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "曲美替尼（C）"
+        - "贝美替尼（C）"
+        - "司美替尼（C）"
+        - "替吡法尼（C）"
+        - "索拉非尼（C）"
+        - "D3S-002（C）"
+        - "Mirdametinib+Lifirafenib（C）"
+        - "贝美替尼+阿培利司（C）"
+      caution_drugs: ["--"]
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_idh1_p_g97d"
+      panels: ["lung_588_pdl1"]
+      gene: "IDH1"
+      transcript: "NM_005896.4"
+      c_hgvs: "c.290G>A"
+      p_hgvs: "p.G97D"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "艾伏尼布（C）"
+        - "Vorasidenib（C）"
+        - "Olutasidenib（C）"
+        - "IDH305（C）"
+        - "KY100001（C）"
+        - "BAY-1436032（C）"
+        - "尼拉帕利（C）"
+        - "艾伏尼布+纳武利尤单抗（C）"
+        - "奥拉帕利（C）"
+        - "奥拉帕利+Ceralasertib（C）"
+      caution_drugs: ["--"]
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_mlh1_c_677_1g_a"
+      panels: ["lung_588_pdl1"]
+      gene: "MLH1"
+      transcript: "NM_000249.4"
+      c_hgvs: "c.677+1G>A"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "他拉唑帕利+阿替利珠单抗（C）"
+        - "奥拉帕利（D）"
+        - "芦卡帕利（D）"
+      caution_drugs: ["--"]
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_nf1_p_r2450ter"
+      panels: ["lung_588_pdl1"]
+      gene: "NF1"
+      transcript: "NM_001042492.3"
+      c_hgvs: "c.7348C>T"
+      p_hgvs: "p.R2450*"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "依维莫司（C）"
+        - "替西罗莫司（C）"
+        - "曲美替尼（C）"
+        - "贝美替尼（C）"
+        - "Buparlisib+依维莫司（C）"
+        - "LY3214996+阿贝西利（C）"
+        - "OKI-179+贝美替尼（C）"
+      caution_drugs: ["--"]
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_nf2_p_e166dfster7"
+      panels: ["lung_588_pdl1"]
+      gene: "NF2"
+      transcript: "NM_000268.4"
+      c_hgvs: "c.498_501del"
+      p_hgvs: "p.E166Dfs*7"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "依维莫司（C）"
+        - "替西罗莫司（C）"
+      caution_drugs: ["--"]
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_pik3ca_p_e545k"
+      panels: ["lung_588_pdl1"]
+      gene: "PIK3CA"
+      transcript: "NM_006218.4"
+      c_hgvs: "c.1633G>A"
+      p_hgvs: "p.E545K"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "依维莫司（C）"
+        - "西罗莫司（C）"
+        - "替西罗莫司（C）"
+        - "阿培利司（C）"
+        - "盐酸可泮利塞（C）"
+        - "培唑帕尼+依维莫司（C）"
+        - "Buparlisib（C）"
+        - "Taselisib（C）"
+        - "Serabelisib（C）"
+        - "伊那利塞（C）"
+        - "伊那利塞+哌柏西利（C）"
+        - "RLY-2608（C）"
+        - "卡匹色替（C）"
+        - "WX390（C）"
+        - "瑞索利塞（C）"
+        - "Dactolisib（D）"
+      caution_drugs:
+        - "吉非替尼"
+        - "厄洛替尼"
+        - "阿法替尼"
+        - "盐酸埃克替尼"
+        - "奥希替尼等"
+        - "EGFR-TKIs*"
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_pik3ca_p_r108h"
+      panels: ["lung_588_pdl1"]
+      gene: "PIK3CA"
+      transcript: "NM_006218.4"
+      c_hgvs: "c.323G>A"
+      p_hgvs: "p.R108H"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "依维莫司（C）"
+        - "西罗莫司（C）"
+        - "替西罗莫司（C）"
+        - "阿培利司（C）"
+        - "盐酸可泮利塞（C）"
+        - "培唑帕尼+依维莫司（C）"
+        - "Buparlisib（C）"
+        - "Taselisib（C）"
+        - "Serabelisib（C）"
+        - "伊那利塞（C）"
+        - "伊那利塞+哌柏西利（C）"
+        - "RLY-2608（C）"
+        - "卡匹色替（C）"
+        - "WX390（C）"
+        - "瑞索利塞（C）"
+        - "Dactolisib（D）"
+      caution_drugs:
+        - "吉非替尼"
+        - "厄洛替尼"
+        - "阿法替尼"
+        - "盐酸埃克替尼"
+        - "奥希替尼等"
+        - "EGFR-TKIs*"
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_ptch1_p_w78ter"
+      panels: ["lung_588_pdl1"]
+      gene: "PTCH1"
+      transcript: "NM_000264.5"
+      c_hgvs: "c.234G>A"
+      p_hgvs: "p.W78*"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "维莫德吉（C）"
+        - "索立德吉（C）"
+      caution_drugs: ["--"]
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_pten_p_g132d"
+      panels: ["lung_588_pdl1"]
+      gene: "PTEN"
+      transcript: "NM_000314.8"
+      c_hgvs: "c.395G>A"
+      p_hgvs: "p.G132D"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "替西罗莫司（C）"
+        - "尼拉帕利（C）"
+        - "他拉唑帕利（C）"
+        - "依维莫司（C）"
+        - "依维莫司+培唑帕尼（C）"
+        - "Buparlisib（C）"
+        - "Taselisib（C）"
+        - "盐酸可泮利塞（C）"
+        - "Serabelisib（C）"
+        - "阿培利司（C）"
+        - "奥拉帕利（C）"
+        - "卡匹色替（C）"
+        - "GSK2636771（C）"
+        - "AZD8186（C）"
+        - "Dactolisib（D）"
+      caution_drugs:
+        - "吉非替尼"
+        - "厄洛替尼"
+        - "阿法替尼"
+        - "盐酸埃克替尼"
+        - "达可替尼"
+        - "奥希替尼等EGFR-TKIs*"
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_pten_c_493_1g_t"
+      panels: ["lung_588_pdl1"]
+      gene: "PTEN"
+      transcript: "NM_000314.8"
+      c_hgvs: "c.493-1G>T"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "替西罗莫司（C）"
+        - "尼拉帕利（C）"
+        - "他拉唑帕利（C）"
+        - "依维莫司（C）"
+        - "依维莫司+培唑帕尼（C）"
+        - "Buparlisib（C）"
+        - "Taselisib（C）"
+        - "盐酸可泮利塞（C）"
+        - "Serabelisib（C）"
+        - "阿培利司（C）"
+        - "奥拉帕利（C）"
+        - "卡匹色替（C）"
+        - "GSK2636771（C）"
+        - "AZD8186（C）"
+        - "Dactolisib（D）"
+      caution_drugs:
+        - "吉非替尼"
+        - "厄洛替尼"
+        - "阿法替尼"
+        - "盐酸埃克替尼"
+        - "达可替尼"
+        - "奥希替尼等EGFR-TKIs*"
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_smarcb1_p_r374q"
+      panels: ["lung_588_pdl1"]
+      gene: "SMARCB1"
+      transcript: "NM_003073.5"
+      c_hgvs: "c.1121G>A"
+      p_hgvs: "p.R374Q"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "他泽司他（C）"
+      caution_drugs: ["--"]
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_smarcb1_p_r377h"
+      panels: ["lung_588_pdl1"]
+      gene: "SMARCB1"
+      transcript: "NM_003073.5"
+      c_hgvs: "c.1130G>A"
+      p_hgvs: "p.R377H"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "他泽司他（C）"
+      caution_drugs: ["--"]
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_tp53_p_s46pfster5"
+      panels: ["lung_588_pdl1"]
+      gene: "TP53"
+      transcript: "NM_000546.6"
+      c_hgvs: "c.135_136del"
+      p_hgvs: "p.S46Pfs*5"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "AZD1775（C）"
+        - "AZD1775+奥拉帕利（C）"
+        - "Alisertib（C）"
+        - "Alisertib+AZD1775（C）"
+        - "Eprenetapopt（C）"
+      caution_drugs: ["--"]
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_tp53_p_t125m"
+      panels: ["lung_588_pdl1"]
+      gene: "TP53"
+      transcript: "NM_000546.6"
+      c_hgvs: "c.374C>T"
+      p_hgvs: "p.T125M"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "AZD1775（C）"
+        - "AZD1775+奥拉帕利（C）"
+        - "Alisertib（C）"
+        - "Alisertib+AZD1775（C）"
+        - "Eprenetapopt（C）"
+      caution_drugs: ["--"]
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_tp53_p_a138t"
+      panels: ["lung_588_pdl1"]
+      gene: "TP53"
+      transcript: "NM_000546.6"
+      c_hgvs: "c.412G>A"
+      p_hgvs: "p.A138T"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "AZD1775（C）"
+        - "AZD1775+奥拉帕利（C）"
+        - "Alisertib（C）"
+        - "Alisertib+AZD1775（C）"
+        - "Eprenetapopt（C）"
+      caution_drugs: ["--"]
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_tp53_p_t155n"
+      panels: ["lung_588_pdl1"]
+      gene: "TP53"
+      transcript: "NM_000546.6"
+      c_hgvs: "c.464C>A"
+      p_hgvs: "p.T155N"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "AZD1775（C）"
+        - "AZD1775+奥拉帕利（C）"
+        - "Alisertib（C）"
+        - "Alisertib+AZD1775（C）"
+        - "Eprenetapopt（C）"
+      caution_drugs: ["--"]
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_tp53_p_a161t"
+      panels: ["lung_588_pdl1"]
+      gene: "TP53"
+      transcript: "NM_000546.6"
+      c_hgvs: "c.481G>A"
+      p_hgvs: "p.A161T"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "AZD1775（C）"
+        - "AZD1775+奥拉帕利（C）"
+        - "Alisertib（C）"
+        - "Alisertib+AZD1775（C）"
+        - "Eprenetapopt（C）"
+      caution_drugs: ["--"]
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_tp53_p_y220c"
+      panels: ["lung_588_pdl1"]
+      gene: "TP53"
+      transcript: "NM_000546.6"
+      c_hgvs: "c.659A>G"
+      p_hgvs: "p.Y220C"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "AZD1775（C）"
+        - "AZD1775+奥拉帕利（C）"
+        - "Alisertib（C）"
+        - "Alisertib+AZD1775（C）"
+        - "Eprenetapopt（C）"
+        - "PC14586（C）"
+        - "JAB-30355（C）"
+        - "GenSci128（C）"
+        - "NTS071（C）"
+      caution_drugs: ["--"]
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_tp53_p_s241f"
+      panels: ["lung_588_pdl1"]
+      gene: "TP53"
+      transcript: "NM_000546.6"
+      c_hgvs: "c.722C>T"
+      p_hgvs: "p.S241F"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "AZD1775（C）"
+        - "AZD1775+奥拉帕利（C）"
+        - "Alisertib（C）"
+        - "Alisertib+AZD1775（C）"
+        - "Eprenetapopt（C）"
+      caution_drugs: ["--"]
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_tp53_c_783_1g_c"
+      panels: ["lung_588_pdl1"]
+      gene: "TP53"
+      transcript: "NM_000546.6"
+      c_hgvs: "c.783-1G>C"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "AZD1775（C）"
+        - "AZD1775+奥拉帕利（C）"
+        - "Alisertib（C）"
+        - "Alisertib+AZD1775（C）"
+        - "Eprenetapopt（C）"
+      caution_drugs: ["--"]
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_tp53_p_s261r"
+      panels: ["lung_588_pdl1"]
+      gene: "TP53"
+      transcript: "NM_000546.6"
+      c_hgvs: "c.783T>A"
+      p_hgvs: "p.S261R"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "AZD1775（C）"
+        - "AZD1775+奥拉帕利（C）"
+        - "Alisertib（C）"
+        - "Alisertib+AZD1775（C）"
+        - "Eprenetapopt（C）"
+      caution_drugs: ["--"]
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_tp53_p_f270l"
+      panels: ["lung_588_pdl1"]
+      gene: "TP53"
+      transcript: "NM_000546.6"
+      c_hgvs: "c.810T>A"
+      p_hgvs: "p.F270L"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "AZD1775（C）"
+        - "AZD1775+奥拉帕利（C）"
+        - "Alisertib（C）"
+        - "Alisertib+AZD1775（C）"
+        - "Eprenetapopt（C）"
+      caution_drugs: ["--"]
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_tp53_p_r273c"
+      panels: ["lung_588_pdl1"]
+      gene: "TP53"
+      transcript: "NM_000546.6"
+      c_hgvs: "c.817C>T"
+      p_hgvs: "p.R273C"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "AZD1775（C）"
+        - "AZD1775+奥拉帕利（C）"
+        - "Alisertib（C）"
+        - "Alisertib+AZD1775（C）"
+        - "Eprenetapopt（C）"
+      caution_drugs: ["--"]
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_tp53_p_r282w"
+      panels: ["lung_588_pdl1"]
+      gene: "TP53"
+      transcript: "NM_000546.6"
+      c_hgvs: "c.844C>T"
+      p_hgvs: "p.R282W"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "AZD1775（C）"
+        - "AZD1775+奥拉帕利（C）"
+        - "Alisertib（C）"
+        - "Alisertib+AZD1775（C）"
+        - "Eprenetapopt（C）"
+      caution_drugs: ["--"]
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_tp53_p_r283p"
+      panels: ["lung_588_pdl1"]
+      gene: "TP53"
+      transcript: "NM_000546.6"
+      c_hgvs: "c.848G>C"
+      p_hgvs: "p.R283P"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "AZD1775（C）"
+        - "AZD1775+奥拉帕利（C）"
+        - "Alisertib（C）"
+        - "Alisertib+AZD1775（C）"
+        - "Eprenetapopt（C）"
+      caution_drugs: ["--"]
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_tp53_p_e285k"
+      panels: ["lung_588_pdl1"]
+      gene: "TP53"
+      transcript: "NM_000546.6"
+      c_hgvs: "c.853G>A"
+      p_hgvs: "p.E285K"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "AZD1775（C）"
+        - "AZD1775+奥拉帕利（C）"
+        - "Alisertib（C）"
+        - "Alisertib+AZD1775（C）"
+        - "Eprenetapopt（C）"
+      caution_drugs: ["--"]
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_tp53_p_s33cfster9"
+      panels: ["lung_588_pdl1"]
+      gene: "TP53"
+      transcript: "NM_000546.6"
+      c_hgvs: "c.97_103del"
+      p_hgvs: "p.S33Cfs*9"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "AZD1775（C）"
+        - "AZD1775+奥拉帕利（C）"
+        - "Alisertib（C）"
+        - "Alisertib+AZD1775（C）"
+        - "Eprenetapopt（C）"
+      caution_drugs: ["--"]
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_tsc2_p_r1743w"
+      panels: ["lung_588_pdl1"]
+      gene: "TSC2"
+      transcript: "NM_000548.5"
+      c_hgvs: "c.5227C>T"
+      p_hgvs: "p.R1743W"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "依维莫司（C）"
+        - "西罗莫司（C）"
+        - "替西罗莫司（C）"
+        - "依维莫司+Buparlisib（C）"
+        - "Sapanisertib（C）"
+      caution_drugs: ["--"]
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
+    - rule_id: "lung588_history_vhl_p_w88c"
+      panels: ["lung_588_pdl1"]
+      gene: "VHL"
+      transcript: "NM_000551.4"
+      c_hgvs: "c.264G>T"
+      p_hgvs: "p.W88C"
+      variant_level: ["Ⅰ类", "Ⅱ类"]
+      benefit_drugs:
+        - "贝伐珠单抗（C）"
+        - "舒尼替尼（C）"
+        - "依维莫司（C）"
+      caution_drugs: ["--"]
+      required_context_fields: ["lung_histology", "disease_extent", "companion_diagnostic_status"]
+      context_requirements:
+        lung_histology: ["非小细胞肺癌"]
+        disease_extent: ["不可切除局部晚期", "转移性"]
+        companion_diagnostic_status: ["已确认符合"]
+      review_status: "provisional_runtime"
+      runtime_eligible: true
+      review_basis: "report_group_history_final_exact_locus_transcription"
+      evidence_level: "report_group_case_final"
+      evidence_as_of: "2026-12-24"
+      cancer_scope: "lung_cancer_exact_locus"
+      secondary_review_status: "case_level_report_group_review_required"
+      review_metadata:
+        reviewer: "report_group"
+        reviewer_type: "report_group_history_final"
+        reviewed_at: "2026-12-24"
+        risk_level: "medium"
+        secondary_review_status: "case_level_report_group_review_required"
+      source_refs:
+        - type: "report_group_history_final"
+          id: "wechat-20261224-588-history-finals"
 
 approved_drug_rows: []
 

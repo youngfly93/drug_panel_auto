@@ -88,6 +88,9 @@ def test_targeted_drug_rule_context_matrix():
         "TSC2",
         "BRIP1",
         "PIK3CA",
+        # 2026-12-25 报告组历史终稿：失活类基因按基因带药
+        "APC", "ARID1A", "ATR", "BAP1", "CDH1", "FANCD2",
+        "FANCM", "NF1", "NF2", "PTCH1", "SMARCB1", "VHL",
     }
     assert len(lung["reviewed_variant_overrides"]) == 2
     assert lung["blocked_reviewed_variant_overrides"] == []

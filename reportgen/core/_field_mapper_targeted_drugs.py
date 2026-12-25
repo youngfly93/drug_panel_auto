@@ -16,8 +16,9 @@ import pandas as pd
 from reportgen.models.excel_data import ExcelDataSource
 from reportgen.models.report_data import ReportData
 from reportgen.rules.targeted_drugs import (
+    reviewed_variant_hgvs_matches,
     reviewed_variant_transcript_matches,
-    select_reviewed_variant_rule,
+    select_reviewed_variant_rule_by_hgvs,
 )
 from reportgen.utils.hgvs_utils import format_variant_site
 
@@ -321,7 +322,7 @@ class TargetedDrugMixin:
             else self._get_reviewed_variant_overrides(targeted_drug_rules)
         )
 
-        def matches(override: dict[str, Any]) -> bool:
+        def matches(override: dict[str, Any], mode: str = "any") -> bool:
             genes = {
                 item.upper()
                 for item in self._as_text_list(
@@ -356,16 +357,15 @@ class TargetedDrugMixin:
             p_values = set(
                 self._as_text_list(override.get("p_hgvs") or override.get("pHGVS"))
             )
-            if c_values and c_norm not in c_values:
-                return False
-            if p_values and p_norm not in p_values:
-                return False
-            return True
+            # 报告组 12-24：p. 对上优先，其次 c.（转录本仍须一致）。
+            return reviewed_variant_hgvs_matches(
+                c_values, p_values, c_norm, p_norm, mode
+            )
 
         blocked = self._get_blocked_reviewed_variant_overrides(
             targeted_drug_rules
         )
-        selected, selected_is_blocked = select_reviewed_variant_rule(
+        selected, selected_is_blocked = select_reviewed_variant_rule_by_hgvs(
             overrides,
             blocked,
             matches=matches,

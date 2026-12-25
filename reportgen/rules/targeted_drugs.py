@@ -397,6 +397,46 @@ def select_reviewed_variant_rule(
     return best, best_blocked
 
 
+HGVS_MATCH_PASSES = ("p", "c", "any")
+
+
+def reviewed_variant_hgvs_matches(
+    c_values: set[str],
+    p_values: set[str],
+    c_norm: str,
+    p_norm: str,
+    mode: str = "any",
+) -> bool:
+    """位点按 p. 优先、其次 c. 匹配（报告组 2026-12-24 要求）。
+
+    "p"/"c" 只看对应字段且要求规则声明了该字段；"any" 在规则声明了 c./p. 时
+    任一对上即可，未声明 c./p. 的基因级规则不受限。
+    """
+    p_hit = bool(p_values and p_norm and p_norm in p_values)
+    c_hit = bool(c_values and c_norm and c_norm in c_values)
+    if mode == "p":
+        return p_hit
+    if mode == "c":
+        return c_hit
+    return p_hit or c_hit if (c_values or p_values) else True
+
+
+def select_reviewed_variant_rule_by_hgvs(
+    active_rows: list[dict[str, Any]],
+    blocked_rows: list[dict[str, Any]],
+    *,
+    matches: Callable[[dict[str, Any], str], bool],
+) -> tuple[Optional[dict[str, Any]], bool]:
+    """先找 p. 对上的规则，再找 c. 对上的，最后才是基因级规则。"""
+    for mode in HGVS_MATCH_PASSES:
+        selected, blocked = select_reviewed_variant_rule(
+            active_rows, blocked_rows, matches=lambda row: matches(row, mode),
+        )
+        if selected is not None:
+            return selected, blocked
+    return None, False
+
+
 def _gene_overrides(value: Any) -> dict[str, dict[str, Any]]:
     if not isinstance(value, Mapping):
         return {}
