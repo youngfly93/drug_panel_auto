@@ -1,8 +1,8 @@
 schema_version: "1.0"
 panel_id: "lung_588_pdl1"
 rule_id: "style"
-version: "0.2.3"
-updated: "2026-12-12"
+version: "0.2.6"
+updated: "2026-12-24"
 status: "draft"
 description: "Lung588 DOCX style tokens."
 
@@ -40,7 +40,16 @@ style:
     header_row_height_cm: 0.88
     row_height_rule: "exact"
     header_font_size: 14
-    body_font_size: 10
+    body_font_size: 10.5
+    by_template:
+      lung_588_pdl1_final_v2:
+        # 12 月 17 日修改稿中的基因清单。仅调整印刷标签，不改变匹配用的基因名。
+        display_labels:
+          C8ORF34: C8orf34
+        row_height_rule: at_least
+        row_height_cm: 0.88
+        row_heights_twips:
+          73: 474
   toc:
     font_name: "微软雅黑"
     section_font_color: "00C4D8"
@@ -68,6 +77,7 @@ style:
       - "4.3 临床常用化疗药物评估及解析"
       - "5. 检测结果说明"
       - "第三部分：基因变异及相应靶向/免疫药物解析"
+      - "靶向药物/免疫用药提示解析"
       - "第四部分：附录"
       - "1. 常见问题解答"
       - "3. 癌症相关信号通路"

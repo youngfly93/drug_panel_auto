@@ -6,6 +6,7 @@ from app.api.auth import router as auth_router
 from app.api.batch import router as batch_router
 from app.api.clinical_info import router as clinical_info_router
 from app.api.config import router as config_router
+from app.api.drug_library import router as drug_library_router
 from app.api.excel import router as excel_router
 from app.api.health import router as health_router
 from app.api.knowledge import router as knowledge_router
@@ -37,6 +38,7 @@ api_router.include_router(report_router, dependencies=task_dependencies)
 api_router.include_router(batch_router, dependencies=task_dependencies)
 api_router.include_router(clinical_info_router, dependencies=user_dependencies)
 api_router.include_router(task_router, dependencies=task_dependencies)
+api_router.include_router(drug_library_router, dependencies=user_dependencies)
 api_router.include_router(knowledge_router, dependencies=user_dependencies)
 api_router.include_router(reference_router, dependencies=reference_dependencies)
 api_router.include_router(config_router, dependencies=admin_dependencies)

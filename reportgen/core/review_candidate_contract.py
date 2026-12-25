@@ -395,6 +395,15 @@ def _check_gene_list(
     ]
     expected_count = int(contract.get("count") or 0)
     expected_sha = str(contract.get("ordered_sha256") or "").lower()
+    if prefix == "OUTPUT" and contract.get("display_ordered_sha256"):
+        display_sha = hashlib.sha256("\n".join(genes).encode("utf-8")).hexdigest()
+        check(
+            "OUTPUT_GENE_LIST_DISPLAY_SHA256",
+            display_sha == contract["display_ordered_sha256"],
+            expected=contract["display_ordered_sha256"],
+            actual=display_sha,
+        )
+        genes = [gene.upper() for gene in genes]
     actual_sha = hashlib.sha256("\n".join(genes).encode("utf-8")).hexdigest()
     check(
         f"{prefix}_GENE_LIST_COUNT",

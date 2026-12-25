@@ -488,6 +488,7 @@ class ReportGenerator:
             template_dir: 模板目录
             log_file: 日志文件路径
         """
+        self.reviewed_drug_provider = None
         self.config_dir = config_dir
         self.template_dir = template_dir
         self.log_level = log_level
@@ -705,6 +706,8 @@ class ReportGenerator:
             output_file=state.final_output, qa_report=state.qa_report,
             warnings=data.validation_errors,
         )
+        if matches := data.get_table("reviewed_drug_matches"):
+            summary["reviewed_drug_matches"] = matches
         summary["case_result"] = state.case_result.receipt
         return summary
 
@@ -1181,30 +1184,6 @@ class ReportGenerator:
                 stage.metrics["part3_report_group_applied"] = apply_report_group_part3(
                     state.report_data, group_part3,
                 )
-        suppression = apply_part3_cross_cancer_policy(
-            state.report_data,
-            part3_policy,
-            history=getattr(gene_knowledge_provider, "history", None),
-        )
-        if suppression.get("suppressed_field_count"):
-            stage.warn(
-                "PART3_CROSS_CANCER_FIELDS_SUPPRESSED",
-                "Part-3 historical fields outside the panel-specific review scope "
-                "were hidden from the report-group draft.",
-                details=suppression,
-            )
-            stage.metrics["part3_cross_cancer_suppressed_fields"] = suppression[
-                "suppressed_field_count"
-            ]
-        if part3_enabled and scan.get("enabled"):
-            # Independently check the final Word text after all processors.
-            state.report_data.set_field(
-                "part3_cross_cancer_residual_scan",
-                {**scan, "approved_paragraphs": list(
-                    state.report_data.get_field("part3_report_group_paragraphs") or []
-                )},
-            )
-            stage.metrics["part3_cross_cancer_residual_scan_enabled"] = True
         pdl1_product_contract = load_pdl1_product_contract(state.panel_package)
         apply_pdl1_product_display_fields(
             state.report_data,
@@ -1235,6 +1214,39 @@ class ReportGenerator:
                 panel_package=state.panel_package,
                 ct1000_summaries=state.excel_data.get_table_data("Ct1000_summary"),
             )
+        # 同一送检记录核对诊断后再匹配历史资料，随后对完整正文执行跨癌种检查。
+        from reportgen.rules.reviewed_history import bind_history
+
+        bind_history(
+            state.report_data, getattr(state.panel_package, "panel_id", None),
+            getattr(self, "reviewed_drug_provider", None), policy=part3_policy,
+            isolate=state.isolate_historical_knowledge,
+            allow_word=(state.template_identity or {}).get("template_id") == "lung_588_pdl1_final_v2",
+        )
+        suppression = apply_part3_cross_cancer_policy(
+            state.report_data,
+            part3_policy,
+            history=getattr(gene_knowledge_provider, "history", None),
+        )
+        if suppression.get("suppressed_field_count"):
+            stage.warn(
+                "PART3_CROSS_CANCER_FIELDS_SUPPRESSED",
+                "Part-3 historical fields outside the panel-specific review scope "
+                "were hidden from the report-group draft.",
+                details=suppression,
+            )
+            stage.metrics["part3_cross_cancer_suppressed_fields"] = suppression[
+                "suppressed_field_count"
+            ]
+        if part3_enabled and scan.get("enabled"):
+            # Independently check the final Word text after all processors.
+            state.report_data.set_field(
+                "part3_cross_cancer_residual_scan",
+                {**scan, "approved_paragraphs": list(
+                    state.report_data.get_field("part3_report_group_paragraphs") or []
+                )},
+            )
+            stage.metrics["part3_cross_cancer_residual_scan_enabled"] = True
         self._apply_clinical_diagnosis_for_display(state.report_data)
         self.logger.log_event(
             "template_enhancement_completed",

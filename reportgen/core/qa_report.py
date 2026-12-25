@@ -245,7 +245,11 @@ def build_docx_qa_report(
         )
 
     if "targeted_summary_rows" in context:
-        from reportgen.core.processors.lung_final import check_guideline_table, check_pdl1_boxes
+        from reportgen.core.processors.lung_final import (
+            check_drug_notes,
+            check_guideline_table,
+            check_pdl1_boxes,
+        )
         from reportgen.core.processors.word_compat import check_word_package
 
         integrity = check_word_package(output_path)
@@ -259,6 +263,11 @@ def build_docx_qa_report(
             if table["status"] == "FAIL":
                 issue("error", "LUNG_GUIDELINE_TABLE_MISMATCH",
                       "重要基因表的列、行序、固定内容或检测结果与生成数据不一致。")
+        notes = check_drug_notes(doc, context)
+        checks["drug_context_notes"] = notes
+        if notes["status"] != "PASS":
+            issue("error", "DRUG_CONTEXT_NOTICE_MISMATCH",
+                  "用药表下的适用条件、基因或位点提示与来源不一致，禁止交付。")
         check = check_pdl1_boxes(doc, context.get("pdl1_comprehensive_analysis"))
         checks["pdl1_complete_notice"] = check
         if check["status"] != "PASS":

@@ -302,6 +302,32 @@ def test_generic_amplification_row_does_not_treat_loss_or_gain_as_amp(tmp_path, 
     assert data.get_field("nccn_ERBB2_AMP") == expected
 
 
+def test_lung588_immune_table_uses_only_explicit_cnv_evidence_and_keeps_sequence_hits(tmp_path):
+    package = load_panel_package("lung_588_pdl1", project_root=ROOT)
+    config = load_panel_config(base_path=str(ROOT), panel_package=package)
+    genes = ["MDM2", "MDM4", "EGFR", "CCND1", "FGF3", "FGF4", "FGF19"]
+
+    def immune_rows(neutral, hits=()):
+        calls = [CALL_HEADER, *[["chr1", 1, 2, "neutral", 2, gene, 2] for gene in neutral]]
+        data = ReportData()
+        _build_nccn_and_immune_fields(
+            data, list(hits), _xlsx(tmp_path, cnv=calls),
+            panel_config=config, panel_id=package.panel_id,
+        )
+        rows = data.get_table("immune_hyperprogression_results")
+        return {row["key"]: row["result"] for row in rows}
+
+    empty = immune_rows([])
+    assert len(empty) == 8 and sum("待复核" in value for value in empty.values()) == 7
+    assert empty["DNMT3A"] == "未检出有害变异"
+    assert set(immune_rows(genes).values()) == {"未检出有害变异"}
+    partial = immune_rows(genes[1:], [
+        {"gene": "MDM2", "gene_class": "Ⅱ类", "cHGVS": "c.1A>G", "pHGVS": "p.K1R"},
+    ])
+    assert "MDM2：c.1A>G，p.K1R" in partial["MDM2"] and "待复核" in partial["MDM2"]
+    assert all(v == "未检出有害变异" for k, v in partial.items() if k != "MDM2")
+
+
 def test_lung_unconfirmed_met_cnv_is_not_called_a_joint_met_egfr_event(tmp_path, lung_config):
     source = _xlsx(tmp_path, cnv=[CALL_HEADER, ["chr7", 100, 200, "gain", 4.0, "MET", 4.0]])
     data = ReportData()
@@ -493,3 +519,13 @@ def test_cnv_unlisted_requires_verified_coverage_and_matching_final(tmp_path, pa
     result = cnv_observation(source, "MET", **scope)
     assert bool(result.get("negative_basis")) == (panel == "lung_588_pdl1")
     assert bool(result["review"]) == (panel != "lung_588_pdl1")
+
+
+def test_amplification_review_does_not_show_unrelated_sequence_variant(tmp_path, lung_config):
+    source = _xlsx(tmp_path, cnv=[CALL_HEADER])
+    data = ReportData()
+    sequence = {"gene": "EGFR", "gene_class": "Ⅰ类", "cHGVS": "c.1A>G", "pHGVS": "p.K1R"}
+    _build_nccn_and_immune_fields(data, [sequence], source, panel_config=lung_config)
+    result = data.get_field("imm_hyper_EGFR_AMP")
+    assert "待复核" in result
+    assert "c.1A>G" not in result and "p.K1R" not in result

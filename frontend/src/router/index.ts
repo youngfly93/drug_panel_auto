@@ -32,6 +32,11 @@ const router = createRouter({
           component: () => import('@/views/PatientInfoView.vue'),
         },
         {
+          path: 'drug-workbench',
+          name: 'drug-workbench',
+          component: () => import('@/views/DrugWorkbenchView.vue'),
+        },
+        {
           path: 'knowledge',
           name: 'knowledge',
           component: () => import('@/views/KnowledgeBaseView.vue'),

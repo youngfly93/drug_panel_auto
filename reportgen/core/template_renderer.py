@@ -123,11 +123,19 @@ class TemplateRenderer:
             )
 
             # 渲染
-            if (getattr(report_data, "metadata", None) or {}).get("review_only"):
+            review_only = (getattr(report_data, "metadata", None) or {}).get("review_only")
+            if review_only:
                 context["_review_pageref"] = True
-                doc.render(context, autoescape=True)
+            render_context = context
+            if "targeted_summary_rows" in context:
+                from reportgen.core.processors.lung_final import drug_table_context
+
+                # Render a copy. Preview, matching and QA keep the complete clinical notices.
+                render_context = drug_table_context(context)
+            if review_only:
+                doc.render(render_context, autoescape=True)
             else:
-                doc.render(context)
+                doc.render(render_context)
 
             # Render and post-process atomically in the destination directory.
             # A critical processor failure must never leave a half-built report
@@ -1760,6 +1768,7 @@ class TemplateRenderer:
         self, file_path: str, context: dict | None = None
     ) -> None:
         """Normalize reviewed borders for 2.2/2.3/3.3 tables and mark detected 3.3 results."""
+        from docx.enum.table import WD_ROW_HEIGHT_RULE
         from docx.oxml import OxmlElement
         from docx.oxml.ns import qn
         from docx.shared import RGBColor
@@ -1864,7 +1873,15 @@ class TemplateRenderer:
                     set_cell_borders(cell)
                 if kind == "immune" and row_idx > 0 and len(row.cells) >= 2:
                     result_cell = row.cells[1]
-                    if is_detected_result(result_cell.text):
+                    if "targeted_summary_rows" in (context or {}):
+                        from reportgen.core.processors.lung_final import color_immune_result
+
+                        # Fixed-height rows clipped the last line of CNV warnings and
+                        # longer multi-site results even when all XML text survived.
+                        if row.height_rule == WD_ROW_HEIGHT_RULE.EXACTLY:
+                            row.height_rule = WD_ROW_HEIGHT_RULE.AT_LEAST
+                        color_immune_result(result_cell, is_detected_result, detected_result_color)
+                    elif is_detected_result(result_cell.text):
                         for paragraph in result_cell.paragraphs:
                             for run in paragraph.runs:
                                 run.font.color.rgb = detected_result_color
@@ -5108,8 +5125,13 @@ class TemplateRenderer:
         cited_trials: list[str] = []
         cited_other: list[str] = []
         seen: set[str] = set()
-        for paragraph in paragraphs[:ref_idx]:
-            ptext_full = paragraph.text or ""
+        display = context.get("reference_section_display") or {}
+        citation_texts = [p.text or "" for p in paragraphs[:ref_idx]]
+        if display.get("include_trial_tables"):
+            from reportgen.core.processors.lung_final import citation_texts_in_order
+
+            citation_texts = citation_texts_in_order(doc, paragraphs[ref_idx])
+        for ptext_full in citation_texts:
             # 跳过"阅读说明"里讲解引用格式的示例（如"如编号[17401425]…"）
             if "如编号" in ptext_full:
                 continue
@@ -5132,14 +5154,13 @@ class TemplateRenderer:
                             seen.add(key)
                             cited_trials.append(key)
             # 会议摘要等无规则标识：按前缀匹配 other_refs
-            ptext = paragraph.text or ""
+            ptext = ptext_full
             for ref in other_refs:
                 head = ref[:18]
                 if head and head in ptext and ref not in cited_other:
                     cited_other.append(ref)
 
         # 默认按编号排序；模板可声明按正文首次引用顺序排、统一 PMID 前缀（肺癌 588 终稿）。
-        display = context.get("reference_section_display") or {}
         appearance = display.get("order") == "appearance"
         pmid_prefix = str(display.get("pmid_prefix") or "")
         refs: list[str] = []
@@ -8008,7 +8029,7 @@ class TemplateRenderer:
         from docx.enum.table import WD_ROW_HEIGHT_RULE
         from docx.enum.text import WD_ALIGN_PARAGRAPH
         from docx.oxml.ns import qn
-        from docx.shared import Cm, Pt
+        from docx.shared import Cm, Pt, Twips
 
         doc = Document(file_path)
         changed = self._apply_gene_list_table_borders(doc, context)
@@ -8019,6 +8040,10 @@ class TemplateRenderer:
         # legacy report_content fallback for CRC, then let the active Panel
         # override only the gene-list values it explicitly declares.
         style_cfg.update(self._panel_style_config(context, "gene_list_table"))
+        labels = style_cfg.get("display_labels") or {}
+        if any(not symbol or symbol.upper() != label.upper() for symbol, label in labels.items()):
+            raise ValueError("基因清单显示名只能调整大小写")
+        row_heights = style_cfg.get("row_heights_twips") or {}
         row_height_cm = self._float_config(style_cfg.get("row_height_cm"), 0.88)
         header_row_height_cm = self._float_config(
             style_cfg.get("header_row_height_cm"),
@@ -8051,8 +8076,21 @@ class TemplateRenderer:
             seen_title_paragraphs: set[int] = set()
             for row_idx, row in enumerate(table.rows):
                 row.height_rule = resolved_height_rule
-                row.height = Cm(header_row_height_cm if row_idx == 0 else row_height_cm)
+                row.height = (
+                    Twips(row_heights[row_idx]) if row_idx in row_heights
+                    else Cm(header_row_height_cm if row_idx == 0 else row_height_cm)
+                )
                 for cell in row.cells:
+                    if row_idx and labels and cell.text.strip() in labels:
+                        label = labels[cell.text.strip()]
+                        # Keep formatting and bookmark boundaries when Word splits a symbol.
+                        offset = 0
+                        for node in cell._tc.iter(qn("w:t")):
+                            word = (node.text or "").strip()
+                            if word:
+                                end = offset + len(word)
+                                node.text = node.text.replace(word, label[offset:end])
+                                offset = end
                     for paragraph in cell.paragraphs:
                         # The legacy merged title row carries an embedded page
                         # break in some templates. Section pagination is owned

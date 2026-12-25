@@ -287,6 +287,103 @@ def _cover_fields(doc):
             yield p, label + "：", value.strip()
 
 
+_DRUG_TABLES = (
+    ("targeted_summary_rows", "targeted_drug_tips", "基因突变位点潜在获益靶向药物"),
+    ("variants_2_1", "variants_2_1", "基因名称基因突变信息靶向药物信息"),
+)
+_CONTEXT_SUFFIX = re.compile(r"\n(【[^【】\n\r]+(?:未明确|未提供)】)(?=\n|$)")
+
+
+def _drug_rows_and_notes(rows):
+    """Only detach clinical conditions with an unambiguous site. Keep review markers."""
+    visible = []
+    notes = {}
+    for source in rows:
+        row = dict(source)
+        visible.append(row)
+        gene = str(row.get("gene") or "").strip()
+        site = re.sub(r"\s+", "", row.get("variant_site") or row.get("locus") or "")
+        if not gene or not site or site in ("--", "-", "未见突变"):
+            continue
+        for field in ("benefit_drugs", "caution_drugs"):
+            value = row.get(field)
+            if not isinstance(value, str):
+                continue
+            matches = _CONTEXT_SUFFIX.findall(value)
+            if not matches:
+                continue
+            row[field] = _CONTEXT_SUFFIX.sub("", value)
+            for notice in matches:
+                notes.setdefault(notice, {})[f"{gene} {site}"] = None
+    return visible, [
+        "用药条件待核对　" + "、".join(sites) + "　" + notice for notice, sites in notes.items()
+    ]
+
+
+def drug_table_context(context):
+    result = dict(context)
+    for source, loop, _ in _DRUG_TABLES:
+        if source in context:
+            result[loop], _notes = _drug_rows_and_notes(context[source] or [])
+    return result
+
+
+def _drug_note_targets(doc, context):
+    for source, _, header in _DRUG_TABLES:
+        _, notes = _drug_rows_and_notes(context.get(source) or [])
+        if not notes:
+            continue
+        tables = [
+            table for table in doc.tables
+            if table.rows and re.sub(r"\s+", "", _text(table.rows[0]._tr)).startswith(header)
+        ]
+        yield tables[0] if len(tables) == 1 else None, notes
+
+
+def _place_drug_notes(doc, context):
+    for table, notes in _drug_note_targets(doc, context):
+        if table is None:
+            raise ValueError("无法定位用药条件提示所对应的表格")
+        anchor = table._tbl
+        for p in table.rows[-1]._tr.iter(qn("w:p")):
+            Paragraph(p, table).paragraph_format.keep_with_next = True
+        for i, text in enumerate(notes):
+            paragraph = doc.add_paragraph()
+            anchor.addnext(paragraph._p)
+            anchor = paragraph._p
+            fmt = paragraph.paragraph_format
+            fmt.keep_with_next = i < len(notes) - 1
+            fmt.keep_together = True
+            fmt.space_before = Pt(3)
+            fmt.space_after = Pt(3)
+            run = paragraph.add_run(text)
+            run.font.size = Pt(9)
+            run.bold = True
+
+
+def check_drug_notes(doc, context):
+    """A misplaced or lost condition must block the report even after Word field refresh."""
+    def compact(text):
+        return re.sub(r"\s+", "", text)
+
+    expected = verified = 0
+    for table, notes in _drug_note_targets(doc, context):
+        expected += len(notes)
+        if table is None:
+            continue
+        node = table._tbl.getnext()
+        for note in notes:
+            if node is None or node.tag != qn("w:p") or compact(_text(node)) != compact(note):
+                break
+            verified += 1
+            node = node.getnext()
+    return {
+        "status": "PASS" if verified == expected else "FAIL",
+        "expected": expected,
+        "verified": verified,
+    }
+
+
 def prepare_layout(doc, context):
     clean_pdl1_boxes(doc)
     for p in doc.paragraphs:
@@ -294,6 +391,7 @@ def prepare_layout(doc, context):
             p.paragraph_format.page_break_before = True
             p.paragraph_format.keep_with_next = True
     remove_repeated_drugs(doc, context)
+    _place_drug_notes(doc, context)
     # Fixed tab stops, rather than spaces proportional to the length of a name.
     for p, label, value in _cover_fields(doc):
         fmt = p.paragraph_format
@@ -414,6 +512,235 @@ def _restore_hla_grid(doc, template):
             tc_width.set(qn("w:w"), width)
 
 
+def citation_texts_in_order(doc, heading):
+    """Include trial identifiers in drug/trial tables, before the main bibliography only."""
+    for element in doc.element.body:
+        if element is heading._p:
+            break
+        if element.tag == qn("w:p"):
+            yield Paragraph(element, doc).text
+        if element.tag != qn("w:tbl"):
+            continue
+        headers = "".join(_text(r) for r in element.findall(qn("w:tr"))[:2])
+        if not re.search("临床试验|试验编号|登记号|相关药物|试验药物", headers):
+            continue
+        for cell in element.iter(qn("w:tc")):
+            # Numbers in genotype or dosage columns are not PMID identifiers.
+            text = _text(cell)
+            yield text
+            for key in re.findall(
+                r"(?<![a-zA-Z0-9])(?:NCT|ChiCTR|CTR)\d+\b", text, re.I
+            ):
+                yield f"[{key}]"
+
+
+def _number_bibliography(doc):
+    """Give every entry, including the first and overflow entries, one fresh Word list."""
+    from docx.oxml import OxmlElement
+
+    from reportgen.docx_sections import find_reference_section_bounds
+
+    paragraphs = doc.paragraphs
+    start, end = find_reference_section_bounds(paragraphs)
+    if start is None:
+        return
+    entries = [p for p in paragraphs[start + 1 : end] if p.text.strip()]
+    if not entries or not re.match(
+        r"(?:PMID|NCT|CTR|ChiCTR)", entries[0].text.strip(), re.I
+    ):
+        return
+    numbering = doc.part.numbering_part.element
+    abstract_id = 1 + max(
+        (
+            int(n.get(qn("w:abstractNumId")))
+            for n in numbering.findall(qn("w:abstractNum"))
+        ),
+        default=-1,
+    )
+    abstract = OxmlElement("w:abstractNum")
+    abstract.set(qn("w:abstractNumId"), str(abstract_id))
+    level = OxmlElement("w:lvl")
+    level.set(qn("w:ilvl"), "0")
+    for key, value in (
+        ("start", "1"),
+        ("numFmt", "decimal"),
+        ("suff", "space"),
+        ("lvlText", "%1."),
+        ("lvlJc", "left"),
+    ):
+        tag = OxmlElement("w:" + key)
+        tag.set(qn("w:val"), value)
+        level.append(tag)
+    abstract.append(level)
+    numbering.insert_element_before(abstract, "w:num", "w:numIdMacAtCleanup")
+    num = numbering.add_num(abstract_id)
+    for para in entries:
+        props = para._p.get_or_add_pPr().get_or_add_numPr()
+        props.get_or_add_ilvl().val = 0
+        props.get_or_add_numId().val = num.numId
+        para.paragraph_format.left_indent = Pt(0)
+        para.paragraph_format.first_line_indent = Pt(0)
+
+
+def _apply_span(p, start, end, style):
+    """Style only the designated text, including after Word splits runs."""
+    offset = 0
+    for run in p.runs:
+        text = run.text
+        left, right = max(0, start - offset), min(len(text), end - offset)
+        offset += len(text)
+        if left >= right:
+            continue
+        if left == 0 and right == len(text):
+            style(run)
+            continue
+        for part, marked in ((text[:left], False), (text[left:right], True), (text[right:], False)):
+            if part:
+                fragment = Run(deepcopy(run._r), p)
+                run._r.addprevious(fragment._r)
+                fragment.text = part
+                if marked:
+                    style(fragment)
+        p._p.remove(run._r)
+
+
+def color_immune_result(cell, is_detected, color):
+    """A sequence hit and pending copy-number evidence can share a single Word run."""
+    from docx.shared import RGBColor
+
+    def mark(run):
+        run.font.color.rgb = color
+
+    for p in cell.paragraphs:
+        for run in p.runs:
+            run.font.color.rgb = RGBColor(0, 0, 0)
+            run.font.underline = False
+        for line in re.finditer(r"[^\r\n]+", p.text):
+            text = line.group()
+            if is_detected(text) and not any(s in text for s in ("待复核", "无法判定", "未提供", "未见")):
+                _apply_span(p, *line.span(), mark)
+
+
+def _chemo_table_style(doc):
+    from docx.shared import RGBColor
+
+    def conclusion(run):
+        run.font.color.rgb = RGBColor.from_string("0000FF")
+
+    def exponent(run):
+        run.font.superscript = True
+
+    for table in doc.tables:
+        rows = table._tbl.findall(qn("w:tr"))
+        if len(rows) < 2:
+            continue
+        header = re.sub(r"\s+", "", _text(rows[0]))
+        if "检测位点等级检测结果用药提示" in header:
+            for node in rows[-1].iter(qn("w:p")):
+                p = Paragraph(node, table)
+                start = p.text.find("提示您在接受")
+                if start >= 0 and p.text.startswith("结果解析"):
+                    _apply_span(p, start, len(p.text), conclusion)
+        elif header == "化疗方案用法用量":
+            for row in rows[1:]:
+                for node in row.iter(qn("w:p")):
+                    p = Paragraph(node, table)
+                    for match in re.finditer(r"(?<=m)2(?=[.·)）])", p.text):
+                        _apply_span(p, *match.span(), exponent)
+        elif header.startswith("化疗药物检测基因有效性预测"):
+            names = [row.find(qn("w:tc")) for row in rows[1:]]
+            # 4.2 的方案有英文缩写，4.1 药物评估表仍使用原样式。
+            if not any(re.match(r"^[A-Z]+[（(]", _text(c).strip()) for c in names if c is not None):
+                continue
+            for cell in names:
+                if cell is None:
+                    continue
+                combined = bool(re.search(r"[+＋]", _text(cell)))
+                for run in cell.iter(qn("w:r")):
+                    Run(run, table).bold = combined
+
+
+def _feedback_layout(doc):
+    """Restore the 12-17 display after office's numbering and character-style changes."""
+    from docx.shared import RGBColor
+
+    _chemo_table_style(doc)
+    paragraphs = doc.paragraphs
+    note = next(
+        (p for p in paragraphs if p.text.strip().startswith("*详细的化疗基因")), None
+    )
+    in_part3 = False
+    has_drug_text = False
+    for p in paragraphs:
+        text = p.text.strip()
+        if text.startswith("化疗药物小结："):
+            label, _, rest = p.text.partition("：")
+            p.clear()
+            run = p.add_run(label)
+            run.bold = True
+            run.font.size = Pt(10.5)
+            run.font.color.rgb = RGBColor.from_string("0000FF")
+            value = p.add_run("：" + rest)
+            value.bold = False
+            value.font.size = Pt(11)
+            for segment in (run, value):
+                segment.font.name = "微软雅黑"
+                segment._r.rPr.rFonts.set(qn("w:eastAsia"), "微软雅黑")
+        if note is not None and text.startswith("4.2 ") and "化疗药物" in text:
+            prev = p._p.getprevious()
+            if (
+                prev is not None
+                and prev.tag == qn("w:tbl")
+                and "有效性预测" in _text(prev)
+            ):
+                p._p.addprevious(deepcopy(note._p))
+        if re.fullmatch(
+            r"(?:4\.化疗药物相关检测结果|4\.3\s*临床常用化疗药物评估及解析|5\.\s*检测结果说明)",
+            text,
+        ):
+            p.paragraph_format.page_break_before = True
+            p.paragraph_format.keep_with_next = True
+        if text.startswith("检测者：") and "审核者" in text:
+            for run in p.runs:
+                if any(
+                    label in run.text for label in ("检测", "审核", "报告日期", "者：")
+                ):
+                    run.bold = True
+        if text.startswith("第三部分：基因变异"):
+            in_part3 = True
+        if text.startswith("第四部分："):
+            in_part3 = False
+        if not in_part3:
+            continue
+        if text == "药物疗效临床解析：":
+            has_drug_text = True
+        if text.startswith("3. 阅读说明") and has_drug_text:
+            # 有完整的药物解析时，阅读说明另起一页。仅含缺项提示的短稿保持紧凑。
+            p.paragraph_format.page_break_before = True
+        if text.startswith(("3. 阅读说明", "3.1 文中", "3.2 文中")):
+            p.paragraph_format.first_line_indent = Pt(0)
+            p.paragraph_format.left_indent = Pt(0)
+        if text in {
+            "基因变异解析",
+            "靶向/免疫药物用药提示解析",
+            "潜在获益靶向/免疫药物解析",
+            "潜在负相关靶向/免疫药物解析",
+            "基因简介：",
+            "基因变异说明：",
+            "基因变异解析：",
+            "药物疗效临床解析：",
+            "基因变异与药物关联分析：",
+        } or text.startswith("在本次检测范围内"):
+            p.paragraph_format.keep_with_next = True
+        if text.startswith("3. 阅读说明"):
+            in_part3 = False
+        if not text and not p._p.xpath(
+            ".//w:br|.//w:sectPr|.//w:drawing|.//w:bookmarkStart|.//w:fldChar|.//w:pict"
+        ):
+            p._p.getparent().remove(p._p)
+    _number_bibliography(doc)
+
+
 def finish_layout(path, renderer, template_path):
     doc = Document(path)
     template = Document(template_path)
@@ -423,6 +750,7 @@ def finish_layout(path, renderer, template_path):
     _body_watermark(doc, template_path)
     _restore_guide_fonts(doc, template)
     _restore_hla_grid(doc, template)
+    _feedback_layout(doc)
     for p, label, value in _cover_fields(doc):
         # LibreOffice splits tabs and Chinese names into separate runs.
         p.clear()

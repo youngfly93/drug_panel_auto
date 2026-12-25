@@ -2795,6 +2795,9 @@ def _build_nccn_and_immune_fields(
             observations = [_cnv_review(gene) for gene in genes]
             observations = [value for value in observations if value]
             if observations:
+                # 扩增专行只承载拷贝数证据，不能把同基因点突变列成扩增结果。
+                if mode == "cnv_amp":
+                    return "\n".join(observations)
                 sequence_result = _format_gene_prefixed_variants(_immune_variants_for_genes(genes))
                 return "\n".join(
                     ([] if sequence_result == "未检出有害变异" else [sequence_result])
