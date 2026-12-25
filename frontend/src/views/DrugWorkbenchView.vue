@@ -35,7 +35,7 @@
             <input :key="uploadKey" aria-label="选择历史报告" type="file" multiple accept=".docx" :disabled="busy" @change="choose">
           </div>
           <div class="bar hint">
-            <span>使用已获授权的脱敏报告。新条目需要知识库管理员审核。</span>
+            <span>仅上传已获授权的脱敏终稿。带草稿或评审标识的文件会被拒绝。新条目须经知识库管理员审核。</span>
             <el-button type="primary" :loading="busy" :disabled="!files.length || !dx" @click="upload">提取并送审</el-button>
           </div>
           <p v-for="r in receipts" :key="r.index" class="receipt" :class="{ warn: r.error || r.skipped || r.conflict }">

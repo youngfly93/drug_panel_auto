@@ -12,6 +12,9 @@ from lxml import etree as ET
 
 LIMIT = 40 * 1024 * 1024
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+TEXT_PATH = "{urn:schemas-microsoft-com:vml}textpath"
+DRAFT = re.compile(r"草稿|评审候选稿|非临床交付|仅供评审|未审核初稿|(?<![a-z])draft(?![a-z])", re.I)
+WORD_NOTICES = re.compile(r"word/(?:header[^/]*|footer[^/]*|footnotes|endnotes)\.xml", re.I)
 GENE = r"[A-Z][A-Z0-9.-]{0,39}"
 C = r"c\.[*+0-9_-]+[a-zA-Z0-9_*+>\-]*"
 P = r"p\.(?:\([a-zA-Z0-9_*?=\-]+\)|[a-zA-Z0-9_*?=\-]+)"
@@ -47,7 +50,32 @@ def compact(s):
 
 
 def _text(node):
-    return "".join(t.text or "" for t in node.iter(W + "t")).strip()
+    # A run boundary may only change the font. Only explicit Word breaks separate drugs.
+    return "".join(
+        (part.text or "") if part.tag == W + "t" else " " if part.tag == W + "tab" else "\n"
+        for part in node.iter(W + "t", W + "br", W + "cr", W + "tab")
+    ).strip()
+
+
+def reject_draft(text):
+    value = unicodedata.normalize("NFKC", text)
+    if DRAFT.search(value) or DRAFT.search(re.sub(r"[\s\u200b\ufeff]+", "", value)):
+        raise ValueError("检测到草稿或评审标识，请上传已定稿的脱敏报告")
+
+
+def _read_part(doc, member):
+    if member.flag_bits & 1:
+        raise ValueError("不支持加密报告")
+    root = ET.fromstring(
+        doc.read(member),
+        parser=ET.XMLParser(resolve_entities=False, no_network=True, load_dtd=False),
+    )
+    if root.getroottree().docinfo.doctype:
+        raise ValueError("不支持含 DTD 的报告")
+    reject_draft(_text(root))
+    for watermark in root.iter(TEXT_PATH):
+        reject_draft(watermark.get("string", ""))
+    return root
 
 
 def _word(raw):
@@ -56,17 +84,17 @@ def _word(raw):
             if len(doc.infolist()) > 3000 or doc.namelist().count("word/document.xml") != 1:
                 raise ValueError("不是可识别的 Word 报告")
             member = doc.getinfo("word/document.xml")
-            if member.file_size > 12 * 1024 * 1024 or member.flag_bits & 1:
-                raise ValueError("正文过大或已加密")
-            xml = doc.read(member)
-            root = ET.fromstring(
-                xml, parser=ET.XMLParser(resolve_entities=False, no_network=True, load_dtd=False)
-            )
-            if root.getroottree().docinfo.doctype:
-                raise ValueError("不支持含 DTD 的报告")
+            if member.file_size > 12 * 1024 * 1024:
+                raise ValueError("报告正文过大")
+            root = _read_part(doc, member)
             body = root.find(W + "body")
             if body is None or len(body) > 20000:
                 raise ValueError("无法解析正文")
+            notices = [p for p in doc.infolist() if WORD_NOTICES.fullmatch(p.filename)]
+            if sum(p.file_size for p in notices) > 12 * 1024 * 1024:
+                raise ValueError("报告页眉、页脚或注释过大")
+            for part in notices:
+                _read_part(doc, part)
             return body
     except (BadZipFile, RuntimeError, ET.XMLSyntaxError, OSError, NotImplementedError) as exc:
         raise ValueError("文件损坏或格式不支持，请另存为 .docx") from exc
@@ -283,13 +311,17 @@ def extract(raw: bytes, panel_id: str, diagnosis: str):
                 if d["relation"] or d["clinical"]
             ]
             row["dx_verified"] = bool(source_dx)
+            payload = str(row)
+            # A manual break must not hide a patient identifier from the privacy filter.
+            joined = payload.replace("\\n", "").replace("\\r", "")
             if (
-                any(token in compact(str(row)) for token in identifiers)
+                any(token in compact(joined) for token in identifiers)
                 or any(
-                    term in str(row) for term in ("【待报告组审】", "__PART3_MARKER__", "{{", "{%")
+                    term in joined for term in ("【待报告组审】", "__PART3_MARKER__", "{{", "{%")
                 )
-                or SENSITIVE.search(str(row))
-                or len(str(row)) > 70000
+                or SENSITIVE.search(payload)
+                or SENSITIVE.search(joined)
+                or len(payload) > 70000
                 or len(results) >= 250
             ):
                 skipped += 1

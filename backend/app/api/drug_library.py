@@ -14,7 +14,7 @@ from app.dependencies import require_knowledge_manager, require_user
 from app.models import DrugCandidate, User
 from app.services import drug_review as review
 from app.services.drug_catalog import export_csv, inventory
-from app.services.drug_extract import LIMIT, diagnoses
+from app.services.drug_extract import LIMIT, diagnoses, reject_draft
 from app.services.knowledge_service import _get_panel_package
 
 router = APIRouter(prefix="/knowledge/drugs", tags=["knowledge"])
@@ -71,6 +71,7 @@ def import_history(
         try:
             if not (f.filename or "").lower().endswith(".docx"):
                 raise ValueError("仅支持 .docx 文件")
+            reject_draft(f.filename)
             if (f.size or 0) > LIMIT:
                 raise ValueError("单个文件不能超过 40 MB")
             counts = review.ingest(db, user.id, panel_id, diagnosis, f.file.read(LIMIT + 1))

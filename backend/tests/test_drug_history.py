@@ -1,9 +1,12 @@
+import csv
 import io
 
 import pytest
 from docx import Document
+from docx.oxml import OxmlElement
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from lxml import etree
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
@@ -96,6 +99,101 @@ def review(http, row, status, **kw):
             **kw,
         },
     )
+
+
+def serialize(doc):
+    output = io.BytesIO()
+    doc.save(output)
+    return output.getvalue()
+
+
+@pytest.mark.parametrize("paragraph_sizes", [(5,), (1, 2, 2)], ids=["one-paragraph", "mixed"])
+def test_history_final_word_breaks_survive_review_and_export(client, paragraph_sizes):
+    # 两份终稿中同一药物格的段落与软换行分布，去除病例和真实用药信息。
+    lines = ["甲（C）", "甲+乙（C）", "丙（C）", "丙+甲（C）", "丁（C）"]
+    doc = Document(io.BytesIO(word(grouped=True)))
+    cell = doc.tables[1].cell(1, 3)
+    cell.text = ""
+    offset = 0
+    for size in paragraph_sizes:
+        p = cell.add_paragraph() if offset else cell.paragraphs[0]
+        for index, line in enumerate(lines[offset : offset + size]):
+            if index:
+                p.add_run().add_break()
+            p.add_run(line[:1]).bold = True
+            p.add_run(line[1:])
+        offset += size
+    caution = doc.tables[1].cell(1, 4)
+    caution.text = "戊（C）"
+    caution.paragraphs[0].add_run()._r.append(OxmlElement("w:cr"))
+    caution.paragraphs[0].add_run("己+庚（C）")
+    http, actor, _ = client
+    assert upload(http, serialize(doc))[0]["added"] == 1
+    actor.role = "knowledge_manager"
+    (row,) = http.get(ROOT + "/queue", params=PARAMS).json()["items"]
+    assert len(row["loci"]) == 2
+    assert row["benefit"] == "\n".join(lines)
+    assert row["caution"] == "戊（C）\n己+庚（C）"
+    assert review(http, row, "approved").status_code == 200
+    response = http.get(ROOT + "/export", params={"panel_id": PANEL})
+    records = csv.DictReader(io.StringIO(response.content.decode("utf-8-sig")))
+    (record,) = [r for r in records if r["资料类型"] == "历史审核资料"]
+    assert record["潜在获益药物及等级"] == row["benefit"]
+    assert record["耐药或慎用药物及等级"] == row["caution"]
+
+
+def test_draft_rejected_before_any_rows_even_in_mixed_batch(client):
+    http, _, factory = client
+    doc = Document(io.BytesIO(word(dx="肺癌")))
+    doc.tables[1].add_row().cells[0].text = "ANOTHER"
+    for cell, value in zip(
+        doc.tables[1].rows[-1].cells[1:], ["NM_000002.1", "c.3T>A,p.C1S", "丙（C）", "--"]
+    ):
+        cell.text = value
+    assert len(extract(serialize(doc), PANEL, "肺癌")[0]) == 2
+    doc.add_paragraph("当前报告为待审").add_run("核\n草 稿。")
+    results = http.post(
+        ROOT + "/import",
+        data={"panel_id": PANEL, "diagnosis": "肺癌"},
+        files=[
+            ("files", ("renamed.docx", serialize(doc))),
+            ("files", ("模拟姓名甲_草稿版.docx", word(dx="肺癌"))),
+            ("files", ("final.docx", word(dx="肺癌"))),
+        ],
+    ).json()
+    for rejected in results[:2]:
+        assert "草稿" in rejected["error"] and "模拟姓名" not in rejected["error"]
+        assert "added" not in rejected
+    assert results[2]["added"] == 1
+    with factory() as db:
+        assert db.query(DrugSource).count() == 1
+        assert db.query(DrugCandidate).one().status == "pending"
+
+
+@pytest.mark.parametrize("location", ["header", "footer", "textbox", "watermark"])
+def test_draft_notices_outside_extracted_drug_rows(location):
+    doc = Document(io.BytesIO(word()))
+    if location == "watermark":
+        pict = OxmlElement("w:pict")
+        etree.SubElement(pict, "{urn:schemas-microsoft-com:vml}textpath", string="DRAFT")
+        doc.sections[0].header.paragraphs[0].add_run()._r.append(pict)
+    elif location == "textbox":
+        box = OxmlElement("w:txbxContent")
+        doc.add_paragraph().add_run()._r.append(box)
+        for tag in ["p", "r", "t"]:
+            child = OxmlElement("w:" + tag)
+            box.append(child)
+            box = child
+        box.text = "报告组评审候选稿"
+    else:
+        part = getattr(doc.sections[0], location)
+        part.paragraphs[0].add_run("非临床交付")
+    with pytest.raises(ValueError, match="草稿"):
+        extract(serialize(doc), PANEL, "肺腺癌")
+
+
+def test_manual_break_cannot_hide_identifier():
+    assert extract(word(extra="模拟姓\n名甲"), PANEL, "肺腺癌") == ([], 1)
 
 
 def test_preserve_combined_loci_and_boundaries():

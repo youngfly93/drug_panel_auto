@@ -16,6 +16,13 @@ test('Word table copy escapes HTML and preserves drug direction, paragraphs and 
   assert.ok(!drugContent([row], 'table').text.includes('A&B'))
   assert.ok(!drugContent([row], 'text').html.includes('<table'))
 })
+test('Word keeps a separate line for each regimen and retains combination partners and grades', () => {
+  const lines = ['甲（C）', '甲+乙（C）', '丙（C）', '丙+甲（C）', '丁（C）']
+  const result = drugContent([{ ...row, benefit: lines.join('\n'), caution: '戊（C）\n己+庚（C）' }], 'table')
+  assert.ok(result.html.includes(lines.join('<br>') + '</td>'))
+  assert.ok(result.html.includes('戊（C）<br>己+庚（C）</td>'))
+  assert.ok(result.text.includes(lines.join('、') + '\t戊（C）、己+庚（C）'))
+})
 test('review-only cards cannot be included, caveats stay with project rules', () => {
   assert.throws(() => drugContent([{ ...row, status: 'pending' }], 'table'))
   assert.throws(() => drugContent([{ ...row, match: 'related' }], 'all'))
